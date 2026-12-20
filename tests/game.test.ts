@@ -1,0 +1,89 @@
+import { expect, test } from "vitest";
+import { Run } from "../src/game/run";
+import { random, safe } from "../src/game/track";
+import { mission, profile } from "../src/game/progress";
+import { Ghost, record, encode, decode, day } from "../src/replay/race";
+import { validate } from "../server/validate";
+import { reward, receipt } from "../src/game/progress";
+
+test("seed stream repeats", () => {
+  const a = random(99),
+    b = random(99);
+  for (let i = 0; i < 100; i++) expect(a()).toEqual(b());
+});
+test("a playable route across two laps at rising speeds", () => {
+  for (let seed = 0; seed < 32; seed++) {
+    const g = new Run(seed);
+    while (g.d < 4700 && !g.dead) {
+      const c = g.chunk(Math.floor(g.d / 32) + 1);
+      if (c.at - g.d < g.speed * 0.32) {
+        if (!safe(c)) throw Error("Invalid section");
+        if (c.kind === "cargo") {
+          const lane = c.lane === -1 ? 1 : -1;
+          if (g.lane !== lane) g.act(g.lane < lane ? "r" : "l");
+        } else g.act(["rock", "step", "gap"].includes(c.kind) ? "u" : "d");
+      }
+      g.step();
+      if (g.chase) throw Error("Unsafe section " + seed + " " + c.i);
+    }
+    expect(g.dead).toBe(false);
+  }
+});
+test("recorded actions reproduce physics", () => {
+  const run = new Run(23);
+  for (let i = 0; i < 700 && !run.dead; i++) {
+    if (i % 71 === 0) {
+      const a = i % 4;
+      run.log.push(i * 4 + a);
+      run.act("lrud"[a]);
+    }
+    run.step();
+  }
+  const ghost = new Ghost(decode(encode(run))!);
+  for (let i = 0; i < run.tick; i++) ghost.advance();
+  expect([ghost.score, ghost.x, ghost.dead, ghost.coins]).toEqual([
+    run.score,
+    run.x,
+    run.dead,
+    run.coins,
+  ]);
+});
+test("server validates full run and rejects changed scores, date and distance", () => {
+  const g = new Run(day());
+  while (!g.dead && g.tick < 4000) g.step();
+  const body = {
+    ticks: g.tick,
+    stage: 1,
+    mode: "daily",
+    date: day(),
+    race: record(g),
+    targets: [1000, 300, 20000],
+    coins: g.coins,
+    distance: Math.floor(g.d),
+  };
+  expect(validate(body)?.score).toBe(g.score);
+  expect(validate({ ...body, distance: 99999 })).toBeNull();
+  expect(validate({ ...body, date: day() - 1 })).toBeNull();
+  body.race.score++;
+  expect(validate(body)).toBeNull();
+});
+test("mission thresholds scale after completion", () => {
+  const g = new Run(5);
+  g.coins = 10;
+  expect(mission(g, 0)).toBe(true);
+  profile.missions[0]++;
+  expect(mission(g, 0)).toBe(false);
+  profile.missions[0]--;
+});
+test("revival preserves stage progress and pays only newly earned coins", () => {
+  const g = new Run(12);
+  g.coins = 8;
+  const balance = profile.coins,
+    runs = profile.runs;
+  reward(g);
+  const paid = receipt(g);
+  g.coins += 3;
+  reward(g, paid);
+  expect(profile.coins).toBe(balance + 11);
+  expect(profile.runs).toBe(runs + 1);
+});

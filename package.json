@@ -1,0 +1,39 @@
+{
+  "name": "train-surf-rush",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "vitest run tests",
+    "build": "tsc && vite build && node scripts/cache.mjs",
+    "dev": "vite",
+    "lint": "eslint src server api tests/*.ts",
+    "e2e": "playwright test",
+    "format": "prettier --write src server api scripts e2e tests public/locales index.html"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AmjadAzward/train-surf-rush.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/AmjadAzward/train-surf-rush/issues"
+  },
+  "homepage": "https://github.com/AmjadAzward/train-surf-rush#readme",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
+    "vitest": "^4.1.12"
+  }
+}

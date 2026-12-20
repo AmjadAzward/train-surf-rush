@@ -1,0 +1,714 @@
+import { board, enqueue, post } from "./net/client";
+import { Film } from "./replay/film";
+import { cameraMode } from "./render/view";
+import {
+  clip,
+  recordClip,
+  stopClip,
+  share,
+  canvasFile,
+  capture,
+  poster,
+  download,
+} from "./ui/share";
+import { regions } from "./world/scenery";
+import { zone } from "./game/track";
+import {
+  day,
+  daily,
+  countdown,
+  goal,
+  stages,
+  Ghost,
+  decode,
+  encode,
+} from "./replay/race";
+import { unlockItem } from "./game/progress";
+import {
+  profile,
+  mission,
+  target,
+  level,
+  receipt,
+  reward,
+  achievements,
+  tasks,
+  shopping,
+  shop,
+  choices,
+  loadout,
+} from "./game/progress";
+import { restore, save } from "./core/storage";
+import "./ui/style.css";
+import { initialize, gameplay, draw, gl, resize } from "./render/view";
+import { adapt, quality } from "./render/quality";
+import { input, pad } from "./core/input";
+import { Run, bot } from "./game/run";
+import { powers } from "./game/track";
+import { audio, unlock, sound, tone } from "./audio/synth";
+import { button as b, t, prefs, settings } from "./ui/menu";
+
+let boardMode = "daily",
+  scope = "today";
+const film = new Film();
+let slow = 0,
+  position = 0,
+  revived = false,
+  paid = false;
+const params = new URLSearchParams(location.search);
+cameraMode.clip = params.get("clip") === "1";
+const challenge = decode(params.get("challenge"));
+let ghost: Ghost | undefined,
+  stage = 1,
+  date = day(),
+  won = false;
+const ui = document.querySelector("main")!,
+  mute = document.createElement("button"),
+  toast = document.createElement("div");
+mute.id = "mute";
+mute.ariaLabel = "Mute";
+toast.id = "toast";
+document.body.append(mute, toast);
+let timer = 0;
+function note(text: string) {
+  toast.textContent = text;
+  clearTimeout(timer);
+  timer = window.setTimeout(() => (toast.textContent = ""), 1000);
+}
+function apply() {
+  localStorage.settings = JSON.stringify(prefs);
+  Object.assign(sound, prefs);
+  quality.mode = String(prefs.quality);
+  if (quality.mode !== "Auto") adapt(60);
+  quality.reduced = !!prefs.reduced;
+  quality.colorblind = !!prefs.colorblind;
+  document.body.classList.toggle("contrast", !!prefs.contrast);
+  document.body.classList.toggle("left", !!prefs.left);
+  document.documentElement.lang = String(prefs.language);
+  mute.textContent = sound.mute ? "×" : "♫";
+}
+apply();
+mute.onclick = () => {
+  unlock();
+  prefs.mute = !prefs.mute;
+  apply();
+  tone(660);
+};
+let g = new Run(12),
+  state = "Home",
+  mode = "Play",
+  training = false;
+function panel(title: string, html: string) {
+  state = title;
+  document.body.classList.remove("streak");
+  ui.innerHTML =
+    '<section class="panel"><h2>' +
+    t(title) +
+    "</h2>" +
+    html +
+    b("Home") +
+    "</section>";
+}
+function home() {
+  gameplay(false);
+  state = "Home";
+  g = new Run(12);
+  ui.innerHTML =
+    '<div class="title"><small>✦ ISLAND LINE ✦</small>TRAIN SURF<strong>RUSH</strong></div><div class="dock">' +
+    (challenge ? b("Challenge", "Beat " + challenge.score) : "") +
+    b("Play", "Play", true) +
+    '<div class="row">' +
+    b("Daily") +
+    b("Journey") +
+    b("Ghost") +
+    '</div><div class="row">' +
+    b("Shop") +
+    b("Missions") +
+    b("Scores") +
+    b("Settings") +
+    "</div></div>";
+}
+function prepare() {
+  if (mode === "Ghost" && !decode(localStorage["ghost" + day()])) {
+    panel("Ghost", "Set a Daily score first" + b("Daily", "Daily", true));
+    return;
+  }
+  const desc =
+    mode === "Daily"
+      ? daily() +
+        " · " +
+        profile.streak +
+        ' 🔥 <span id="reset">' +
+        countdown() +
+        "</span>"
+      : mode === "Journey"
+        ? t("Stage") +
+          " " +
+          stage +
+          " · " +
+          stages[stage - 1]
+            .join(" m / ")
+            .replace(/ m \/ (\d+) m \/ /, " m / $1 coins / ") +
+          " slides"
+        : mode === "Ghost"
+          ? "Best Daily · " +
+            (decode(localStorage["ghost" + day()])?.score ||
+              "Set a Daily score first")
+          : mode === "Challenge"
+            ? "Beat " + challenge?.score
+            : t("Endless");
+  panel(mode, "<p>" + desc + "</p>" + choices() + b("Start", "Start", true));
+}
+let preview: Worker | undefined;
+const background = document.createElement("canvas");
+function refreshPreview() {
+  preview?.postMessage({
+    width: innerWidth,
+    height: innerHeight,
+    gear: profile.gear,
+    reduced: quality.reduced,
+    colorblind: quality.colorblind,
+    tier: quality.tier,
+  });
+}
+function interactive() {
+  preview?.terminate();
+  preview = undefined;
+  background.remove();
+  if (!gl)
+    try {
+      initialize(document.createElement("canvas"));
+    } catch {
+      ui.textContent =
+        "WebGL 2 is unavailable. Enable hardware acceleration and reload.";
+      return false;
+    }
+  return true;
+}
+function attract() {
+  if (!background.transferControlToOffscreen || cameraMode.clip || debug)
+    return interactive();
+  try {
+    const canvas = background.transferControlToOffscreen();
+    preview = new Worker(new URL("./render/attract.ts", import.meta.url), {
+      type: "module",
+    });
+    preview.onerror = preview.onmessage = () => interactive();
+    document.body.prepend(background);
+    preview.postMessage(
+      {
+        canvas,
+        width: innerWidth,
+        height: innerHeight,
+        gear: profile.gear,
+        reduced: quality.reduced,
+        colorblind: quality.colorblind,
+        tier: quality.tier,
+      },
+      [canvas],
+    );
+    window.onresize = refreshPreview;
+    return true;
+  } catch {
+    return interactive();
+  }
+}
+function resume() {
+  if (!interactive()) return;
+  gameplay(true);
+  state = "run";
+  frames = 0;
+  startTime = performance.now();
+  ui.innerHTML = cameraMode.clip
+    ? ""
+    : '<div id="stats"></div><button id="pause" data-id="Pause">Ⅱ</button>' +
+      (training
+        ? '<div class="note"><span></span> ' + b("Skip") + "</div>"
+        : "");
+}
+let previous: ReturnType<typeof receipt> | undefined;
+function start() {
+  previous = undefined;
+  film.count = film.length = 0;
+  film.highlight[119].multi = 1;
+  slow = 0;
+  revived = false;
+  paid = false;
+  won = false;
+  date = day();
+  training = !!prefs.tutorial;
+  const race =
+    mode === "Challenge"
+      ? challenge
+      : mode === "Ghost"
+        ? decode(localStorage["ghost" + date])
+        : null;
+  ghost = race ? new Ghost(race) : undefined;
+  g = new Run(
+    race?.seed ??
+      (mode === "Journey"
+        ? stage * 137
+        : mode === "Daily" || mode === "Ghost"
+          ? date
+          : undefined),
+  );
+  loadout(g);
+  if (!training && mode === "Daily" && profile.day !== date) {
+    profile.streak = profile.day === date - 1 ? profile.streak + 1 : 1;
+    profile.day = date;
+    save();
+  }
+  resume();
+}
+function finish() {
+  if (!g.dead) {
+    card();
+    return;
+  }
+  state = "replay";
+  position = 0;
+  ui.innerHTML = '<div class="note">' + b("SkipReplay", "Skip") + "</div>";
+  recordClip(gl.domElement);
+}
+function bank() {
+  if (paid || cameraMode.clip) return;
+  paid = true;
+  if (
+    !revived &&
+    mode === "Daily" &&
+    g.score > (decode(localStorage["ghost" + date])?.score ?? -1)
+  )
+    localStorage["ghost" + date] = encode(g);
+  if (won && mode === "Journey") {
+    if (stage === profile.stage) profile.stage = Math.min(12, stage + 1);
+    unlockItem([1, 4, 7, 10][Math.floor((stage - 1) / 3)]);
+  }
+  if (
+    !revived &&
+    !cameraMode.clip &&
+    ["Play", "Daily", "Journey"].includes(mode)
+  )
+    enqueue(g, mode, date, stage);
+  reward(g, previous);
+  save();
+}
+function title() {
+  return mode === "Daily"
+    ? daily(date)
+    : mode === "Journey"
+      ? t("Stage") + " " + stage
+      : mode === "Play"
+        ? t("Endless")
+        : t(mode);
+}
+function card() {
+  stopClip();
+  cameraMode.photo = false;
+  bank();
+  panel(
+    "Finish",
+    "<p>" +
+      title() +
+      " · " +
+      t(regions[zone(g.d)]) +
+      "</p><h1>" +
+      (won ? "Victory! " : "") +
+      g.score.toLocaleString() +
+      " pts</h1>" +
+      Math.floor(g.d) +
+      " m · 🟡 " +
+      g.coins +
+      " · ×" +
+      g.max +
+      '<div id="rank">' +
+      t("Best") +
+      " " +
+      profile.best +
+      "</div>" +
+      b("Retry", "Retry", true) +
+      (!revived && !won ? b("Revive", "Revive · free") : "") +
+      '<div class="row">' +
+      b("Share") +
+      b("Photo") +
+      b("Story") +
+      '</div><div class="row">' +
+      b("Highlight") +
+      (window.MediaRecorder ? b("Clip", "Save clip") : "") +
+      "</div>",
+  );
+}
+function choose(id: string) {
+  unlock();
+  if (id.startsWith("stage")) {
+    stage = +id.slice(5);
+    prepare();
+    return;
+  }
+  if (id.startsWith("buy")) {
+    shopping(+id.slice(3));
+    refreshPreview();
+    save();
+    id = "Shop";
+  }
+  switch (id) {
+    case "Scores":
+      panel(
+        id,
+        "<label>" +
+          t("Nickname") +
+          ' <input id="nickname" maxlength="16"></label><select id="boardMode"><option>daily</option><option>endless</option><option>journey</option></select><select id="scope"><option>today</option><option>week</option><option>alltime</option></select><div id="board"></div>',
+      );
+      document.querySelector<HTMLInputElement>("#nickname")!.value =
+        profile.name;
+      document.querySelector<HTMLSelectElement>("#boardMode")!.value =
+        boardMode;
+      document.querySelector<HTMLSelectElement>("#scope")!.value = scope;
+      void board(document.querySelector("#board")!, boardMode, scope);
+      break;
+    case "Revive":
+      if (revived) return;
+      revived = true;
+      g.dead = false;
+      g.chase = 0;
+      g.reviveTick = g.tick;
+      g.power[3] = 480;
+      previous = receipt(g);
+      paid = false;
+      resume();
+      break;
+    case "SkipReplay":
+    case "Back":
+      card();
+      break;
+    case "Share":
+      void share(g, title())
+        .then(note)
+        .catch(() => note("Sharing unavailable"));
+      break;
+    case "Photo":
+      state = "Photo";
+      cameraMode.photo = true;
+      ui.innerHTML =
+        '<div class="note">' + b("Save", "Save image") + b("Back") + "</div>";
+      break;
+    case "Save":
+      draw(g);
+      void canvasFile(gl.domElement).then((f) =>
+        download(f, "island-line.png"),
+      );
+      break;
+    case "Story":
+      void poster(g, true).then((f) => download(f, "story.png"));
+      break;
+    case "Clip":
+      if (clip)
+        download(clip, clip.type.includes("mp4") ? "rush.mp4" : "rush.webm");
+      else note("Clip unavailable");
+      break;
+    case "Highlight":
+      position = 0;
+      state = "highlight";
+      ui.innerHTML = "";
+      break;
+    case "Shop":
+      panel(id, t("Level") + " " + level() + " · 🟡 " + profile.coins + shop());
+      break;
+    case "Missions":
+      panel(
+        id,
+        t("Level") +
+          " " +
+          level() +
+          " · " +
+          profile.xp +
+          " XP" +
+          tasks
+            .map((name, i) => "<p>" + t(name) + " · " + target(i) + "</p>")
+            .join("") +
+          "<h2>" +
+          t("Achievements") +
+          "</h2>" +
+          achievements().join("<br>"),
+      );
+      break;
+    case "Home":
+      cameraMode.photo = false;
+      home();
+      break;
+    case "Journey":
+      mode = id;
+      panel(
+        id,
+        stages
+          .map((_, j) =>
+            j < profile.stage
+              ? b("stage" + (j + 1), t("Stage") + " " + (j + 1))
+              : "🔒 " + (j + 1),
+          )
+          .join(""),
+      );
+      break;
+    case "Play":
+    case "Daily":
+    case "Challenge":
+    case "Ghost":
+      mode = id;
+      prepare();
+      break;
+    case "Start":
+    case "Retry":
+      start();
+      break;
+    case "Pause":
+      if (state !== "run") return;
+      panel("Pause", b("Resume", "Resume", true) + b("Retry"));
+      break;
+    case "Skip":
+      prefs.tutorial = false;
+      apply();
+      start();
+      break;
+    case "Resume":
+      resume();
+      break;
+    case "Settings":
+      panel(id, settings());
+      break;
+    default:
+      panel(id, "");
+  }
+}
+ui.onclick = (e) => {
+  const id = (e.target as HTMLElement).dataset.id;
+  if (id) choose(id);
+};
+ui.onchange = (e) => {
+  const el = e.target as HTMLInputElement;
+  if (el.id === "nickname") {
+    profile.name = el.value.trim() || "Rider";
+    save();
+    void post("player", { nickname: profile.name }).catch(() => {});
+  }
+  if (el.id === "scope" || el.id === "boardMode") {
+    if (el.id === "scope") scope = el.value;
+    else boardMode = el.value;
+    choose("Scores");
+  }
+  if (el.id.startsWith("gear")) {
+    const i = +el.id.slice(4);
+    if (i === 4) profile.equip = +el.value;
+    else profile.gear[i] = +el.value;
+    save();
+  }
+  if (el.id in prefs) {
+    prefs[el.id] =
+      el.type === "checkbox"
+        ? el.checked
+        : el.type === "range"
+          ? +el.value
+          : el.value;
+    apply();
+    refreshPreview();
+    if (el.id === "language") choose("Settings");
+  }
+};
+function action(a: string) {
+  unlock();
+  if (a === "p") {
+    if (state === "run") choose("Pause");
+    else if (state === "Pause") resume();
+  } else if (state === "run") {
+    g.log.push(g.tick * 4 + "lrud".indexOf(a));
+    g.act(a);
+  } else if (a === "u") {
+    if (state === "Home") choose("Play");
+    else if (state === "Finish") start();
+    else if (state === mode && ui.querySelector("[data-id=Start]")) start();
+  }
+}
+input(action);
+onblur = () => {
+  if (state === "run") choose("Pause");
+};
+document.onvisibilitychange = () => {
+  if (document.hidden && state === "run") choose("Pause");
+};
+function tick() {
+  if (state === "replay" || state === "highlight") {
+    position += state === "replay" ? 0.3 : 0.5;
+    if (
+      position >= (state === "replay" ? Math.min(film.count, 120) : film.length)
+    )
+      card();
+    return;
+  }
+  if (state === "Home") {
+    if (preview) return;
+    bot(g);
+    g.step();
+    if (g.dead) g = new Run(12);
+    return;
+  }
+  if (state !== "run") return;
+  if (training) {
+    g.power[4] = 2;
+    if (g.tick >= 1200) {
+      choose("Skip");
+      return;
+    }
+  }
+  if (cameraMode.clip && params.has("bot")) bot(g);
+  ghost?.advance();
+  g.step();
+  audio(g);
+  if (!training)
+    for (let i = 0; i < 3; i++)
+      if (!g.flags[i] && mission(g, i)) {
+        g.flags[i] = true;
+        g.missions++;
+        g.bonus();
+        if (!cameraMode.clip) note(tasks[i] + " ✓ +50 🟡");
+      }
+  if (!quality.reduced && !cameraMode.clip) {
+    document.body.classList.toggle(
+      "streak",
+      (!!g.power[4] && !training) || (g.d % 384 < 48 && g.d % 384 > 16),
+    );
+    if (g.event === "Close call!") slow = 12;
+    if (
+      g.event === "Crash" ||
+      g.event === "Inspector!" ||
+      (zone(g.d) === 4 && g.d % 384 < 0.5)
+    ) {
+      document.body.animate(
+        [{ filter: "brightness(2)" }, { filter: "brightness(1)" }],
+        { duration: 280 },
+      );
+    }
+  }
+  if (slow) slow--;
+  if (g.event && g.event !== "coin") {
+    if (!cameraMode.clip) note(t(g.event));
+    if (prefs.haptics) navigator.vibrate?.(30);
+  }
+  film.push(g);
+  won = !training && mode === "Journey" && goal(g, stage);
+  if (g.dead || won) {
+    if (ghost) won = g.score > ghost.race.score;
+    finish();
+    return;
+  }
+  if (!cameraMode.clip && g.tick % 5 === 1) {
+    const stats = document.querySelector("#stats")!;
+    stats.innerHTML =
+      g.score.toLocaleString() +
+      " ×" +
+      g.multi +
+      " 🟡 " +
+      g.coins +
+      "<br>" +
+      g.letters;
+    for (let j = 0; j < 5; j++)
+      if (g.power[j])
+        stats.innerHTML +=
+          " " + t(powers[j]) + " " + Math.ceil(g.power[j] / 60);
+    if (g.chase)
+      stats.innerHTML +=
+        " · " + t("Inspector!") + " " + Math.ceil(g.chase / 60);
+    if (mode === "Journey")
+      stats.innerHTML +=
+        " · " + Math.floor(g.d) + " / " + stages[stage - 1][0] + " m";
+    if (g.d >= 2304)
+      stats.innerHTML += " · Lap " + (1 + Math.floor(g.d / 2304));
+    if (mode === "Challenge" || ghost)
+      stats.innerHTML += " · 🎯 " + ghost?.race.score;
+    if (training) {
+      const lesson = Math.floor(g.tick / 300);
+      const done =
+        lesson === 0
+          ? g.lane !== 0
+          : lesson === 1
+            ? !!g.jump
+            : lesson === 2
+              ? !!g.slide
+              : g.coins >= 10;
+      document.querySelector(".note span")!.textContent =
+        ["← →", "↑ " + t("Jump"), "↓ " + t("Slide"), "🟡 ×10"][lesson] +
+        (done ? " ✓" : "");
+    }
+  }
+}
+let last = 0,
+  acc = 0,
+  frames = 0,
+  startTime = 0;
+const debug = location.search.includes("debug=1");
+function frame(now: number) {
+  if (state === "Home" && now - last < 31) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  pad(action);
+  acc +=
+    Math.min(0.1, (now - last) / 1000) * (slow && state === "run" ? 0.6 : 1);
+  last = now;
+  while (acc >= 1 / 60) {
+    tick();
+    acc -= 1 / 60;
+  }
+  if (preview || !gl) {
+    if (now - startTime > 1000) {
+      const clock = document.querySelector("#reset");
+      if (clock) clock.textContent = countdown();
+      startTime = now;
+    }
+    requestAnimationFrame(frame);
+    return;
+  }
+  if (state === "replay") {
+    draw(film.at(Math.floor(position)));
+    capture(gl.domElement);
+  } else if (state === "highlight") draw(film.highlight[Math.floor(position)]);
+  else
+    draw(
+      g,
+      g.d + (state === "run" || state === "Home" ? acc * g.speed : 0),
+      state === "run" ? ghost : undefined,
+    );
+  frames++;
+  if (now - startTime > 1000) {
+    const clock = document.querySelector("#reset");
+    if (clock) clock.textContent = countdown();
+    if (
+      (state !== "Home" || quality.mode !== "Auto") &&
+      adapt((frames * 1000) / (now - startTime))
+    )
+      resize();
+    if (debug)
+      document.querySelector("#debug")!.textContent =
+        Math.round((frames * 1000) / (now - startTime)) +
+        " FPS · " +
+        gl.info.render.calls +
+        " calls · " +
+        gl.info.render.triangles +
+        " triangles · " +
+        gl.info.memory.geometries +
+        " buffers · Q" +
+        quality.tier;
+    frames = 0;
+    startTime = now;
+  }
+  requestAnimationFrame(frame);
+}
+void restore().then(() => {
+  if (!attract()) return;
+  home();
+  if (cameraMode.clip) {
+    mute.hidden = true;
+    const original = prefs.tutorial;
+    prefs.tutorial = false;
+    start();
+    prefs.tutorial = original;
+  }
+  requestAnimationFrame(frame);
+});

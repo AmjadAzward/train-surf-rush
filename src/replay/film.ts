@@ -1,0 +1,42 @@
+import { Run } from "../game/run";
+export class Film {
+  ring = Array.from({ length: 120 }, () => new Run(0));
+  highlight = Array.from({ length: 120 }, () => new Run(0));
+  count = 0;
+  length = 0;
+  push(g: Run) {
+    const f = this.ring[this.count++ % 120];
+    this.copy(f, g);
+    if (
+      g.event === "Close call!" ||
+      g.multi > this.highlight[119].multi ||
+      this.count === 120
+    ) {
+      this.length = Math.min(this.count, 120);
+      for (let i = 0; i < this.length; i++)
+        this.copy(
+          this.highlight[i],
+          this.ring[(this.count - this.length + i) % 120],
+        );
+    }
+  }
+  copy(f: Run, g: Run) {
+    if (g.seed !== f.seed) for (const c of f.chunks) c.i = -999;
+    f.seed = g.seed;
+    f.d = g.d;
+    f.tick = g.tick;
+    f.lane = g.lane;
+    f.x = g.x;
+    f.slide = g.slide;
+    f.jump = g.jump;
+    f.height = g.height;
+    f.speed = g.speed;
+    f.multi = g.multi;
+    f.chase = g.chase;
+    f.lastCoin = g.lastCoin;
+    for (let i = 0; i < 5; i++) f.power[i] = g.power[i];
+  }
+  at(index: number) {
+    return this.ring[(this.count - Math.min(this.count, 120) + index) % 120];
+  }
+}

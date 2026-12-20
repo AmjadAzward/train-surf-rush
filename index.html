@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Train Surf Rush • Island Line</title>
+    <meta
+      name="description"
+      content="Race the roofs of Island Line through Sri Lankan tea hills, coastal villages and lantern festivals. Play the free 3D daily challenge."
+    />
+    <meta name="theme-color" content="#0c2a43" />
+    <link rel="icon" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta property="og:title" content="Train Surf Rush" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:description"
+      content="Six regions, three lanes, one Island Line. Beat today's score."
+    />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Train Surf Rush" />
+    <meta
+      name="twitter:description"
+      content="Race the rails through six Sri Lankan landscapes."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Train Surf Rush",
+        "genre": "Endless runner",
+        "gamePlatform": "Web browser",
+        "isAccessibleForFree": true
+      }
+    </script>
+    <style>
+      body {
+        margin: 0;
+        background: #113344;
+        color: white;
+        font: bold 16px system-ui;
+      }
+      main,
+      canvas {
+        position: fixed;
+        inset: 0;
+      }
+      canvas {
+        display: block;
+      }
+      #debug {
+        position: absolute;
+        bottom: 0;
+        background: #123;
+      }
+      .loader {
+        margin: 40vh auto;
+        text-align: center;
+        animation: pulse 1s alternate infinite;
+      }
+      @keyframes pulse {
+        to {
+          opacity: 0.45;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main><div class="loader">Boarding Island Line…</div></main>
+    <pre id="debug"></pre>
+    <script type="module" src="/src/boot.ts"></script>
+  </body>
+</html>

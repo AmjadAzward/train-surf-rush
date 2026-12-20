@@ -1,0 +1,102 @@
+import { Run } from "../game/run.js";
+export const day = () => Math.floor(Date.now() / 86400000);
+export const daily = (d = day()) => "Daily #" + (d - 19722);
+export const countdown = () =>
+  new Date(86400000 - (Date.now() % 86400000)).toISOString().slice(11, 19);
+export const stages = [
+  [250, 0, 0],
+  [320, 12, 0],
+  [400, 0, 3],
+  [480, 25, 0],
+  [580, 12, 4],
+  [700, 32, 3],
+  [800, 40, 0],
+  [900, 0, 10],
+  [1050, 55, 6],
+  [1200, 65, 10],
+  [1500, 80, 15],
+  [2000, 100, 18],
+];
+export function goal(g: Run, n: number) {
+  const [d, c, s] = stages[n - 1];
+  return g.d >= d && g.coins >= c && g.slides >= s;
+}
+export type Race = {
+  reviveTick?: number;
+  seed: number;
+  score: number;
+  log: number[];
+  duration: number;
+  radius: number;
+  equip: number;
+  boost: number;
+};
+export function record(g: Run) {
+  return {
+    reviveTick: g.reviveTick,
+    seed: g.seed,
+    score: g.score,
+    log: g.log,
+    duration: g.duration,
+    radius: g.radius,
+    equip: g.equip,
+    boost: g.boost,
+  };
+}
+export function encode(g: Run) {
+  return btoa(JSON.stringify(record(g)))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_");
+}
+export function decode(code: string | null): Race | null {
+  if (!code || code.length > 100000) return null;
+  try {
+    const r: Race = JSON.parse(
+      atob(code.replaceAll("-", "+").replaceAll("_", "/")),
+    );
+    if (
+      [r.seed, r.score, r.duration, r.radius, r.boost, r.equip].every(
+        Number.isSafeInteger,
+      ) &&
+      r.seed >= 0 &&
+      r.seed <= 1e8 &&
+      r.score >= 0 &&
+      r.equip >= -1 &&
+      r.equip < 5 &&
+      r.duration >= 0 &&
+      r.duration <= 4 &&
+      r.radius >= 0 &&
+      r.radius <= 4 &&
+      r.boost >= 0 &&
+      r.boost <= 10 &&
+      Array.isArray(r.log) &&
+      r.log.every(Number.isSafeInteger)
+    )
+      return r;
+  } catch {
+    return null;
+  }
+  return null;
+}
+export class Ghost extends Run {
+  cursor = 0;
+  constructor(public race: Race) {
+    super(race.seed);
+    this.duration = race.duration;
+    this.radius = race.radius;
+    if (race.equip >= 0) this.power[race.equip] = race.boost * 60;
+  }
+  advance() {
+    if (this.dead && this.race.reviveTick === this.tick) {
+      this.dead = false;
+      this.chase = 0;
+      this.power[3] = 480;
+    }
+    while (
+      this.cursor < this.race.log.length &&
+      this.race.log[this.cursor] >> 2 === this.tick
+    )
+      this.act("lrud"[this.race.log[this.cursor++] & 3]);
+    this.step();
+  }
+}
