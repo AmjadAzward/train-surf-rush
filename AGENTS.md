@@ -1,0 +1,1 @@
+After each completed task that changes this project, verify the changes, commit the relevant files, and push the current branch to GitHub. Keep secrets and unrelated edits out of commits. Report any failure to push.
