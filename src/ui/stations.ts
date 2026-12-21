@@ -14,7 +14,7 @@ export function stationSign(distance: number) {
   const sign = document.getElementById("stop")!;
   const at = distance % 384;
   if (!stop || at < 226 || at >= 297) {
-    sign.hidden = true;
+    if (!sign.hidden) sign.hidden = true;
     return;
   }
   if (sign.hidden || sign.dataset.stop !== stop[2]) {

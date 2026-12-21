@@ -18,12 +18,15 @@ The build type-checks the client and API, creates the static site in dist and fi
 ```sh
 node tests/layout.mjs
 node tests/memory.mjs
+node tests/render-budget.mjs
 node tests/regions.mjs
 node tests/island.mjs
 node tests/railway.mjs
 node tests/street.mjs
 node scripts/branding.mjs
 ```
+
+The render check compares fixed route samples at the highest and lowest Auto tiers and verifies that the paused screen stops drawing. Its timings include synchronous GPU readback and are useful for comparisons on the same machine. Measure actual FPS separately on target devices.
 
 The last command regenerates the icons and Open Graph screenshot. The memory check measures post-GC JavaScript heap across 50 pause/retry cycles. Vitest separately simulates 50 extended runs, checks seeded routes across laps, verifies recorded actions, tests missions and rejects altered leaderboard submissions. Run npm run format before committing.
 

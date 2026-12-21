@@ -47,6 +47,7 @@ export const grain = noiseMap();
 
 // Local dimensions keep the weathering locked to the moving parts.
 export const surfaceLighting = `
+if(detail>0.5){
 vec2 plane = localPoint.xy + localPoint.z*vec2(.41,1.);
 float wear=texture(grain,plane*.37).r;
 float fleck=texture(grain,plane*2.35).r;
@@ -80,5 +81,6 @@ if(leaf>0.){
  if(grass.g>0.)outgoingLight*=clamp(grass.g*2.3,.27,1.75);
  float patches=texture(grain,plane*.12).r;
  outgoingLight*=vec3(.37,.46,.37)+vec3(.95,.77,.62)*smoothstep(.15,.82,patches*.55+fleck*.45);
+}
 }
 `;

@@ -102,6 +102,7 @@ let g = new Run(12),
   training = false;
 function panel(title: string, html: string) {
   state = title;
+  if (preview) refreshPreview();
   document.body.classList.remove("streak");
   ui.innerHTML =
     '<section class="panel"><h2>' +
@@ -120,6 +121,7 @@ function menuButton(id: string) {
 function home() {
   gameplay(false);
   state = "Home";
+  if (preview) refreshPreview();
   g = new Run(12);
   ui.innerHTML =
     '<div class="balance">' +
@@ -183,11 +185,26 @@ function prepare() {
     menuButton("Home") +
     b("Start", "Start", true).replace(">", ">" + icon("Play")) +
     "</footer></section>";
+  // Let the controls paint, then warm the gameplay renderer before Start.
+  if (preview)
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (preview && state === mode && ui.querySelector(".setup"))
+          interactive();
+      }),
+    );
 }
 let preview: Worker | undefined;
 const background = document.createElement("canvas");
+let dirty = true;
+addEventListener("resize", () => {
+  dirty = true;
+});
 function refreshPreview() {
+  dirty = true;
+  if (gl) resize();
   preview?.postMessage({
+    animate: state === "Home",
     width: innerWidth,
     height: innerHeight,
     gear: profile.gear,
@@ -203,6 +220,7 @@ function interactive() {
   if (!gl)
     try {
       initialize(document.createElement("canvas"));
+      dirty = true;
     } catch {
       ui.textContent =
         "WebGL 2 is unavailable. Enable hardware acceleration and reload.";
@@ -243,7 +261,8 @@ function resume() {
   gameplay(true);
   state = "run";
   frames = 0;
-  startTime = performance.now();
+  startTime = last = performance.now();
+  acc = 0;
   ui.innerHTML = cameraMode.clip
     ? ""
     : hud +
@@ -663,6 +682,7 @@ let last = 0,
   acc = 0,
   frames = 0,
   startTime = 0;
+let renderedState = "";
 const debug = location.search.includes("debug=1");
 function frame(now: number) {
   if (state === "Home" && now - last < 31) {
@@ -671,13 +691,19 @@ function frame(now: number) {
   }
   pad(action);
   acc +=
-    Math.min(0.1, (now - last) / 1000) * (slow && state === "run" ? 0.6 : 1);
+    Math.min(0.1, Math.max(0, now - last) / 1000) *
+    (slow && state === "run" ? 0.6 : 1);
   last = now;
   while (acc >= 1 / 60) {
-    tick();
     acc -= 1 / 60;
+    tick();
   }
-  if (preview || !gl) {
+  const animated =
+    state === "Home" ||
+    state === "run" ||
+    state === "replay" ||
+    state === "highlight";
+  if (preview || !gl || (!animated && !dirty && renderedState === state)) {
     if (now - startTime > 1000) {
       const clock = document.querySelector("#reset");
       if (clock) clock.textContent = countdown();
@@ -686,25 +712,10 @@ function frame(now: number) {
     requestAnimationFrame(frame);
     return;
   }
-  if (state === "replay") {
-    draw(film.at(Math.floor(position)));
-    capture(gl.domElement);
-  } else if (state === "highlight") draw(film.highlight[Math.floor(position)]);
-  else
-    draw(
-      g,
-      g.d + (state === "run" || state === "Home" ? acc * g.speed : 0),
-      state === "run" ? ghost : undefined,
-    );
-  frames++;
   if (now - startTime > 1000) {
     const clock = document.querySelector("#reset");
     if (clock) clock.textContent = countdown();
-    if (
-      (state !== "Home" || quality.mode !== "Auto") &&
-      adapt((frames * 1000) / (now - startTime))
-    )
-      resize();
+    if (state === "run" && adapt((frames * 1000) / (now - startTime))) resize();
     if (debug)
       document.querySelector("#debug")!.textContent =
         Math.round((frames * 1000) / (now - startTime)) +
@@ -719,6 +730,19 @@ function frame(now: number) {
     frames = 0;
     startTime = now;
   }
+  dirty = false;
+  renderedState = state;
+  if (state === "replay") {
+    draw(film.at(Math.floor(position)));
+    capture(gl.domElement);
+  } else if (state === "highlight") draw(film.highlight[Math.floor(position)]);
+  else
+    draw(
+      g,
+      g.d + (state === "run" || state === "Home" ? acc * g.speed : 0),
+      state === "run" ? ghost : undefined,
+    );
+  frames++;
   requestAnimationFrame(frame);
 }
 void restore().then(() => {

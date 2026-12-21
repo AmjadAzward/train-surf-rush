@@ -6,7 +6,7 @@ import { track, passingTrain, chassis } from "../world/railway";
 import { dome, lights, glow } from "./light";
 import { pickups } from "../world/pickups";
 import { profile, palette } from "../game/progress";
-import { quality } from "./quality";
+import { quality, renderScale } from "./quality";
 import { world } from "../world/scenery";
 import {
   Scene,
@@ -15,6 +15,7 @@ import {
   PerspectiveCamera,
   WebGLRenderer,
   InstancedMesh,
+  DynamicDrawUsage,
   InstancedBufferAttribute,
   BoxGeometry,
   SphereGeometry,
@@ -42,7 +43,12 @@ export function initialize(canvas: HTMLCanvasElement | OffscreenCanvas) {
   gl = new WebGLRenderer({
     canvas,
     powerPreference: "high-performance",
-    antialias: quality.tier >= 3 && deviceScale() <= 1.5,
+    antialias:
+      deviceScale() <= 1.5 &&
+      (quality.mode === "High" ||
+        (quality.tier >= 3 &&
+          typeof window !== "undefined" &&
+          innerWidth * innerHeight < 600000)),
   });
   gl.shadowMap.enabled = true;
   if (typeof window !== "undefined") {
@@ -68,10 +74,13 @@ export function gameplay(active: boolean) {
 }
 export function resize(width = innerWidth, height = innerHeight) {
   if (!gl) return;
-  gl.setPixelRatio(
-    playing && quality.tier === 4 ? Math.min(devicePixelRatio, 2) : 1,
-  );
-  gl.setSize(width, height, false);
+  const scale = renderScale(width, height, deviceScale(), playing);
+  if (
+    gl.getPixelRatio() !== scale ||
+    gl.domElement.width !== Math.floor(width * scale) ||
+    gl.domElement.height !== Math.floor(height * scale)
+  )
+    gl.setDrawingBufferSize(width, height, scale);
   cam.aspect = width / height;
   cam.updateProjectionMatrix();
 }
@@ -97,6 +106,8 @@ scene.add(sun, new HemisphereLight(0xdfefff, 0xb38772, 1.53));
 export const sky = new Color(0x73d7eb),
   fog = new Fog(0xffe3b6, 22, 107);
 const gradient = dome(sky, fog.color);
+// Draw the expensive sky only where opaque geometry has left a visible pixel.
+gradient.renderOrder = 10;
 scene.add(gradient, lights, fleet, signs);
 scene.background = sky;
 scene.fog = fog;
@@ -104,11 +115,13 @@ const mat = new MeshLambertMaterial({ flatShading: false }),
   tmp = new Object3D(),
   color = new Color();
 // Soft contact shade on the roof, without per-frame shadow maps.
-const shade = { value: new Vector3() },
+const detail = { value: 1 },
+  shade = { value: new Vector3() },
   tide = { value: 0 };
 mat.onBeforeCompile = (shader) => {
   Object.assign(shader.uniforms, maps);
   shader.uniforms.grain = { value: grain };
+  shader.uniforms.detail = detail;
   shader.uniforms.foot = shade;
   shader.uniforms.tide = tide;
   shader.vertexShader =
@@ -127,7 +140,7 @@ leaf=float(dimensions.x>1.8 && instanceColor.g>instanceColor.r*1.25 && instanceC
 `,
     );
   shader.fragmentShader =
-    "flat varying float surfaceId; uniform sampler2D metalPhoto,gravelPhoto,grassPhoto,brickPhoto; uniform sampler2D grain; varying vec3 localPoint; varying vec2 panel; varying float leaf; uniform float tide; uniform vec3 foot; varying vec3 pos;\n" +
+    "flat varying float surfaceId; uniform sampler2D metalPhoto,gravelPhoto,grassPhoto,brickPhoto; uniform sampler2D grain; varying vec3 localPoint; varying vec2 panel; varying float leaf; uniform float detail,tide; uniform vec3 foot; varying vec3 pos;\n" +
     shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `
@@ -151,24 +164,29 @@ outgoingLight+=vec3(1.,.87,.54)*sparkle;
     );
 };
 // A separate irregular canopy mesh keeps foliage detail out of the character rig.
-const crown = new SphereGeometry(0.5, 20, 14);
-const points = crown.getAttribute("position");
-for (let i = 0; i < points.count; i++) {
-  const x = points.getX(i),
-    y = points.getY(i),
-    z = points.getZ(i);
-  const scale =
-    1 +
-    0.17 * Math.sin(19 * x + 7 * y) * Math.cos(23 * z + 3 * x) +
-    0.09 * Math.sin(46 * y + 12 * z);
-  points.setXYZ(i, x * scale, y * scale, z * scale);
+function canopy(cols: number, rows: number) {
+  const crown = new SphereGeometry(0.5, cols, rows);
+  const points = crown.getAttribute("position");
+  for (let i = 0; i < points.count; i++) {
+    const x = points.getX(i),
+      y = points.getY(i),
+      z = points.getZ(i);
+    const scale =
+      1 +
+      0.17 * Math.sin(19 * x + 7 * y) * Math.cos(23 * z + 3 * x) +
+      0.09 * Math.sin(46 * y + 12 * z);
+    points.setXYZ(i, x * scale, y * scale, z * scale);
+  }
+  crown.computeVertexNormals();
+  return crown;
 }
-crown.computeVertexNormals();
 const batches = [
   new InstancedMesh(new BoxGeometry(), mat, 5000),
   new InstancedMesh(new SphereGeometry(0.5, 16, 12), mat, 2000),
   new InstancedMesh(new CylinderGeometry(0.5, 0.5, 1, 20), mat, 1000),
-  new InstancedMesh(crown, mat, 600),
+  new InstancedMesh(canopy(14, 10), mat, 600),
+  new InstancedMesh(new SphereGeometry(0.5, 7, 5), mat, 2000),
+  new InstancedMesh(canopy(8, 6), mat, 600),
 ];
 const finishes = batches.map((b) => {
   const attr = new InstancedBufferAttribute(
@@ -179,8 +197,10 @@ const finishes = batches.map((b) => {
   return attr;
 });
 for (const b of batches) {
-  b.castShadow = b.receiveShadow = true;
+  b.castShadow = b.receiveShadow = b !== batches[4] && b !== batches[5];
+  b.instanceMatrix.setUsage(DynamicDrawUsage);
   b.setColorAt(0, color);
+  b.instanceColor!.setUsage(DynamicDrawUsage);
   b.count = 0;
   b.boundingSphere = new Sphere(new Vector3(0, 0, -45), 155);
   scene.add(b);
@@ -268,16 +288,21 @@ export function part(
       c === 0xffd345)
   )
     glow(x + curve(s), y, s - 0.35, 1.9, c);
-  const b =
-      batches[
-        k === 1 &&
-        w >= 1.8 &&
-        h >= 1.4 &&
-        d >= 1.8 &&
-        ((c >> 8) & 255) > (c >> 16) * 1.25
-          ? 3
-          : k
-      ],
+  // Keep the runner and near props smooth. Distant details share simpler meshes.
+  let batch = k;
+  if (k === 1) {
+    const foliage =
+      w >= 1.8 && h >= 1.4 && d >= 1.8 && ((c >> 8) & 255) > (c >> 16) * 1.25;
+    const distant = s > (quality.tier >= 3 ? 17 : 9) || s < -5;
+    if (foliage) batch = distant || quality.tier < 2 ? 5 : 3;
+    else if (
+      distant ||
+      Math.max(w, h, d) < 0.19 ||
+      (quality.tier < 2 && Math.abs(x) > 3)
+    )
+      batch = 4;
+  }
+  const b = batches[batch],
     i = b.count++;
   if (k === 0) finishes[0].setX(i, 0);
   if (anchored) {
@@ -303,6 +328,7 @@ export const cameraMode = { photo: false, clip: false };
 export function draw(g: Run, dist = g.d, ghost?: Run) {
   bend = Math.sin(dist * 0.009 + 0.6) * 0.003;
   gl.shadowMap.enabled = quality.tier >= 3;
+  detail.value = quality.tier > 0 ? 1 : 0;
   gradient.visible = quality.tier > 0;
   lights.count = 0;
   for (const b of batches) b.count = 0;
@@ -511,6 +537,8 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
       b.instanceColor.needsUpdate = true;
     }
   }
+  finishes[0].clearUpdateRanges();
+  finishes[0].addUpdateRange(0, batches[0].count);
   finishes[0].needsUpdate = true;
   lights.instanceMatrix.needsUpdate = true;
   lights.instanceColor!.needsUpdate = true;

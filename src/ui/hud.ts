@@ -53,6 +53,15 @@ export const hud =
   icon("coin") +
   '<span>0</span></b></div><div id="route"></div><div id="word"></div><div id="timers"></div></div>';
 let last = -1;
+const previousMarkup = new WeakMap<HTMLElement, string>();
+function markup(node: HTMLElement, html: string) {
+  if (previousMarkup.get(node) === html) return;
+  node.innerHTML = html;
+  previousMarkup.set(node, html);
+}
+function label(node: Element, value: string) {
+  if (node.textContent !== value) node.textContent = value;
+}
 const tags = ["#ff405b", "#24cdf9", "#c282ff", "#33edd1", "#aee836"];
 export function updateHud(
   g: Run,
@@ -63,8 +72,8 @@ export function updateHud(
   stationSign(g.d);
   const element = (id: string) => document.getElementById(id)!;
   element("points").textContent = g.score.toLocaleString();
-  element("mult").textContent = "×" + g.multi * (g.power[2] ? 2 : 1);
-  element("wallet").lastElementChild!.textContent = String(g.coins);
+  label(element("mult"), "×" + g.multi * (g.power[2] ? 2 : 1));
+  label(element("wallet").lastElementChild!, String(g.coins));
   if (g.coins !== last) {
     if (g.coins > last && !prefs.reduced)
       element("wallet").animate(
@@ -80,8 +89,10 @@ export function updateHud(
     (g.d >= 2304 ? " · Lap " + (1 + Math.floor(g.d / 2304)) : "") +
     (ghost ? " · 🎯 " + ghost : "");
   const word = words[zone(g.d)];
-  element("word").innerHTML =
-    "<strong>" + g.letters + "</strong>" + word.slice(g.letters.length);
+  markup(
+    element("word"),
+    "<strong>" + g.letters + "</strong>" + word.slice(g.letters.length),
+  );
   let html = "";
   for (let i = 0; i < 5; i++)
     if (g.power[i] && !(training && i === 4))
@@ -104,5 +115,5 @@ export function updateHud(
       " " +
       Math.ceil(g.chase / 60) +
       "s</div>";
-  element("timers").innerHTML = html;
+  markup(element("timers"), html);
 }
