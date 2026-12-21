@@ -134,27 +134,55 @@ export function shopping(i: number) {
   }
 }
 export function shop() {
-  return gear
-    .concat([...upgrades])
+  const groups = ["Runner", "Hat", "Train", "Scarf", "Upgrades"];
+  const upgradeNames = ["Power duration", "Magnet reach", "Starting boost"];
+  return groups
     .map((name, i) => {
-      const key = upgrades[i - gear.length],
-        v = profile[key];
-      return (
-        '<button data-id="buy' +
-        i +
-        '">' +
-        name +
-        " · " +
-        (key
-          ? v === 4
+      const items = Array.from({ length: 3 }, (_, j) => {
+        const n = i * 3 + j,
+          key = upgrades[j],
+          v = profile[key],
+          upgrade = i === 4;
+        const equipped = profile.gear.includes(n),
+          owned = profile.owned.includes(n);
+        const price = upgrade ? (v + 1) * 75 : 25 + j * 25;
+        const label =
+          upgrade && v === 4
             ? "MAX"
-            : "+" + v + " / " + (v + 1) * 75 + " 🟡"
-          : profile.gear.includes(i)
-            ? "✓"
-            : profile.owned.includes(i)
-              ? "Equip"
-              : 25 + (i % 3) * 25 + " 🟡") +
-        "</button>"
+            : equipped
+              ? "✓"
+              : owned
+                ? t("Equip")
+                : "● " + price;
+        const mark = upgrade
+          ? "<strong>" + v + " / 4</strong>"
+          : '<i style="background:#' +
+            palette[n].toString(16).padStart(6, "0") +
+            '"></i>';
+        return (
+          '<button data-id="buy' +
+          n +
+          '" class="' +
+          (equipped ? "selected" : "") +
+          '" ' +
+          (equipped || (upgrade && v === 4) || (!owned && profile.coins < price)
+            ? "disabled"
+            : "") +
+          ">" +
+          mark +
+          "<span>" +
+          t(upgrade ? upgradeNames[j] : gear[n]) +
+          "</span><b>" +
+          label +
+          "</b></button>"
+        );
+      });
+      return (
+        '<div class="stock"><h3>' +
+        t(name) +
+        "</h3>" +
+        items.join("") +
+        "</div>"
       );
     })
     .join("");

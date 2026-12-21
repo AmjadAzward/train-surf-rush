@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { Run } from "../src/game/run";
-import { random, safe } from "../src/game/track";
+import { random, safe, blocked, trailX } from "../src/game/track";
 import { mission, profile } from "../src/game/progress";
 import { Ghost, record, encode, decode, day } from "../src/replay/race";
 import { validate } from "../server/validate";
@@ -86,4 +86,51 @@ test("revival preserves stage progress and pays only newly earned coins", () => 
   reward(g, paid);
   expect(profile.coins).toBe(balance + 11);
   expect(profile.runs).toBe(runs + 1);
+});
+test("down input cancels a jump into a slide and replay agrees", () => {
+  const g = new Run(42);
+  g.log = [2, 16 * 4 + 3];
+  g.act("u");
+  for (let i = 0; i < 16; i++) g.step();
+  expect(g.y).toBeGreaterThan(1);
+  g.act("d");
+  for (let i = 0; i < 7; i++) g.step();
+  const ghost = new Ghost(record(g));
+  for (let i = 0; i < g.tick; i++) ghost.advance();
+  expect(g.y).toBe(0);
+  expect(g.slide).toBeGreaterThan(0);
+  expect(ghost.y).toBe(g.y);
+  expect(ghost.slide).toBe(g.slide);
+});
+test("the double score bonus stays earned when the timer runs out", () => {
+  const g = new Run(4);
+  g.power[2] = 16;
+  for (let i = 0; i < 15; i++) g.step();
+  const before = g.score;
+  g.step();
+  expect(g.score).toBeGreaterThanOrEqual(before);
+  expect(g.score).toBeGreaterThan(g.d);
+});
+test("the final coin always guides the runner to an open cargo lane", () => {
+  for (let seed = 0; seed < 32; seed++) {
+    const g = new Run(seed);
+    for (let i = 0; i < 175; i++) {
+      const c = g.chunk(i),
+        next = g.chunk(i + 1);
+      if (next.kind === "cargo")
+        expect(blocked(next, trailX(c, next, 13))).toBe(false);
+    }
+  }
+});
+test("a complete trail pays five extra coins only once", () => {
+  const g = new Run(12);
+  while (g.d < 26) g.step();
+  expect(g.perfect).toBe(1);
+  expect(g.coins).toBe(15);
+  for (let i = 0; i < 8; i++) g.step();
+  expect(g.coins).toBe(15);
+  const miss = new Run(12);
+  miss.act("l");
+  while (miss.d < 26) miss.step();
+  expect(miss.perfect).toBe(0);
 });

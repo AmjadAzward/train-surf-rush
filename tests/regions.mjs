@@ -25,7 +25,7 @@ try {
     for (let i = 0; i < 6; i++) {
       const g = new Run(333);
       g.d = 384 * i + 135;
-      g.lastCoin = Math.floor(g.d / 4);
+      g.lastCoin = Math.floor(g.d / 2);
       draw(g);
       ctx.drawImage(
         gl.domElement,

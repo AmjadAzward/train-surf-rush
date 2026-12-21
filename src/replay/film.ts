@@ -8,6 +8,7 @@ export class Film {
     const f = this.ring[this.count++ % 120];
     this.copy(f, g);
     if (
+      g.event === "Perfect trail +5" ||
       g.event === "Close call!" ||
       g.multi > this.highlight[119].multi ||
       this.count === 120
@@ -27,8 +28,18 @@ export class Film {
     f.tick = g.tick;
     f.lane = g.lane;
     f.x = g.x;
+    f.letters = g.letters;
+    f.pickupTick = g.pickupTick;
+    f.pickupType = g.pickupType;
+    f.lean = g.lean;
+    f.impact = g.impact;
+    f.radius = g.radius;
+    f.dead = g.dead;
     f.slide = g.slide;
     f.jump = g.jump;
+    f.drop = g.drop;
+    f.dropHeight = g.dropHeight;
+    f.flight = g.flight;
     f.height = g.height;
     f.speed = g.speed;
     f.multi = g.multi;

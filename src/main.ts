@@ -1,3 +1,4 @@
+import { icon, hud, updateHud } from "./ui/hud";
 import { board, enqueue, post } from "./net/client";
 import { Film } from "./replay/film";
 import { cameraMode } from "./render/view";
@@ -44,7 +45,7 @@ import { initialize, gameplay, draw, gl, resize } from "./render/view";
 import { adapt, quality } from "./render/quality";
 import { input, pad } from "./core/input";
 import { Run, bot } from "./game/run";
-import { powers } from "./game/track";
+
 import { audio, unlock, sound, tone } from "./audio/synth";
 import { button as b, t, prefs, settings } from "./ui/menu";
 
@@ -82,6 +83,7 @@ function apply() {
   if (quality.mode !== "Auto") adapt(60);
   quality.reduced = !!prefs.reduced;
   quality.colorblind = !!prefs.colorblind;
+  document.body.classList.toggle("reduced", !!prefs.reduced);
   document.body.classList.toggle("contrast", !!prefs.contrast);
   document.body.classList.toggle("left", !!prefs.left);
   document.documentElement.lang = String(prefs.language);
@@ -109,23 +111,31 @@ function panel(title: string, html: string) {
     b("Home") +
     "</section>";
 }
+function menuButton(id: string) {
+  return b(id, id, id === "Play").replace(">", ">" + icon(id));
+}
 function home() {
   gameplay(false);
   state = "Home";
   g = new Run(12);
   ui.innerHTML =
-    '<div class="title"><small>✦ ISLAND LINE ✦</small>TRAIN SURF<strong>RUSH</strong></div><div class="dock">' +
+    '<div class="balance">' +
+    icon("coin") +
+    profile.coins +
+    "<i>★ " +
+    profile.best.toLocaleString() +
+    '</i></div><div class="title"><small>✦ ISLAND LINE ✦</small>TRAIN SURF<strong>RUSH</strong></div><div class="dock">' +
     (challenge ? b("Challenge", "Beat " + challenge.score) : "") +
-    b("Play", "Play", true) +
+    menuButton("Play") +
     '<div class="row">' +
-    b("Daily") +
-    b("Journey") +
-    b("Ghost") +
+    menuButton("Daily") +
+    menuButton("Journey") +
+    menuButton("Ghost") +
     '</div><div class="row">' +
-    b("Shop") +
-    b("Missions") +
-    b("Scores") +
-    b("Settings") +
+    menuButton("Shop") +
+    menuButton("Missions") +
+    menuButton("Scores") +
+    menuButton("Settings") +
     "</div></div>";
 }
 function prepare() {
@@ -221,7 +231,8 @@ function resume() {
   startTime = performance.now();
   ui.innerHTML = cameraMode.clip
     ? ""
-    : '<div id="stats"></div><button id="pause" data-id="Pause">Ⅱ</button>' +
+    : hud +
+      '<button aria-label="Pause" id="pause" data-id="Pause">Ⅱ</button>' +
       (training
         ? '<div class="note"><span></span> ' + b("Skip") + "</div>"
         : "");
@@ -320,6 +331,7 @@ function card() {
       g.coins +
       " · ×" +
       g.max +
+      (g.perfect ? " · ★ " + g.perfect : "") +
       '<div id="rank">' +
       t("Best") +
       " " +
@@ -344,6 +356,7 @@ function choose(id: string) {
     prepare();
     return;
   }
+  const scroll = ui.querySelector(".panel")?.scrollTop ?? 0;
   if (id.startsWith("buy")) {
     shopping(+id.slice(3));
     refreshPreview();
@@ -411,7 +424,19 @@ function choose(id: string) {
       ui.innerHTML = "";
       break;
     case "Shop":
-      panel(id, t("Level") + " " + level() + " · 🟡 " + profile.coins + shop());
+      panel(
+        id,
+        '<div class="shopbar">' +
+          t("Level") +
+          " " +
+          level() +
+          " · " +
+          icon("coin") +
+          profile.coins +
+          "</div>" +
+          shop(),
+      );
+      ui.querySelector(".panel")!.scrollTop = scroll;
       break;
     case "Missions":
       panel(
@@ -479,8 +504,11 @@ function choose(id: string) {
   }
 }
 ui.onclick = (e) => {
-  const id = (e.target as HTMLElement).dataset.id;
-  if (id) choose(id);
+  const id = (e.target as HTMLElement).closest("button")?.dataset.id;
+  if (id) {
+    tone(420, 0.095, 0.12, false, "triangle", 640);
+    choose(id);
+  }
 };
 ui.onchange = (e) => {
   const el = e.target as HTMLInputElement;
@@ -587,7 +615,7 @@ function tick() {
     }
   }
   if (slow) slow--;
-  if (g.event && g.event !== "coin") {
+  if (g.event && g.event !== "coin" && g.event !== g.letters) {
     if (!cameraMode.clip) note(t(g.event));
     if (prefs.haptics) navigator.vibrate?.(30);
   }
@@ -599,29 +627,12 @@ function tick() {
     return;
   }
   if (!cameraMode.clip && g.tick % 5 === 1) {
-    const stats = document.querySelector("#stats")!;
-    stats.innerHTML =
-      g.score.toLocaleString() +
-      " ×" +
-      g.multi +
-      " 🟡 " +
-      g.coins +
-      "<br>" +
-      g.letters;
-    for (let j = 0; j < 5; j++)
-      if (g.power[j])
-        stats.innerHTML +=
-          " " + t(powers[j]) + " " + Math.ceil(g.power[j] / 60);
-    if (g.chase)
-      stats.innerHTML +=
-        " · " + t("Inspector!") + " " + Math.ceil(g.chase / 60);
-    if (mode === "Journey")
-      stats.innerHTML +=
-        " · " + Math.floor(g.d) + " / " + stages[stage - 1][0] + " m";
-    if (g.d >= 2304)
-      stats.innerHTML += " · Lap " + (1 + Math.floor(g.d / 2304));
-    if (mode === "Challenge" || ghost)
-      stats.innerHTML += " · 🎯 " + ghost?.race.score;
+    updateHud(
+      g,
+      mode === "Journey" ? stages[stage - 1][0] : 0,
+      ghost?.race.score,
+      training,
+    );
     if (training) {
       const lesson = Math.floor(g.tick / 300);
       const done =

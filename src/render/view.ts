@@ -1,5 +1,5 @@
 import { dome, lights, glow } from "./light";
-import { pickups } from "../world/pickups";
+import { sparks, pickups } from "../world/pickups";
 import { profile, palette } from "../game/progress";
 import { quality } from "./quality";
 import { world } from "../world/scenery";
@@ -28,11 +28,14 @@ export const scene = new Scene(),
   cam = new PerspectiveCamera(61, 0.5, 0.1, 180);
 export let gl: WebGLRenderer;
 let playing = false;
+function deviceScale() {
+  return typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
+}
 export function initialize(canvas: HTMLCanvasElement | OffscreenCanvas) {
   gl = new WebGLRenderer({
     canvas,
     powerPreference: "high-performance",
-    antialias: false,
+    antialias: quality.tier >= 3 && deviceScale() <= 1.5,
   });
   if (typeof window !== "undefined") {
     document.body.prepend(gl.domElement);
@@ -64,9 +67,9 @@ export function resize(width = innerWidth, height = innerHeight) {
   cam.aspect = width / height;
   cam.updateProjectionMatrix();
 }
-const sun = new DirectionalLight(0xffedce, 2);
+const sun = new DirectionalLight(0xffddaa, 2);
 sun.position.set(-5, 9, -4);
-scene.add(sun, new HemisphereLight(0xfffaff, 0xffbaa0, 1.7));
+scene.add(sun, new HemisphereLight(0xdfefff, 0xe5a17c, 1.92));
 export const sky = new Color(0x73d7eb),
   fog = new Fog(0xffe3b6, 22, 107);
 const gradient = dome(sky, fog.color);
@@ -76,6 +79,37 @@ scene.fog = fog;
 const mat = new MeshLambertMaterial({ flatShading: true }),
   tmp = new Object3D(),
   color = new Color();
+// Soft contact shade on the roof, without per-frame shadow maps.
+const shade = { value: new Vector3() },
+  tide = { value: 0 };
+mat.onBeforeCompile = (shader) => {
+  shader.uniforms.foot = shade;
+  shader.uniforms.tide = tide;
+  shader.vertexShader =
+    "varying vec3 pos;\n" +
+    shader.vertexShader.replace(
+      "#include <project_vertex>",
+      "#include <project_vertex>\npos=(instanceMatrix*vec4(transformed,1.)).xyz;",
+    );
+  shader.fragmentShader =
+    "uniform float tide; uniform vec3 foot; varying vec3 pos;\n" +
+    shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+if(abs(pos.y-foot.y)<.065){
+vec2 delta=pos.xz-foot.xz;
+float contact=1.-smoothstep(.12,.79,length(delta*vec2(1.,1.22)));
+float footprint=1.-smoothstep(.06,.5,length(vec2(delta.x-.38*delta.y,delta.y*.36-.22)));
+outgoingLight*=1.-.49*contact-.27*footprint;
+}
+if(abs(pos.y+4.5)<.01 && tide>0.){
+float crest=sin(pos.z*4.+tide*.79+sin(pos.x*1.1))+sin(pos.z*8.7+tide*1.66+pos.x*.64);
+float glint=smoothstep(1.44,2.,crest)*smoothstep(-42.,-6.,pos.z);
+outgoingLight=mix(outgoingLight*(1.+.08*crest),vec3(.84,.98,1.),glint*.66);
+}
+#include <opaque_fragment>`,
+    );
+};
 const batches = [
   new InstancedMesh(new BoxGeometry(), mat, 5000),
   new InstancedMesh(new SphereGeometry(0.5, 8, 6), mat, 2000),
@@ -87,7 +121,21 @@ for (const b of batches) {
   b.boundingSphere = new Sphere(new Vector3(0, 0, -45), 155);
   scene.add(b);
 }
-let bend = 0;
+// Rotate each assembled obstacle around a common centre so decals stay flush on curves.
+let bend = 0,
+  anchored = false,
+  anchor = 0,
+  cos = 1,
+  sin = 0;
+function placeHazard(c: ReturnType<Run["chunk"]>, s: number) {
+  anchor = s;
+  cos = Math.cos(2 * bend * s);
+  sin = Math.sin(2 * bend * s);
+  anchored = true;
+  hazard(c, s);
+  anchored = false;
+}
+
 export function curve(s: number) {
   return bend * s * s;
 }
@@ -117,8 +165,17 @@ export function part(
     glow(x + curve(s), y, s - 0.35, 1.9, c);
   const b = batches[k],
     i = b.count++;
-  tmp.position.set(x + curve(s), y, -s);
-  tmp.rotation.set(a, t - 2 * bend * s, r);
+  if (anchored) {
+    tmp.position.set(
+      curve(anchor) + x * cos + (s - anchor) * sin,
+      y,
+      -anchor + x * sin - (s - anchor) * cos,
+    );
+    tmp.rotation.set(a, t - 2 * bend * anchor, r, "YXZ");
+  } else {
+    tmp.position.set(x + curve(s), y, -s);
+    tmp.rotation.set(a, t - 2 * bend * s, r, "XYZ");
+  }
   tmp.scale.set(w, h, d);
   tmp.updateMatrix();
   b.setMatrixAt(i, tmp.matrix);
@@ -133,10 +190,11 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   gradient.visible = quality.tier > 0;
   lights.count = 0;
   for (const b of batches) b.count = 0;
+  tide.value = dist % 2304 < 384 && quality.tier >= 2 ? dist : 0;
   world(dist, quality.tier);
   sun.intensity =
-    2 -
-    1.25 *
+    2.28 -
+    1.49 *
       Math.min(
         1,
         Math.max(0, ((dist % 2304) - 1100) / 52),
@@ -156,35 +214,84 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
       s = i * 16 + 8 - dist + (dir * gap) / 2,
       y = dir > 0 ? c.high : 0;
     if (dir > 0) {
-      if (c.at - dist > -0.48) hazard(c, c.at - dist);
+      if (c.at - dist > -0.72) placeHazard(c, c.at - dist);
       pickups(c, g, dist);
     }
     part(0, y - 1.7, s, 5.4, 3.2, len - 0.1, palette[profile.gear[2]]);
-    part(0, y - 0.11, s, 5.6, 0.22, len - 0.05, 0xe7deca);
-    for (let side = -1; side <= 1; side += 2) {
-      part(side * 2.68, y + 0.015, s, 0.19, 0.06, len - 0.1, 0xf86335);
-      part(side * 0.91, y + 0.01, s, 0.045, 0.03, len - 0.1, 0xafaaa3);
-      for (let j = -6; j <= 6; j += 2)
-        part(side * 2.71, y - 1.3, s + j, 0.1, 1.2, 1.55, 0x163654);
+    part(0, y - 0.126, s, 5.6, 0.248, len - 0.046, 0x344c5a);
+    for (let lane = -1; lane <= 1; lane++) {
+      const x = lane * 1.75;
+      part(
+        x,
+        y - 0.022,
+        s,
+        1.721,
+        0.061,
+        len - 0.15,
+        lane === 0 ? 0xc0c8c5 : 0xaebcbf,
+      );
+      for (let j = -1; j <= 1; j += 2) {
+        part(x + j * 0.754, y + 0.009, s, 0.054, 0.043, len - 0.16, 0x869798);
+        part(x + j * 0.712, y + 0.022, s, 0.036, 0.024, len - 0.16, 0xe1e6dc);
+      }
     }
-    for (let j = -6; j <= 6; j++)
-      part(0, y + 0.018, s + j, 5.1, 0.035, 0.07, 0xc2bab2);
+    for (let side = -1; side <= 1; side += 2) {
+      part(side * 2.68, y + 0.018, s, 0.195, 0.098, len - 0.056, 0xff8d16);
+      part(side * 2.77, y - 0.092, s, 0.115, 0.24, len - 0.06, 0x243444);
+      part(side * 2.722, y - 0.446, s, 0.085, 0.127, len - 0.12, 0xffd661);
+      for (let j = -6; j <= 6; j += 2) {
+        part(side * 2.71, y - 1.3, s + j, 0.1, 1.2, 1.55, 0x163654);
+        part(side * 2.68, y + 0.078, s + j, 0.204, 0.067, 0.46, 0x202e41);
+      }
+    }
+    for (let j = -6; j <= 6; j += 3) {
+      part(0, y + 0.02, s + j, 5.21, 0.045, 0.052, 0x6d8187);
+      part(0, y + 0.039, s + j + 0.047, 5.18, 0.035, 0.035, 0xeaf4e9);
+      if (s < 30)
+        for (let n = -1; n <= 1; n += 2) {
+          part(n * 2.44, y + 0.049, s + j, 0.214, 0.068, 0.387, 0x425665);
+          part(n * 2.44, y + 0.091, s + j, 0.102, 0.04, 0.1, 0xd3d5ca, 2);
+        }
+    }
   }
+  if (quality.tier >= 2) {
+    for (let i = 0; i < 6; i++) {
+      const s = (Math.floor(dist / 24) + i) * 24 - dist;
+      if (s < -6) continue;
+      part(0, 0.066, s, 5.42, 0.009, 0.122, 0x798e96, 0, 0, 0, 0.13);
+    }
+  }
+  shade.value.set(g.x, g.height + 0.015, 0);
+  sparks(g);
   runner(g);
   inspector(g);
   if (ghost && !ghost.dead)
     runner(ghost, ghost.x, ghost.d - g.d + 1.25, 0x00ffff);
 
-  cam.fov = cameraMode.clip ? 52 : 58 + g.speed * 0.32;
+  cam.fov = cameraMode.clip
+    ? 52
+    : 55 + g.speed * 0.48 + (g.power[4] > 3 ? 4 : 0);
   cam.updateProjectionMatrix();
-  const lift = g.power[1] ? Math.min(3, g.power[1] / 15) : g.height;
-  cam.position.set(g.x * 0.55, 3.6 + lift, 6);
-  cam.lookAt(g.x * 0.35, 1 + lift, -5);
+  const lift = g.flight ? 0.74 * g.flight : g.height;
+  const drift = quality.reduced || cameraMode.clip ? 0 : 1;
+  cam.position.set(
+    g.x * 0.62 - g.lean * 0.21 * drift,
+    3.68 +
+      lift +
+      drift *
+        (0.039 * Math.sin(g.d * 2.18) +
+          0.19 * (g.power[1] ? 0 : g.y) -
+          0.32 * Math.min(1, g.slide / 8, (43 - g.slide) / 8)),
+    6.16,
+  );
+  const menuDrop =
+    !playing && cam.aspect < 1 ? (cam.aspect > 0.55 ? 1.65 : 0.92) : 0;
+  cam.lookAt(g.x * 0.35, 1 + lift - menuDrop, -5);
   if (cameraMode.photo) {
     cam.position.set(3.8, 2.45, -3.6);
     cam.lookAt(g.x, 1, 0);
   } else if (!quality.reduced && !cameraMode.clip) {
-    cam.rotation.z += bend * 10;
+    cam.rotation.z += bend * 10 - g.lean * 0.029;
     if (g.chase > 575) cam.position.x += 0.09 * Math.sin(g.tick * 5);
   }
   for (const b of batches) {

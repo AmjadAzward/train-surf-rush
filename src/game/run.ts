@@ -1,4 +1,12 @@
-import { Chunk, blocked, zone, words, powers } from "./track.js";
+import {
+  trailX,
+  boostAt,
+  Chunk,
+  blocked,
+  zone,
+  words,
+  powers,
+} from "./track.js";
 export class Run {
   constructor(public seed = Math.floor(Math.random() * 1e8)) {}
   chunks = Array.from({ length: 8 }, () => new Chunk());
@@ -15,6 +23,10 @@ export class Run {
   max = 1;
   chase = 0;
   streak = 0;
+  trail = 0;
+  perfect = 0;
+  lastDodge = -100;
+  impact = -100;
   near = 0;
   slides = 0;
   lastCoin = 0;
@@ -24,8 +36,9 @@ export class Run {
   power = [0, 0, 0, 0, 0];
   duration = 0;
   radius = 0;
+  extraDistance = 0;
   get score() {
-    return Math.floor(this.d * this.multi * (this.power[2] ? 2 : 1));
+    return Math.floor((this.d + this.extraDistance) * this.multi);
   }
   bonus() {
     this.multi = Math.min(10, this.multi + 1);
@@ -39,16 +52,26 @@ export class Run {
   boost = 0;
   d = 0;
   tick = 0;
+  lean = 0;
+  pickupTick = -100;
+  pickupType = -1;
   lane = 0;
   x = 0;
   jump = 0;
+  drop = 0;
+  dropHeight = 0;
+  flight = 0;
   slide = 0;
   dead = false;
   speed = 15;
   pending = "";
   until = 0;
   get y() {
-    return this.power[1] ? 4 : (this.jump * (48 - this.jump)) / 275;
+    return (
+      this.flight ||
+      this.dropHeight * (this.drop / 6) ** 2 ||
+      (this.jump * (48 - this.jump)) / 275
+    );
   }
   act(a: string) {
     this.pending = a;
@@ -61,12 +84,21 @@ export class Run {
     if (this.chase) this.chase--;
     for (let j = 0; j < 5; j++) if (this.power[j]) this.power[j]--;
 
+    this.flight = Math.min(4, this.flight + 0.25, this.power[1] / 4);
+    if (this.drop) this.drop--;
     if (this.jump) this.jump--;
     if (this.slide) this.slide--;
     if (this.pending && this.tick <= this.until) {
       const a = this.pending;
       if (a === "l" || a === "r") {
+        this.lastDodge = this.tick;
         this.lane = Math.max(-1, Math.min(1, this.lane + (a === "l" ? -1 : 1)));
+        this.pending = "";
+      } else if (a === "d" && this.jump && !this.flight) {
+        this.dropHeight = this.y;
+        this.drop = 6;
+        this.jump = 0;
+        this.slide = 42;
         this.pending = "";
       } else if (!this.jump && !this.slide) {
         if (a === "u") this.jump = 48;
@@ -74,30 +106,38 @@ export class Run {
         this.pending = "";
       }
     }
+    this.lean += 0.32 * (Math.sign(this.lane * 1.75 - this.x) - this.lean);
     this.x += Math.min(0.25, Math.max(-0.25, this.lane * 1.75 - this.x));
+    if (this.power[2]) this.extraDistance += this.speed / 60;
     this.d += this.speed / 60;
 
-    this.speed = Math.min(26, 15 + this.d * 0.004) + (this.power[4] ? 4 : 0);
-    const n = Math.floor(this.d / 4);
+    this.speed = Math.min(26, 15 + this.d * 0.006) + (this.power[4] ? 4 : 0);
+    const n = Math.floor(this.d / 2);
     if (n > this.lastCoin) {
       this.lastCoin = n;
-      const i = Math.floor(n / 8),
-        j = n % 8,
+      const i = Math.floor(n / 16),
+        j = n % 16,
         z = zone(this.d),
         word = words[z],
         station = i % 12 === 8 || i % 12 === 9,
-        x = station ? 1.75 : this.chunk(i).lane * 1.75;
-      if (n % 96 === 0) this.letters = "";
-      if (j >= 2 && j <= 6) {
+        x = trailX(this.chunk(i), this.chunk(i + 1), j);
+      if (n % 192 === 0) this.letters = "";
+      if (j === 3) this.trail = 0;
+      if (j >= 3 && j <= 13) {
         if (
           Math.abs(x - this.x) < 1 ||
           (this.power[0] && Math.abs(x - this.x) < 2.1 + this.radius)
         ) {
-          if (j === 4 && i % 3 === 2) {
+          this.trail++;
+          this.pickupTick = this.tick;
+          this.pickupType = -1;
+          if (boostAt(i, j)) {
             const k = (i + this.seed) % 5;
+            this.pickupType = k;
             this.power[k] = 480 + this.duration * 60;
             this.event = powers[k];
-          } else if (j === 3) {
+          } else if (j === 6) {
+            this.pickupType = 5;
             this.letters += word[this.letters.length];
             this.event = this.letters;
             if (this.letters === word) {
@@ -110,6 +150,11 @@ export class Run {
             this.coins += station ? 2 : 1;
             this.event = "coin";
             if (++this.streak % 8 === 0) this.bonus();
+          }
+          if (j === 13 && this.trail === 11) {
+            this.perfect++;
+            this.coins += 5;
+            this.event = "Perfect trail +5";
           }
         } else this.streak = 0;
       }
@@ -133,6 +178,8 @@ export class Run {
             (c.kind === "cargo" ||
               (c.kind === "rock" ? this.y < 1.65 : !this.slide));
       if (hit && !this.power[1] && !this.power[4]) {
+        this.impact = this.tick;
+        this.streak = 0;
         if (this.power[3]) {
           this.power[3] = 0;
           this.event = "Shield";
@@ -147,7 +194,9 @@ export class Run {
         if (this.slide && blocked(c, this.x) && c.kind !== "cargo")
           this.slides++;
         if (
-          (Math.abs(this.x - c.lane * 1.75) < 2 && c.kind === "cargo") ||
+          (this.tick - this.lastDodge < 13 &&
+            Math.abs(this.x - c.lane * 1.75) < 2 &&
+            c.kind === "cargo") ||
           (this.slide && this.slide < 10)
         ) {
           this.near++;

@@ -73,3 +73,18 @@ export const powers = [
   "Tea Boost",
 ];
 export const words = ["GALLE", "VINES", "KANDY", "LIGHT", "STARS", "LOTUS"];
+
+// A trail bends toward the next opening over the last eight metres.
+export function trailX(c: Chunk, next: Chunk, j: number) {
+  const lane = c.i === 0 ? 0 : c.i % 12 === 8 || c.i % 12 === 9 ? 1 : c.lane;
+  let target = lane;
+  if (next.kind === "cargo" && blocked(next, lane * 1.75)) {
+    target = !blocked(next, 0) ? 0 : !blocked(next, -1.75) ? -1 : 1;
+  }
+  return (
+    1.75 * (lane + (target - lane) * Math.min(1, Math.max(0, (j - 9) / 4)))
+  );
+}
+export function boostAt(i: number, j: number) {
+  return j === 8 && i % 3 === 1;
+}

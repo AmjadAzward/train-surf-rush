@@ -61,8 +61,15 @@ export function audio(g: Run) {
     if (g.d % 384 < 50) tone(72, 0.36, 0.035, false, "sawtooth", 45);
     if (Math.abs((g.d % 384) - 256) < 2) tone(880, 0.8);
   }
-  if (g.event === "coin") tone(740 + (g.streak % 8) * 67);
-  else if (g.event === "Crash" || g.event === "Inspector!")
+  if (g.event === "coin") {
+    const pitch = 587 * 2 ** (scale[g.streak % 8] / 12);
+    tone(pitch, 0.146, 0.145);
+    tone(pitch * 2.004, 0.09, 0.042);
+  } else if (g.pickupTick === g.tick && g.pickupType >= 0) {
+    tone(392, 0.21, 0.15, false, "triangle", 784);
+    tone(587, 0.32, 0.14, false, "sine", 1174);
+    tone(880, 0.44, 0.08, false, "sine", 1760);
+  } else if (g.event === "Crash" || g.event === "Inspector!")
     tone(155, 0.42, 0.26, false, "sawtooth", 26);
   else if (g.event) tone(440, 0.39, 0.22, false, "sine", 1318);
   if (g.jump === 48) tone(230, 0.19, 0.1, false, "triangle", 710);

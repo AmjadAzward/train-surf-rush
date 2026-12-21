@@ -1,6 +1,8 @@
 # Train Surf Rush
 
-An original, three-lane browser runner set on the fictional Island Line. Switch lanes, jump carriage gaps, slide under gantries and collect letters through six Sri Lankan landscapes. A first hit attracts the inspector. Stay clear for ten seconds to escape.
+An original, three-lane browser runner set on the fictional Island Line. Switch lanes, jump carriage gaps, slide under gantries and collect letters through six Sri Lankan landscapes. Swipe down mid-jump to land early and slide. Follow the bending coin trails to find gaps in cargo. Collect all 11 pickups in a trail for five extra coins. Double Score doubles distance earned during its timer, and the bonus stays after it expires.
+
+A first hit attracts the inspector. Stay clear for ten seconds to escape.
 
 ![Island Line game preview](public/og-image.png)
 

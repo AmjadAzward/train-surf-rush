@@ -11,7 +11,8 @@ try {
   await page.waitForSelector(".title");
   await page.waitForTimeout(850);
   await page.addStyleTag({
-    content: ".dock,#mute{display:none}.title{left:6%;top:16%;font-size:106px}",
+    content:
+      ".dock,#mute,.balance{display:none}.title{left:6%;top:16%;font-size:106px}",
   });
   await page.screenshot({ path: "public/og-image.png" });
   for (const size of [192, 512]) {

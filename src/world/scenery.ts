@@ -1,3 +1,4 @@
+import { coast } from "./coast";
 import { Color } from "three";
 import { sky, fog, part } from "../render/view";
 import { zone } from "../game/track";
@@ -9,10 +10,10 @@ export const regions = [
   "Midnight Line",
   "Lantern Festival",
 ];
-const skies = [0x69dafa, 0x98cec6, 0x89c9eb, 0x26344c, 0x141940, 0x49234f].map(
+const skies = [0x49c3fa, 0x98cec6, 0x89c9eb, 0x26344c, 0x141940, 0x49234f].map(
   (c) => new Color(c),
 );
-const haze = [0xffe9c7, 0xbadec6, 0xe2f7fc, 0x32244a, 0x352d67, 0xff9565].map(
+const haze = [0xffd499, 0xbadec6, 0xe2f7fc, 0x32244a, 0x352d67, 0xff9565].map(
   (c) => new Color(c),
 );
 function person(x: number, s: number, y: number) {
@@ -29,7 +30,7 @@ export function world(d: number, level: number) {
   fog.color.copy(haze[z]).lerp(haze[next], m);
   fog.far = z === 3 ? 45 : 65 + level * 11;
   fog.near = z === 3 ? 6 : 24;
-  part(-14, 18, 79, 16, 16, 4, night ? 0xfffbd7 : 0xffd256, 1);
+  if (level === 0) part(-14, 18, 79, 16, 16, 4, night ? 0xfffbd7 : 0xffd256, 1);
   for (let j = 0; j < 12; j++) {
     const x = j * 10 - 52;
     part(
@@ -42,8 +43,23 @@ export function world(d: number, level: number) {
       night ? 0x212347 : 0x349192,
       1,
     );
-    if (level > 0)
-      part(x, 14 + 5 * Math.cos(j * 42), 59, 12, 2, 5, 0xffffff, 1);
+    if (level > 0 && j % 3 !== 0)
+      for (let k = -1; k <= 1; k++) {
+        part(
+          x + k * 3.4,
+          15 + 6 * Math.cos(j * 42) - Math.abs(k) * 1.3,
+          61,
+          9,
+          4.3 - Math.abs(k) * 1.8,
+          5,
+          night ? 0x554672 : 0xfff6e9,
+          1,
+        );
+      }
+    if (z === 0 && j % 2 === 0) {
+      part(x, -0.5, 47, 13, 5, 12, 0x287475, 1);
+      part(x, -1.82, 47, 16, 3.2, 14, 0xfbc680, 1);
+    }
   }
   part(
     0,
@@ -52,7 +68,7 @@ export function world(d: number, level: number) {
     240,
     1,
     145,
-    z === 0 ? 0x00a9c4 : night ? 0x192237 : 0x478e58,
+    z === 0 ? 0x0494b3 : night ? 0x192237 : 0x478e58,
   );
   const first = Math.floor(d / 8) - 1;
   for (let j = first; j < first + 9 + level; j++) {
@@ -69,6 +85,7 @@ export function world(d: number, level: number) {
       continue;
     }
     if (b === 0) {
+      coast(j, s, d);
       part(-11, -4.44, s, 4, 0.08, 0.22, 0x94f7ed);
       if (j % 4 === 0) {
         part(-8, -3, s, 0.16, 4, 0.16, 0x603627);
@@ -185,7 +202,15 @@ export function world(d: number, level: number) {
     for (let j = 0; j < 6; j++) {
       const s = 2 * (d % 384) - 35 - j * 14;
       if (s < -10 || s > 80) continue;
-      part(-6, -1, s, 4, 5, 13.8, 0xc33424);
+      part(-6, -1, s, 4, 5, 13.8, 0xb92124);
+      part(-6, 0.41, s, 4.04, 1.96, 13.75, 0xffda95);
+      part(-6, -0.91, s, 4.06, 0.172, 13.77, 0xffb723);
+      part(-6, 1.64, s, 2.11, 0.42, 7.5, 0x879297);
+      for (let k = -1; k <= 1; k += 2) {
+        part(-6 + k, 0, s + 6.95, 1.64, 1.73, 0.19, 0x124353);
+        part(-6 + k * 1.43, -1.21, s + 7, 0.41, 0.42, 0.29, 0xffdd44, 1);
+      }
+
       part(-6, 1.5, s, 4, 0.3, 14, 0xffdbad);
       for (let l = -5; l <= 5; l += 2)
         part(-3.98, 0.34, s + l, 0.08, 1.32, 1.5, 0x182539);
