@@ -1,6 +1,7 @@
 import {
   trailX,
   boostAt,
+  boostType,
   Chunk,
   blocked,
   zone,
@@ -136,7 +137,7 @@ export class Run {
           this.pickupTick = this.tick;
           this.pickupType = -1;
           if (boostAt(i, j)) {
-            const k = (i + this.seed) % 5;
+            const k = boostType(i, this.seed);
             this.pickupType = k;
             this.power[k] = 480 + this.duration * 60;
             this.event = powers[k];

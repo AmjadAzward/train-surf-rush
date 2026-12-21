@@ -88,3 +88,13 @@ export function trailX(c: Chunk, next: Chunk, j: number) {
 export function boostAt(i: number, j: number) {
   return j === 8 && i % 3 === 1;
 }
+
+// Keep the seeded layout identical across upgrade levels. Allow a full
+// 12-second flight at 30 m/s plus one carriage for landing before the portal.
+export function boostType(i: number, seed: number) {
+  const type = (i + seed) % powers.length;
+  if (type !== 1) return type;
+  const pickup = i * spacing + 16;
+  const landing = pickup + 12 * 30 + 16;
+  return zone(pickup) === 3 || zone(landing) === 3 ? 3 : type;
+}

@@ -153,3 +153,27 @@ test("raised carriage contact follows both roof edges", () => {
     expect(g.height).toBe(expected);
   }
 });
+
+test("umbrella pickups leave full landing clearance before every tunnel", () => {
+  for (let lap = 0; lap < 3; lap++) {
+    const portal = lap * 2304 + 1152;
+    for (let i = lap * 72 + 1; i < (lap + 1) * 72; i += 3) {
+      const pickup = i * 32 + 16;
+      const unsafe = pickup + 360 >= portal - 16 && pickup < portal + 384;
+      for (let seed = 0; seed < 5; seed++) {
+        const g = new Run(seed);
+        g.duration = 4;
+        g.d = pickup - 0.5;
+        g.speed = 30;
+        g.lastCoin = pickup / 2 - 1;
+        g.lane = trailX(g.chunk(i), g.chunk(i + 1), 8) / 1.75;
+        g.x = g.lane * 1.75;
+        g.step();
+        const original = (i + seed) % 5;
+        const expected = unsafe && original === 1 ? 3 : original;
+        expect(g.pickupType).toBe(expected);
+        expect(g.power[expected]).toBe(720);
+      }
+    }
+  }
+});
