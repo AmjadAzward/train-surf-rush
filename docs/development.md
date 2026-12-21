@@ -21,6 +21,7 @@ node tests/memory.mjs
 node tests/regions.mjs
 node tests/island.mjs
 node tests/railway.mjs
+node tests/street.mjs
 node scripts/branding.mjs
 ```
 

@@ -1,7 +1,5 @@
-import { tuk } from "./threeWheeler";
-
-import { stall } from "./island";
-import { curve, part, railBox } from "../render/view";
+import { street } from "./street";
+import { part, railBox } from "../render/view";
 export function coast(j: number, s: number, d: number) {
   for (let k = 0; k < 8; k++) {
     const x = -6 - ((j * 17 + k * 13) ** 2 % 43);
@@ -134,14 +132,7 @@ export function village(j: number, s: number, d: number) {
     );
     if (s < 36) railBox(8.97, 0.09, s + p, 3.21, 0.025, 0.976, 0xc39778, s, 8);
   }
-  if (i % 6 === 4 || i % 6 === 1)
-    tuk(
-      5.368 + curve(s),
-      s,
-      -Math.atan((curve(s + 1) - curve(s - 1)) / 2),
-      [0xffc414, 0x20a263, 0xe72c28][Math.floor(i / 3) % 3],
-    );
-  if (i % 6 === 2) stall(8.66, s, 0, d);
+  street(i, s, d);
   if (i === 6 || i === 22 || i === 41) {
     part(-15.1, -3.71, s, 9, 4, 8, 0x816754, 1);
     for (let n = 0; n < 8; n++)

@@ -150,14 +150,8 @@ export function world(d: number, level: number) {
       }
       const h = 5 + Math.sin(j * 13) * 2;
       if (b === 0) {
-        if (j % 3 === 0) continue;
-        palm(
-          j % 3 === 1 ? 7.62 : 9.02,
-          s,
-          4.43 + 1.11 * Math.sin(j),
-          d,
-          level > 1 && s < 40,
-        );
+        if (j % 3 === 0 || j % 6 === 2) continue;
+        palm(9.48, s, 4.43 + 1.11 * Math.sin(j), d, level > 1 && s < 40);
       } else {
         part(x, -2 + h * 0.5, s, 0.5, h + 4, 0.5, 0x74402e, 2);
         // Overlapping crowns and branch forks break up the tree silhouette.
