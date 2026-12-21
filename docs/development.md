@@ -17,6 +17,7 @@ The build type-checks the client and API, creates the static site in dist and fi
 
 ```sh
 node tests/layout.mjs
+node tests/missions.mjs
 node tests/memory.mjs
 node tests/render-budget.mjs
 node tests/regions.mjs

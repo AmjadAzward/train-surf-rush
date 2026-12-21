@@ -1,3 +1,4 @@
+import { missionBoard } from "./ui/missions";
 import { MotionFrame } from "./render/motion";
 import { icon, hud, updateHud } from "./ui/hud";
 import { board, enqueue, post } from "./net/client";
@@ -29,11 +30,9 @@ import { unlockItem } from "./game/progress";
 import {
   profile,
   mission,
-  target,
   level,
   receipt,
   reward,
-  achievements,
   tasks,
   shopping,
   shop,
@@ -468,22 +467,7 @@ function choose(id: string) {
       ui.querySelector(".panel")!.scrollTop = scroll;
       break;
     case "Missions":
-      panel(
-        id,
-        t("Level") +
-          " " +
-          level() +
-          " · " +
-          profile.xp +
-          " XP" +
-          tasks
-            .map((name, i) => "<p>" + t(name) + " · " + target(i) + "</p>")
-            .join("") +
-          "<h2>" +
-          t("Achievements") +
-          "</h2>" +
-          achievements().join("<br>"),
-      );
+      panel(id, missionBoard());
       break;
     case "Home":
       cameraMode.photo = false;

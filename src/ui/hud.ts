@@ -3,6 +3,13 @@ import { Run } from "../game/run";
 import { powers, words, zone } from "../game/track";
 import { prefs, t } from "./menu";
 const icons: Record<string, string> = {
+  Slide:
+    '<path fill="#56ebdc" d="M1 25h30v4H1z"/><circle cx="23" cy="8" r="5" fill="#fff9d4"/><path fill="none" stroke="#fff9d4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7H3m10-1 3-4 11 5"/>',
+  Letters:
+    '<rect x="3" y="3" width="26" height="26" rx="6" fill="#ff95c5"/><path stroke="white" stroke-width="3" fill="none" d="M10 24l6-16 6 16m-10-5h8"/>',
+  Lock: '<rect x="5" y="13" width="22" height="16" rx="4" fill="#c5dbf1"/><path d="M10 15V9a6 6 0 0 1 12 0v6" fill="none" stroke="#c5dbf1" stroke-width="4"/>',
+  Check:
+    '<path d="M4 16l8 8L28 7" fill="none" stroke="#fff" stroke-width="5"/>',
   Skip: '<path fill="currentColor" d="M3 5l13 11L3 27zm13 0 13 11-13 11z"/>',
   Retry:
     '<path fill="none" stroke="currentColor" stroke-width="5" d="M7 10a11 11 0 1 1-1 11"/><path fill="currentColor" d="M2 2v14h14z"/>',

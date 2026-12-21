@@ -89,25 +89,15 @@ export function reward(g: Run, previous?: ReturnType<typeof receipt>) {
   if (profile.words) unlockItem(11);
   if (level() >= 3) unlockItem(2);
 }
-export function achievements() {
-  return Object.entries({
-    slides: [1, 5, 10, 25, 50, 100],
-    distance: [100, 384, 768, 1152, 1536, 1920, 2304],
-    total: [10, 50, 100, 250, 500, 1000],
-    runs: [1, 5, 10, 25, 50],
-    near: [1, 10, 50],
-    streak: [2, 3, 7],
-    words: [1, 5, 10],
-  }).flatMap(([key, list]) =>
-    list.map(
-      (n) =>
-        (Number(profile[key as keyof typeof profile]) >= n ? "★ " : "☆ ") +
-        key +
-        " " +
-        n,
-    ),
-  );
-}
+export const milestones = {
+  slides: [1, 5, 10, 25, 50, 100],
+  distance: [100, 384, 768, 1152, 1536, 1920, 2304],
+  total: [10, 50, 100, 250, 500, 1000],
+  runs: [1, 5, 10, 25, 50],
+  near: [1, 10, 50],
+  streak: [2, 3, 7],
+  words: [1, 5, 10],
+};
 export function loadout(g: Run) {
   g.duration = profile.duration;
   g.radius = profile.radius;
