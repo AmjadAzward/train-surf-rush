@@ -1,7 +1,8 @@
+import { settings, scores, rangeLabel } from "./ui/preferences";
 import { missionBoard, showMissions } from "./ui/missions";
 import { MotionFrame } from "./render/motion";
 import { icon, hud, updateHud } from "./ui/hud";
-import { board, enqueue, post } from "./net/client";
+import { board, enqueue, post, enabled } from "./net/client";
 import { Film } from "./replay/film";
 import { cameraMode } from "./render/view";
 import {
@@ -47,7 +48,7 @@ import { input, pad } from "./core/input";
 import { Run, bot } from "./game/run";
 
 import { audio, unlock, sound, tone } from "./audio/synth";
-import { button as b, t, prefs, settings } from "./ui/menu";
+import { button as b, t, prefs } from "./ui/menu";
 
 let boardMode = "daily",
   scope = "today";
@@ -393,18 +394,11 @@ function choose(id: string) {
   }
   switch (id) {
     case "Scores":
-      panel(
-        id,
-        "<label>" +
-          t("Nickname") +
-          ' <input id="nickname" maxlength="16"></label><select id="boardMode"><option>daily</option><option>endless</option><option>journey</option></select><select id="scope"><option>today</option><option>week</option><option>alltime</option></select><div id="board"></div>',
-      );
+      panel(id, scores(enabled, boardMode, scope));
       document.querySelector<HTMLInputElement>("#nickname")!.value =
         profile.name;
-      document.querySelector<HTMLSelectElement>("#boardMode")!.value =
-        boardMode;
-      document.querySelector<HTMLSelectElement>("#scope")!.value = scope;
-      void board(document.querySelector("#board")!, boardMode, scope);
+      if (enabled)
+        void board(document.querySelector("#board")!, boardMode, scope);
       break;
     case "Revive":
       if (revived) return;
@@ -527,6 +521,14 @@ ui.onclick = (e) => {
     choose(id);
   }
 };
+ui.oninput = (e) => {
+  const el = e.target;
+  if (el instanceof HTMLInputElement && el.type === "range") {
+    const value = el.nextElementSibling;
+    if (value instanceof HTMLOutputElement)
+      value.value = rangeLabel(el.id, el.valueAsNumber);
+  }
+};
 ui.onchange = (e) => {
   const el = e.target as HTMLInputElement;
   if (el.id === "nickname") {
@@ -537,7 +539,11 @@ ui.onchange = (e) => {
   if (el.id === "scope" || el.id === "boardMode") {
     if (el.id === "scope") scope = el.value;
     else boardMode = el.value;
-    choose("Scores");
+    const results = document.createElement("div");
+    results.id = "board";
+    results.setAttribute("aria-live", "polite");
+    document.getElementById("board")!.replaceWith(results);
+    void board(results, boardMode, scope);
   }
   if (el.id.startsWith("gear")) {
     const i = +el.id.slice(4);

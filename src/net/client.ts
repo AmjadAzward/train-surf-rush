@@ -1,9 +1,10 @@
+import { t } from "../ui/menu";
 import { record } from "../replay/race";
 import { Run } from "../game/run";
 import { profile, target } from "../game/progress";
 const token =
   localStorage.device || (localStorage.device = crypto.randomUUID?.() ?? "");
-const enabled = !!token && !!import.meta.env.VITE_SITE_URL;
+export const enabled = !!token && !!import.meta.env.VITE_SITE_URL;
 export async function post(path: string, data: object) {
   if (!enabled) throw Error("Offline");
   return fetch("/api/" + path, {
@@ -62,8 +63,9 @@ window.addEventListener("online", sync);
 setInterval(sync, 60000);
 void sync();
 export async function board(el: HTMLElement, mode: string, scope: string) {
-  el.textContent = "Local best · " + profile.best;
+  el.textContent = t("Leaderboard unavailable");
   if (!enabled) return;
+  el.textContent = "…";
   try {
     const r = await fetch(
       "/api/leaderboard?mode=" +
@@ -72,27 +74,30 @@ export async function board(el: HTMLElement, mode: string, scope: string) {
         scope +
         (localStorage.player ? "&player=" + localStorage.player : ""),
     );
-    if (!r.ok) return;
+    if (!r.ok) throw Error("Leaderboard unavailable");
     const { data, rank } = await r.json();
     el.textContent = rank
-      ? "Your rank #" + rank
+      ? t("Your rank") + " #" + rank
       : data.length
         ? ""
-        : "No scores yet";
-    for (const entry of data) {
+        : t("No scores yet");
+    for (const [index, entry] of data.entries()) {
       const row = document.createElement("p"),
         btn = document.createElement("button");
-      btn.textContent = "Report";
+      btn.textContent = t("Report");
       btn.onclick = async () => {
         btn.textContent = await post("report-score", { id: entry.id })
-          .then((r) => (r.ok ? "Sent" : "Retry"))
-          .catch(() => "Retry");
+          .then((r) => t(r.ok ? "Sent" : "Retry"))
+          .catch(() => t("Retry"));
       };
-      row.textContent = entry.nickname + " · " + entry.score + " ";
-      row.append(btn);
+      const player = document.createElement("span"),
+        points = document.createElement("b");
+      player.textContent = index + 1 + ". " + entry.nickname;
+      points.textContent = entry.score.toLocaleString();
+      row.append(player, points, btn);
       el.append(row);
     }
   } catch {
-    return;
+    el.textContent = t("Leaderboard unavailable");
   }
 }

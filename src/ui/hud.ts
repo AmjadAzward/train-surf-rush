@@ -3,6 +3,8 @@ import { Run } from "../game/run";
 import { powers, words, zone } from "../game/track";
 import { prefs, t } from "./menu";
 const icons: Record<string, string> = {
+  Audio:
+    '<path d="M10 24V7l17-4v18M10 12l17-4" fill="none" stroke="#6df7d3" stroke-width="4"/><g fill="#ffdf60"><ellipse cx="7" cy="25" rx="6" ry="5"/><ellipse cx="24" cy="21" rx="6" ry="5"/></g>',
   Slide:
     '<path fill="#56ebdc" d="M1 25h30v4H1z"/><circle cx="23" cy="8" r="5" fill="#fff9d4"/><path fill="none" stroke="#fff9d4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7H3m10-1 3-4 11 5"/>',
   Letters:
