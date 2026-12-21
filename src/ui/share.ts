@@ -1,7 +1,6 @@
 import { encode } from "../replay/race";
 import { Run } from "../game/run";
-import { zone } from "../game/track";
-import { regions } from "../world/scenery";
+import { locationName } from "./stations";
 const url = (import.meta.env.VITE_SITE_URL || location.origin).replace(
   /\/$/,
   "",
@@ -51,7 +50,7 @@ export function poster(g: Run, portrait = false) {
   ctx.fillText(g.score.toLocaleString() + " pts", 0, 40, w - 120);
   ctx.font = "bold 43px system-ui";
   ctx.fillStyle = "#fff";
-  ctx.fillText(regions[zone(g.d)] + " • " + Math.floor(g.d) + " m", 0, 130);
+  ctx.fillText(locationName(g.d) + " • " + Math.floor(g.d) + " m", 0, 130);
   ctx.font = "32px system-ui";
   ctx.fillText(url, 0, h * 0.6 - 56, w - 120);
   return canvasFile(c);
@@ -63,7 +62,7 @@ export async function share(g: Run, mode: string) {
     " — " +
     g.score.toLocaleString() +
     " pts, reached " +
-    regions[zone(g.d)] +
+    locationName(g.d) +
     " 🚂 Beat me: " +
     url +
     "/?challenge=" +

@@ -1,4 +1,4 @@
-import { stationSign } from "./stations";
+import { stationSign, locationName } from "./stations";
 import { Run } from "../game/run";
 import { powers, words, zone } from "../game/track";
 import { prefs, t } from "./menu";
@@ -92,6 +92,8 @@ export function updateHud(
     last = g.coins;
   }
   element("route").textContent =
+    locationName(g.d) +
+    " · " +
     Math.floor(g.d) +
     (goal ? " / " + goal : "") +
     " m" +

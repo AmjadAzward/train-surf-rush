@@ -15,7 +15,7 @@ import {
   poster,
   download,
 } from "./ui/share";
-import { regions } from "./world/scenery";
+import { locationName } from "./ui/stations";
 import { zone } from "./game/track";
 import {
   day,
@@ -371,7 +371,7 @@ function card() {
   ui.innerHTML = `<section class="panel finish">
     <header>
       <h2>${won ? "Victory!" : t("Finish")}</h2>
-      <p>${title()} · ${t(regions[zone(g.d)])}</p>
+      <p>${title()} · ${locationName(g.d)}</p>
       <h1>${g.score.toLocaleString()} <small>pts</small></h1>
       <div id="rank">${icon("Scores")}${t("Best")} ${profile.best.toLocaleString()}</div>
       <div class="run-stats">

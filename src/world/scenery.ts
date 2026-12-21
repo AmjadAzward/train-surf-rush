@@ -5,14 +5,6 @@ import { Color } from "three";
 import { glow } from "../render/light";
 import { sky, fog, part, railBox, curve } from "../render/view";
 import { zone } from "../game/track";
-export const regions = [
-  "Sunrise Coast",
-  "Jungle Cutting",
-  "Hill Country",
-  "Echo Tunnels",
-  "Midnight Line",
-  "Lantern Festival",
-];
 const skies = [0x49c3fa, 0x98cec6, 0x89c9eb, 0x7084a1, 0x6297ce, 0x8ab5de].map(
   (c) => new Color(c),
 );

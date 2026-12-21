@@ -19,14 +19,14 @@ Run across moving train roofs on the **Island Line**, a fictional railway inspir
 
 A full day lasts **72 seconds** of running time. Watch the coastal lighthouse sweep across the water as sailboats drift past the palms. At dusk the trackside lamps come on, then the stars fade as morning returns. Pausing the run also pauses the cycle.
 
-![Sunrise Coast in daylight, at sunset and under the moon with trackside lamps](docs/assets/daylight.png)
+![the Galle coast in daylight, at sunset and under the moon with trackside lamps](docs/assets/daylight.png)
 
 ## Interface
 
 <p align="center">
   <a href="docs/assets/home.png"><img src="docs/assets/home.png" width="32%" alt="Home menu with Play, Daily, Journey and Ghost modes" /></a>
   <a href="docs/assets/loadout.png"><img src="docs/assets/loadout.png" width="32%" alt="Pre-run selection of runner, hat, train, scarf and boost" /></a>
-  <a href="docs/assets/run.png"><img src="docs/assets/run.png" width="32%" alt="Ravi following a coin trail around a cargo barrier on Sunrise Coast" /></a>
+  <a href="docs/assets/run.png"><img src="docs/assets/run.png" width="32%" alt="Ravi following a coin trail around a cargo barrier on the Galle coast" /></a>
 </p>
 
 ## How to play
@@ -50,11 +50,17 @@ Collect eight coins in a row to raise your score multiplier. A close dodge can a
 
 You can steer between lanes in portrait or landscape. Tap to jump and swipe down to slide while steering. If the runner drifts, pause and resume with your phone centered. If motion access is unavailable, swipe left or right to change lanes.
 
+## Island Line locations
+
+**Galle → Rambukkana → Kandy → Hatton → Ella → Badulla**
+
+The game links these Sri Lankan places on a fictional route. Each area opens with a sign in Sinhala, Tamil and English. The name stays beside your distance in your selected language. The smaller stops along the way are fictional.
+
 ## Modes
 
 | Mode | Goal |
 | --- | --- |
-| **Endless** | Set a personal best across six regions, from Sunrise Coast to Lantern Festival. |
+| **Endless** | Set a personal best along the Island Line from Galle to Badulla. |
 | **Daily** | Race the same route as other players until midnight UTC. |
 | **Journey** | Meet each stage’s distance, coin and slide targets in a single run across 12 stages. |
 | **Ghost** | Finish a Daily run, then race your saved recording on that route. |
