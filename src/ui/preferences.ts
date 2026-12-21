@@ -70,13 +70,17 @@ const controlIcons: Record<string, [string, string]> = {
 export function settings() {
   const groups: [string, string[]][] = [
     ["Display", ["language", "quality", "reduced", "contrast", "colorblind"]],
-    ["Controls", ["tilt", "left", "haptics", "sensitivity", "tutorial"]],
+    ["Controls", ["left", "haptics", "sensitivity", "tutorial"]],
     ["Audio", ["music", "sfx"]],
   ];
   const tabs = groups.map(([name, keys]): BoardTab => [
     name,
     name,
-    `<div class="preferences">${keys.map(control).join("")}</div>${name === "Display" ? `<small>${t("Progress stays on this device. Submitted scores and nicknames are public.")}</small>` : name === "Controls" ? `<small role="status" id="tiltHelp">${t("tiltHelp")}</small>` : ""}`,
+    `<div class="preferences">${keys.map(control).join("")}</div>${name === "Display" ? `<small>${t("Progress stays on this device. Submitted scores and nicknames are public.")}</small>` : name === "Controls" ? `<small id="tiltHelp">${t("tiltHelp")}</small>` : ""}`,
   ]);
-  return tabBoard(tabs, "menu-page settings-board");
+  return tabBoard(
+    tabs,
+    "menu-page settings-board",
+    `<div class="preferences tilt-panel">${control("tilt")}<small id="tiltStatus" role="status"></small></div>`,
+  );
 }

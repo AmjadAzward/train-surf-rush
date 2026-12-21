@@ -20,6 +20,27 @@ self.onfetch = (e) => {
     !files.includes(url.pathname)
   )
     return;
+  if (e.request.mode === "navigate") {
+    e.respondWith(
+      (async () => {
+        try {
+          const response = await fetch(e.request, { cache: "no-cache" });
+          if (response.ok) return response;
+          return (
+            (await caches.match(url.pathname, { cacheName: version })) ||
+            response
+          );
+        } catch (error) {
+          const cached = await caches.match(url.pathname, {
+            cacheName: version,
+          });
+          if (cached) return cached;
+          throw error;
+        }
+      })(),
+    );
+    return;
+  }
   e.respondWith(
     caches
       .open(version)

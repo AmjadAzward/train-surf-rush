@@ -37,6 +37,7 @@ try {
         await click(id);
         assert.equal(await p.locator("#nickname").inputValue(), "Nila");
       } else {
+        assert.ok(await p.locator("#tilt").isVisible());
         await p.locator("#quality").selectOption("Low");
         await p.locator("#reduced").check();
         await click("Controls");

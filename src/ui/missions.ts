@@ -63,11 +63,14 @@ export function achievementCollection() {
 }
 
 export type BoardTab = [string, string, string];
-export function tabBoard(tabs: BoardTab[], extraClass = "") {
+export function tabBoard(tabs: BoardTab[], extraClass = "", header?: string) {
   return `<div class="mission-board ${extraClass}">
- <div class="level-strip">${icon("Highlight")}<strong>${t("Level")} ${level()}</strong>
+ ${
+   header ??
+   `<div class="level-strip">${icon("Highlight")}<strong>${t("Level")} ${level()}</strong>
  <progress aria-label="XP" value="${profile.xp % 250}" max="250"></progress>
- <span>${profile.xp % 250} / 250 XP</span></div>
+ <span>${profile.xp % 250} / 250 XP</span></div>`
+ }
  <div class="mission-switch">${tabs.map(([id, label], i) => `<button data-id="${id}" aria-controls="${id.toLowerCase()}" aria-pressed="${i === 0}">${t(label)}</button>`).join("")}</div>
  ${tabs.map(([id, label, content], i) => `<div class="mission-scroll" id="${id.toLowerCase()}" tabindex="0" aria-label="${t(label)}" ${i ? "hidden" : ""}>${content}</div>`).join("")}</div>`;
 }

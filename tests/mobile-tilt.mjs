@@ -18,9 +18,9 @@ try {
   const click = (id) => page.locator('[data-id="' + id + '"]').click();
   await page.locator("#debug").evaluate((e) => (e.hidden = true));
   await click("Settings");
-  await click("Controls");
+  assert.ok(await page.locator("#tilt").isVisible());
   await page.locator("#tilt").click();
-  await page.locator("#tiltHelp").filter({ hasText: "unavailable" }).waitFor();
+  await page.locator("#tiltStatus").filter({ hasText: "unavailable" }).waitFor();
   assert.equal(await page.locator("#tilt").isChecked(), false);
   await page.evaluate(() => {
     DeviceOrientationEvent.requestPermission = async () => "granted";

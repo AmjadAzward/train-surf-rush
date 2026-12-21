@@ -545,7 +545,7 @@ function tiltFailed() {
   apply();
   const toggle = ui.querySelector<HTMLInputElement>("#tilt");
   if (toggle) toggle.checked = false;
-  const help = ui.querySelector("#tiltHelp");
+  const help = ui.querySelector("#tiltStatus");
   if (help) help.textContent = t("tiltError");
   else note(t("tiltError"));
 }
@@ -573,8 +573,8 @@ ui.onchange = async (e) => {
     save();
   }
   if (el.id === "tilt") {
-    const help = ui.querySelector("#tiltHelp")!;
-    help.textContent = t("tiltHelp");
+    const help = ui.querySelector("#tiltStatus")!;
+    help.textContent = "";
     stopTilt();
     if (el.checked) {
       el.disabled = true;
