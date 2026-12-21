@@ -1,6 +1,10 @@
 # Credits
 
-Train Surf Rush uses original procedural meshes, lighting, animation, scenery, icons and synthesized Web Audio. Island Line, its characters and its trains are fictional. The landscape draws inspiration from Sri Lanka. No official railway branding, commercial game assets, external textures, audio recordings or bundled fonts are used.
+Train Surf Rush uses original procedural meshes, lighting, animation, scenery, icons and synthesized Web Audio. Island Line, its characters and its trains are fictional. The landscape draws inspiration from Sri Lanka. No official railway branding, commercial game assets, audio recordings or bundled fonts are used.
+
+## Scene textures
+
+The game bundles resized JPEGs from [Poly Haven](https://polyhaven.com/license) under CC0. The sky uses [Kloofendal 48d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky). The surface shaders use [Metal Plate 02](https://polyhaven.com/a/metal_plate_02), [Gravel Stones](https://polyhaven.com/a/gravel_stones), [Leafy Grass](https://polyhaven.com/a/leafy_grass) and [Brick Wall 001](https://polyhaven.com/a/brick_wall_001).
 
 ## Runtime libraries
 
