@@ -20,7 +20,10 @@ try {
   await click("Settings");
   assert.ok(await page.locator("#tilt").isVisible());
   await page.locator("#tilt").click();
-  await page.locator("#tiltStatus").filter({ hasText: "unavailable" }).waitFor();
+  await page
+    .locator("#tiltStatus")
+    .filter({ hasText: "unavailable" })
+    .waitFor();
   assert.equal(await page.locator("#tilt").isChecked(), false);
   await page.evaluate(() => {
     DeviceOrientationEvent.requestPermission = async () => "granted";
@@ -43,28 +46,35 @@ try {
         .getEntriesByType("resource")
         .find((r) => r.name.includes("/src/game/run.ts")).name
     );
-    const act = Run.prototype.act;
+    const steer = Run.prototype.steer;
     window.moves = [];
-    Run.prototype.act = function (a) {
+    Run.prototype.steer = function (a, record) {
       window.moves.push(a);
-      return act.call(this, a);
+      return steer.call(this, a, record);
     };
   });
   await click("Start");
-  const lean = () =>
-    page.evaluate(() => {
-      window.moves = [];
-      for (const gamma of [0, 20, 21, 0, -20])
+  const lean = (gamma) =>
+    page.evaluate(
+      (gamma) =>
         dispatchEvent(
           new DeviceOrientationEvent("deviceorientation", { beta: 30, gamma }),
-        );
-      return window.moves;
-    });
-  assert.deepEqual(await lean(), ["r", "l"]);
+        ),
+      gamma,
+    );
+  await lean(0);
+  await lean(9);
+  await page.waitForFunction(() => window.moves.some((x) => x > 0 && x < 1));
+  await lean(25);
+  await page.waitForFunction(() => window.moves.includes(1));
+  await lean(0);
+  await page.waitForFunction(() => window.moves.at(-1) === 0);
   await page.locator("#pause").click();
-  assert.deepEqual(await lean(), []);
+  await lean(-25);
   await click("Resume");
-  assert.deepEqual(await lean(), ["r", "l"]);
+  await lean(0);
+  await lean(-25);
+  await page.waitForFunction(() => window.moves.includes(-1));
 } finally {
   await browser.close();
 }

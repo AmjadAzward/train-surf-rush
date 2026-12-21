@@ -2,7 +2,7 @@
 export class TiltSteering {
   private angle = NaN;
   private center = 0;
-  private held = 0;
+  private previous = 0;
   sample(beta: number, gamma: number, angle: number) {
     const rad = Math.PI / 180;
     const horizontal =
@@ -11,14 +11,23 @@ export class TiltSteering {
     if (angle !== this.angle) {
       this.angle = angle;
       this.center = horizontal;
-      this.held = 0;
-      return;
+      this.previous = 0;
+      return 0;
     }
+    // Ignore hand tremor and reach the outer rail at about 17 degrees.
     const offset = horizontal - this.center;
-    if (Math.abs(offset) < 0.07) this.held = 0;
-    if (Math.abs(offset) < 0.17 || Math.sign(offset) === this.held) return;
-    this.held = Math.sign(offset);
-    return offset > 0 ? "r" : "l";
+    const target =
+      Math.sign(offset) *
+      Math.min(1, Math.max(0, (Math.abs(offset) - 0.035) / 0.26));
+    if (
+      target === this.previous ||
+      (Math.abs(target - this.previous) < 0.045 &&
+        target !== 0 &&
+        Math.abs(target) !== 1)
+    )
+      return;
+    this.previous = target;
+    return target;
   }
 }
 
@@ -41,7 +50,7 @@ export async function requestTilt() {
   }
 }
 export function listenTilt(
-  move: ((direction: "l" | "r") => void) | null,
+  move: ((direction: number) => void) | null,
   unavailable: () => void,
 ) {
   stopTilt();
@@ -60,7 +69,7 @@ export function listenTilt(
       gamma,
       screen.orientation?.angle ?? window.orientation ?? 0,
     );
-    if (direction) move(direction);
+    if (direction !== undefined) move(direction);
   }
   window.addEventListener("deviceorientation", read);
   stop = () => {

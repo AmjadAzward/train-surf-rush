@@ -1,4 +1,4 @@
-import { Ghost, day, goal } from "../src/replay/race.js";
+import { Ghost, day, goal, inputTick } from "../src/replay/race.js";
 export function validate(body: Record<string, unknown>) {
   const { race, mode, date, ticks, coins, distance, targets, stage } = body;
   if (
@@ -58,9 +58,9 @@ export function validate(body: Record<string, unknown>) {
     !r.log.every(
       (n, i) =>
         Number.isSafeInteger(n) &&
-        n >= 0 &&
-        n < ticks * 4 &&
-        (!i || n >> 2 >= r.log[i - 1] >> 2),
+        (n >= 0 || n % 64 !== 0) &&
+        inputTick(n) < ticks &&
+        (!i || inputTick(n) >= inputTick(r.log[i - 1])),
     )
   )
     return null;

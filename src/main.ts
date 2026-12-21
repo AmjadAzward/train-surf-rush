@@ -261,11 +261,16 @@ function attract() {
     return interactive();
   }
 }
+let tiltTarget: number | undefined;
 function resume() {
+  tiltTarget = undefined;
   if (!interactive()) return;
   gameplay(true);
   state = "run";
-  if (prefs.tilt && !cameraMode.clip) listenTilt(action, tiltFailed);
+  if (prefs.tilt && !cameraMode.clip)
+    listenTilt((value) => {
+      tiltTarget = value;
+    }, tiltFailed);
   frames = 0;
   startTime = last = performance.now();
   acc = 0;
@@ -643,6 +648,10 @@ function tick() {
     }
   }
   if (cameraMode.clip && params.has("bot")) bot(g);
+  if (tiltTarget !== undefined) {
+    g.steer(tiltTarget);
+    tiltTarget = undefined;
+  }
   ghost?.advance();
   g.step();
   audio(g);

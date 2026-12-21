@@ -21,7 +21,7 @@
   "colorblind": "Colorblind mode",
   "haptics": "Vibration",
   "tilt": "Tilt steering",
-  "tiltHelp": "Tilt left or right to change lanes. Return to center before tilting again.",
+  "tiltHelp": "Lean slightly to steer, farther to reach the outer lanes. Straighten to center.",
   "tiltError": "Tilt unavailable. Allow motion access or use swipes.",
   "sensitivity": "Swipe distance",
   "music": "Music",

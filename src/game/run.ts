@@ -61,6 +61,15 @@ export class Run {
   pickupTick = -100;
   pickupType = -1;
   lane = 0;
+  private steering: number | null = null;
+  // Negative entries encode a tick and a target from -31 to 31. Existing
+  // nonnegative swipe, jump and slide recordings keep their original format.
+  steer(target: number, record = true) {
+    const step = Math.round(Math.max(-1, Math.min(1, target)) * 31);
+    if (this.steering === step / 31) return;
+    this.steering = step / 31;
+    if (record) this.log.push(-(this.tick * 64 + step + 32));
+  }
   x = 0;
   jump = 0;
   drop = 0;
@@ -97,6 +106,7 @@ export class Run {
     if (this.pending && this.tick <= this.until) {
       const a = this.pending;
       if (a === "l" || a === "r") {
+        this.steering = null;
         this.lastDodge = this.tick;
         this.lane = Math.max(-1, Math.min(1, this.lane + (a === "l" ? -1 : 1)));
         this.pending = "";
@@ -111,6 +121,16 @@ export class Run {
         else this.slide = 42;
         this.pending = "";
       }
+    }
+    if (this.steering !== null) {
+      const delta = this.steering * 1.75 - this.x;
+      const speed = Math.max(-0.25, Math.min(0.25, delta * 0.28));
+      this.x += Math.abs(delta) < 0.001 ? delta : speed;
+      this.lean += (speed * 4 - this.lean) * 0.3;
+      const lane = Math.round(this.x / 1.75);
+      if (lane !== this.lane) this.lastDodge = this.tick;
+      this.lane = lane;
+      return;
     }
     this.lean += 0.32 * (Math.sign(this.lane * 1.75 - this.x) - this.lean);
     this.x += Math.min(0.25, Math.max(-0.25, this.lane * 1.75 - this.x));

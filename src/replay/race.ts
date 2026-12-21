@@ -78,6 +78,9 @@ export function decode(code: string | null): Race | null {
   }
   return null;
 }
+export function inputTick(entry: number) {
+  return Math.floor(entry < 0 ? -entry / 64 : entry / 4);
+}
 export class Ghost extends Run {
   cursor = 0;
   constructor(public race: Race) {
@@ -94,9 +97,12 @@ export class Ghost extends Run {
     }
     while (
       this.cursor < this.race.log.length &&
-      this.race.log[this.cursor] >> 2 === this.tick
-    )
-      this.act("lrud"[this.race.log[this.cursor++] & 3]);
+      inputTick(this.race.log[this.cursor]) === this.tick
+    ) {
+      const entry = this.race.log[this.cursor++];
+      if (entry < 0) this.steer(((-entry % 64) - 32) / 31, false);
+      else this.act("lrud"[entry & 3]);
+    }
     this.step();
   }
 }

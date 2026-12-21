@@ -50,6 +50,9 @@ test("recorded actions reproduce physics", () => {
 });
 test("server validates full run and rejects changed scores, date and distance", () => {
   const g = new Run(day());
+  g.steer(0.5);
+  g.step();
+  g.steer(0);
   while (!g.dead && g.tick < 4000) g.step();
   const body = {
     ticks: g.tick,
