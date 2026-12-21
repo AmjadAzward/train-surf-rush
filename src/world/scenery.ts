@@ -59,7 +59,14 @@ export function world(
       station = j % 48 >= 32 && j % 48 < 39;
 
     sceneEvents(j, s, b, time, seed, dark);
-    if (b !== 3 && !station && j % 2 === 0 && s > -5 && s < 68) {
+    if (
+      (!opening || s > 12) &&
+      b !== 3 &&
+      !station &&
+      j % 2 === 0 &&
+      s > -5 &&
+      s < 68
+    ) {
       const x = 3.45;
       part(x, -0.3, s, 0.12, 8.8, 0.12, 0x344052, 2);
       part(x - 0.34, 4.06, s, 0.82, 0.11, 0.12, 0x364155);
@@ -162,7 +169,7 @@ export function world(
       }
       const offset = k < 0 ? expressX : 0;
       const x = offset + k * ((b === 0 ? 9.6 : 8) + Math.sin(j * 74) * 2);
-      part(offset + k * 17, -4, s, 24, 7, 13, 0x498d41, 1);
+      part(offset + k * (opening ? 22 : 17), -4, s, 24, 7, 13, 0x498d41, 1);
       part(offset + k * 26, 0, s, 25, 14 + Math.sin(j) * 5, 22, 0x277651, 1);
       if (station && k === 1) {
         platform(j, s, d);

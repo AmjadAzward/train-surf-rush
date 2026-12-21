@@ -712,11 +712,11 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   if (opening >= 0) {
     const u = smooth((opening - 1.8) / 3.1);
     cam.position.set(
-      6.85 * (1 - u),
-      0.66 + 3.02 * u + 1.9 * Math.sin(u * Math.PI),
+      5.95 * (1 - u),
+      -1.27 + 4.95 * u + 1.9 * Math.sin(u * Math.PI),
       2.2 + 3.96 * u,
     );
-    cam.lookAt(4.48 * (1 - u), -0.53 + (1.53 - menuDrop) * u, -3 - 2 * u);
+    cam.lookAt(3.84 * (1 - u), -1.67 + (2.67 - menuDrop) * u, -3 - 2 * u);
   } else if (
     cameraMode.fly &&
     g.tick < 54 &&

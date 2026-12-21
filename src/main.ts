@@ -250,6 +250,7 @@ function refreshPreview() {
   });
 }
 function interactive() {
+  if (preview) introTicks = 300;
   preview?.terminate();
   preview = undefined;
   background.remove();
