@@ -1,5 +1,7 @@
-import { tuk, stall } from "./island";
-import { part, railBox } from "../render/view";
+import { tuk } from "./threeWheeler";
+
+import { stall } from "./island";
+import { curve, part, railBox } from "../render/view";
 export function coast(j: number, s: number, d: number) {
   for (let k = 0; k < 8; k++) {
     const x = -6 - ((j * 17 + k * 13) ** 2 % 43);
@@ -30,7 +32,7 @@ export function coast(j: number, s: number, d: number) {
       );
   }
   if (j % 3 === 0) {
-    const x = 11 + Math.sin(j) * 1.8;
+    const x = 12.3 + Math.sin(j) * 0.4;
     part(x, 1.12, s, 6, 4.8, 6, j % 2 ? 0xffd580 : 0xfff2c1);
     for (let i = -1; i <= 1; i += 2) {
       part(x + i * 1.66, 4, s, 3.91, 0.256, 6.7, 0xb83a24, 0, -i * 0.366);
@@ -56,6 +58,57 @@ export function coast(j: number, s: number, d: number) {
         );
       }
     }
+    if (s < 44) {
+      const wall = x - 3;
+      // Shuttered windows, tiled eaves and a shaded street verandah.
+      for (let k = -1; k <= 1; k++) {
+        const along = s + k * 1.84;
+        part(wall - 0.04, 2.57, along, 0.13, 1.37, 1.23, 0xf9e8bb);
+        part(wall - 0.12, 2.57, along, 0.08, 1.13, 1.03, 0x173e50);
+        part(wall - 0.18, 2.57, along, 0.07, 1.15, 0.055, 0xf9ddaa);
+        part(wall - 0.2, 1.94, along, 0.34, 0.13, 1.34, 0xf9ddaa);
+        part(wall - 0.08, 0.92, along, 0.16, 1.74, 1.21, 0x4d3023);
+        for (const side of [-1, 1]) {
+          part(
+            wall - 0.16,
+            2.55,
+            along + side * 0.68,
+            0.12,
+            1.18,
+            0.27,
+            0x106161,
+          );
+          part(
+            wall - 0.2,
+            0.91,
+            along + side * 0.52,
+            0.12,
+            1.74,
+            0.067,
+            0xc9945c,
+          );
+        }
+      }
+      part(wall - 0.48, 1.89, s, 1.23, 0.13, 6.24, 0xb7432a, 0, 0.16);
+      part(wall - 0.99, 1.74, s, 0.14, 0.16, 6.23, 0xffd593);
+      for (let k = -2; k <= 2; k++) {
+        const along = s + k * 1.42;
+        part(wall - 0.97, 0.92, along, 0.135, 1.66, 0.135, 0xefe2c6, 2);
+        part(wall - 0.97, 1.61, along, 0.24, 0.16, 0.24, 0xffffff);
+      }
+      for (let k = -9; k <= 9; k++)
+        part(
+          wall - 0.48,
+          1.968,
+          s + k * 0.33,
+          1.25,
+          0.061,
+          0.08,
+          0xdf7142,
+          0,
+          0.16,
+        );
+    }
     part(x, 0.72, s - 3.12, 1.1, 2.26, 0.36, 0x6a3921);
   }
 }
@@ -66,7 +119,28 @@ export function village(j: number, s: number, d: number) {
   railBox(5.38, -0.06, s, 3.51, 0.08, 8.24, 0x575963);
   for (let k = -1; k <= 1; k += 2)
     railBox(5.38 + 1.63 * k, 0, s, 0.087, 0.064, 8.12, 0xffdd9b);
-  if (i % 6 === 4 || i % 6 === 1) tuk(5.368, s, 0, i % 2 ? 0x168856 : 0xe72c28);
+  railBox(8.95, 0.03, s, 3.53, 0.11, 8, 0xd8be9e);
+  for (let p = -3.5; p < 4; p++) {
+    railBox(
+      7.24,
+      0.077,
+      s + p,
+      0.23,
+      0.16,
+      0.98,
+      (p + 3.5) % 2 === 0 ? 0xf5e6cc : 0x39424c,
+      s,
+      8,
+    );
+    if (s < 36) railBox(8.97, 0.09, s + p, 3.21, 0.025, 0.976, 0xc39778, s, 8);
+  }
+  if (i % 6 === 4 || i % 6 === 1)
+    tuk(
+      5.368 + curve(s),
+      s,
+      -Math.atan((curve(s + 1) - curve(s - 1)) / 2),
+      [0xffc414, 0x20a263, 0xe72c28][Math.floor(i / 3) % 3],
+    );
   if (i % 6 === 2) stall(8.66, s, 0, d);
   if (i === 6 || i === 22 || i === 41) {
     part(-15.1, -3.71, s, 9, 4, 8, 0x816754, 1);

@@ -1,3 +1,4 @@
+import { fleet, resetFleet, disposeFleet } from "../world/threeWheeler";
 import { grain, surfaceLighting } from "./surfaces";
 import { track, passingTrain, chassis } from "../world/railway";
 import { dome, lights, glow } from "./light";
@@ -92,7 +93,7 @@ scene.add(sun, new HemisphereLight(0xdfefff, 0xb38772, 1.53));
 export const sky = new Color(0x73d7eb),
   fog = new Fog(0xffe3b6, 22, 107);
 const gradient = dome(sky, fog.color);
-scene.add(gradient, lights);
+scene.add(gradient, lights, fleet);
 scene.background = sky;
 scene.fog = fog;
 const mat = new MeshLambertMaterial({ flatShading: false }),
@@ -285,6 +286,7 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   lights.count = 0;
   for (const b of batches) b.count = 0;
   tide.value = dist % 2304 < 384 && quality.tier >= 2 ? dist : 0;
+  resetFleet();
   world(dist, quality.tier);
   track(dist, quality.tier);
   passingTrain(dist);
@@ -482,6 +484,7 @@ if (typeof window !== "undefined")
         b.geometry.dispose();
         b.dispose();
       }
+      disposeFleet();
       sun.shadow.dispose();
       grain.dispose();
       mat.dispose();
