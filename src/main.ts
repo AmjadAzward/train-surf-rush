@@ -1,4 +1,4 @@
-import { missionBoard } from "./ui/missions";
+import { missionBoard, showMissions } from "./ui/missions";
 import { MotionFrame } from "./render/motion";
 import { icon, hud, updateHud } from "./ui/hud";
 import { board, enqueue, post } from "./net/client";
@@ -465,6 +465,10 @@ function choose(id: string) {
           shop(),
       );
       ui.querySelector(".panel")!.scrollTop = scroll;
+      break;
+    case "Goals":
+    case "Badges":
+      showMissions(ui, id);
       break;
     case "Missions":
       panel(id, missionBoard());

@@ -18,7 +18,8 @@ export function missionBoard() {
     .map(
       (key, i) => `<div class="goal ${key}">
  <span>${icon(categories[key][0])}</span>
- <b>${target(i).toLocaleString()}</b>${t(tasks[i])}</div>`,
+ <div><b>${target(i).toLocaleString()}</b> ${t(tasks[i])}
+ <small>${icon("coin")} +50 <i></i> +250 XP</small></div></div>`,
     )
     .join("");
   let earned = 0,
@@ -39,8 +40,30 @@ export function missionBoard() {
     })
     .join("");
   return `<div class="mission-board">
- <div class="level-strip">${icon("Highlight")}${t("Level")} ${level()}<progress aria-label="XP" value="${profile.xp % 250}" max="250"></progress>${profile.xp.toLocaleString()} XP</div>
+ <div class="level-strip">${icon("Highlight")}<strong>${t("Level")} ${level()}</strong>
+ <progress aria-label="XP" value="${profile.xp % 250}" max="250"></progress>
+ <span>${profile.xp % 250} / 250 XP</span></div>
+ <div class="mission-switch">
+ <button data-id="Goals" aria-controls="goals" aria-pressed="true">${t("Missions")}</button>
+ <button data-id="Badges" aria-controls="badges" aria-pressed="false">${t("Achievements")}</button>
+ </div>
+ <div class="mission-scroll" id="goals" tabindex="0" aria-label="${t("Missions")}">
  <div class="goals">${cards}</div>
- <h3>${t("Achievements")} <span>${earned} / ${count}</span></h3>
- ${groups}</div>`;
+ <div class="earned-count">${icon("Scores")}${t("Achievements")} <b>${earned} / ${count}</b></div>
+ <progress class="badge-progress" aria-label="${t("Achievements")}" value="${earned}" max="${count}"></progress>
+ </div>
+ <div class="mission-scroll" id="badges" tabindex="0" aria-label="${t("Achievements")}" hidden>
+ <div class="earned-count">${icon("Scores")}${t("Earned")} <b>${earned} / ${count}</b></div>
+ ${groups}</div></div>`;
+}
+
+export function showMissions(board: HTMLElement, selected: string) {
+  for (const button of board.querySelectorAll<HTMLButtonElement>(
+    ".mission-switch button",
+  )) {
+    const active = button.dataset.id === selected;
+    button.setAttribute("aria-pressed", String(active));
+    document.getElementById(button.getAttribute("aria-controls")!)!.hidden =
+      !active;
+  }
 }

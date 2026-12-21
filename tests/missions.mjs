@@ -47,7 +47,28 @@ try {
         .locator(".mission-board")
         .evaluate((el) => el.scrollWidth <= el.clientWidth),
     );
+    await page.locator("[data-id=Badges]").click();
+    await page.locator(".medal").first().waitFor();
+    await page.screenshot({ path: "/tmp/achievements-" + language + ".png" });
+    assert.ok(
+      await page
+        .locator(".mission-scroll:visible")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    );
     await page.locator(".medal").last().scrollIntoViewIfNeeded();
+    assert.ok(
+      await page
+        .locator(".medal")
+        .last()
+        .evaluate(
+          (el) =>
+            el.getBoundingClientRect().bottom <=
+            document.querySelector("[data-id=Home]").getBoundingClientRect()
+              .top,
+        ),
+    );
+    await page.locator("[data-id=Goals]").click();
+    await page.locator(".goal").first().waitFor();
     await page.locator("[data-id=Home]").click();
     await page.close();
   }
