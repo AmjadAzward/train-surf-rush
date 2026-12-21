@@ -1,13 +1,15 @@
 <div align="center">
 
-<a href="#how-to-play"><img src="docs/assets/banner.svg" alt="Train Surf Rush on the Island Line in Sri Lanka" width="100%" /></a>
+<a href="https://train-surf-rush.vercel.app/"><img src="docs/assets/banner.svg" alt="Train Surf Rush on the Island Line in Sri Lanka" width="100%" /></a>
 
-[**How to play**](#how-to-play) · [Interface](#interface) · [Modes](#modes) · [Power-ups](#power-ups) · [Local setup](#local-setup) · [Deployment](#leaderboard-and-deployment)
+[**Play now**](https://train-surf-rush.vercel.app/) · [How to play](#how-to-play) · [Interface](#interface) · [Modes](#modes) · [Power-ups](#power-ups) · [Local setup](#local-setup) · [Deployment](#leaderboard-and-deployment)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-WebGL_2-6741BD?style=for-the-badge&logo=threedotjs&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-B43A91?style=for-the-badge&logo=vite&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Leaderboards-087F66?style=for-the-badge&logo=supabase&logoColor=white)
+
+[![Vercel](https://img.shields.io/badge/Vercel-Play_live-11122E?style=for-the-badge&logo=vercel&logoColor=white)](https://train-surf-rush.vercel.app/)
 
 </div>
 
