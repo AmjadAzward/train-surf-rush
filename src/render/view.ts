@@ -427,6 +427,7 @@ export function part(
     color.setHex(quality.colorblind && c === 0xea4824 ? 0x6454ff : c),
   );
 }
+const followRotation = cam.quaternion.clone();
 export const cameraMode = {
   boarding: -1,
   fly: false,
@@ -680,7 +681,7 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   passingTrain(dist);
   express(dist);
   world(dist, quality.tier, motion, night, warmth, g.seed, wet, opening >= 0);
-  if (opening >= 0) boarding(opening);
+  if (opening >= 0) boarding(opening, dist);
   if (!quality.reduced) rain(motion, wet, quality.tier, offset);
   cam.fov = cameraMode.clip
     ? 52
@@ -711,12 +712,15 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   }
   if (opening >= 0) {
     const u = smooth((opening - 1.8) / 3.1);
+    // Finish on the actual follow pose, including lane changes and camera settings.
+    followRotation.copy(cam.quaternion);
     cam.position.set(
-      5.95 * (1 - u),
-      -1.27 + 4.95 * u + 1.9 * Math.sin(u * Math.PI),
-      2.2 + 3.96 * u,
+      5.95 * (1 - u) + cam.position.x * u,
+      -1.27 * (1 - u) + cam.position.y * u + 1.9 * Math.sin(u * Math.PI),
+      2.2 * (1 - u) + cam.position.z * u,
     );
     cam.lookAt(3.84 * (1 - u), -1.67 + (2.67 - menuDrop) * u, -3 - 2 * u);
+    cam.quaternion.slerp(followRotation, smooth((u - 0.45) / 0.55));
   } else if (
     cameraMode.fly &&
     g.tick < 54 &&
@@ -725,9 +729,11 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
     !cameraMode.clip
   ) {
     const a = 1 - smooth(g.tick / 54);
+    followRotation.copy(cam.quaternion);
     cam.position.x += a * 2.15;
     cam.position.y += a * 1.52;
     cam.lookAt(offset + g.x * 0.35, 1 + lift, -5);
+    cam.quaternion.slerp(followRotation, 1 - a);
   }
   simple.uniforms.sunlight.value = sun.intensity;
   simple.uniforms.range.value.set(fog.near, fog.far, 0);

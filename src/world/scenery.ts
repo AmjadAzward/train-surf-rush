@@ -58,9 +58,11 @@ export function world(
       b = zone(j * 8),
       station = j % 48 >= 32 && j % 48 < 39;
 
+    // Keep the departure platform fixed in world space as the train pulls away.
+    const atDeparture = opening && j < 4;
     sceneEvents(j, s, b, time, seed, dark);
     if (
-      (!opening || s > 12) &&
+      !atDeparture &&
       b !== 3 &&
       !station &&
       j % 2 === 0 &&
@@ -122,7 +124,7 @@ export function world(
     }
     if (b === 0) {
       coast(j, s, time, dark);
-      if (!station && !opening) village(j, s, d, time, dark);
+      if (!station && !atDeparture) village(j, s, d, time, dark);
       part(-11, -4.44, s, 4, 0.08, 0.22, 0x94f7ed);
       if (j % 8 === 3) {
         part(-14.46, -4.54, s, 7.75, 3.28, 7.36, 0xe5b672, 1);
@@ -169,7 +171,7 @@ export function world(
       }
       const offset = k < 0 ? expressX : 0;
       const x = offset + k * ((b === 0 ? 9.6 : 8) + Math.sin(j * 74) * 2);
-      part(offset + k * (opening ? 22 : 17), -4, s, 24, 7, 13, 0x498d41, 1);
+      part(offset + k * (atDeparture ? 22 : 17), -4, s, 24, 7, 13, 0x498d41, 1);
       part(offset + k * 26, 0, s, 25, 14 + Math.sin(j) * 5, 22, 0x277651, 1);
       if (station && k === 1) {
         platform(j, s, d);

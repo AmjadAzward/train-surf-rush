@@ -5,10 +5,9 @@ export function smooth(t: number) {
   return u * u * (3 - 2 * u);
 }
 // Camera and train share a moving frame. The platform slides past after boarding.
-export function boarding(t: number) {
-  const shift = 7.5 * Math.max(0, t - 2.7) ** 2;
+export function boarding(t: number, shift: number) {
   const floor = -2.65;
-  for (let j = -2; j < 6; j++) {
+  for (let j = -2; j < 4; j++) {
     const s = j * 7 - shift;
     if (s < -12) continue;
     railBox(6.4, floor - 1.81, s, 6.76, 3.62, 7.05, 0xba9266);

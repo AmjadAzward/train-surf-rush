@@ -29,7 +29,7 @@ function frame(now: number) {
     }
     if (game.dead) game = new Run(12);
     cameraMode.boarding = showIntro && intro < 300 ? intro / 60 : -1;
-    draw(pose.sample(game, acc * 60));
+    draw(showIntro && intro < 162 ? game : pose.sample(game, acc * 60));
   }
   requestAnimationFrame(frame);
 }

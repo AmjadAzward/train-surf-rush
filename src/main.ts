@@ -326,11 +326,11 @@ function resume() {
         : "");
 }
 let previous: ReturnType<typeof receipt> | undefined;
-function start() {
+function start(fromTutorial = false) {
   introTicks = 300;
   extras = "";
   previous = undefined;
-  cameraMode.fly = !!prefs.intro;
+  cameraMode.fly = !!prefs.intro && !fromTutorial && !quality.saver;
   film.count = film.length = 0;
   film.highlight[119].multi = 1;
   slow = 0;
@@ -642,7 +642,7 @@ function choose(id: string) {
     case "Skip":
       prefs.tutorial = false;
       apply();
-      start();
+      start(true);
       break;
     case "Resume":
       resume();
@@ -910,8 +910,10 @@ function frame(now: number) {
   }
   pad(action);
   acc +=
-    Math.min(0.1, Math.max(0, now - last) / 1000) *
-    (slow && state === "run" ? 0.6 : 1);
+    Math.min(
+      state === "run" && g.tick < 60 ? 1 / 24 : 0.1,
+      Math.max(0, now - last) / 1000,
+    ) * (slow && state === "run" ? 0.6 : 1);
   last = now;
   while (acc >= 1 / 60) {
     acc -= 1 / 60;
@@ -971,7 +973,8 @@ function frame(now: number) {
       state === "Home" && introTicks > 0 && introTicks < 300
         ? introTicks / 60
         : -1;
-    const framePose = pose.sample(g, alpha);
+    const framePose =
+      state === "Home" && introTicks < 162 ? g : pose.sample(g, alpha);
     draw(
       framePose,
       framePose.d,
