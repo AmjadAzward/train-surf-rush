@@ -111,8 +111,11 @@ function panel(title: string, html: string) {
     b("Home") +
     "</section>";
 }
+function iconButton(id: string, label = id, primary = false, glyph = id) {
+  return b(id, label, primary).replace(">", ">" + icon(glyph));
+}
 function menuButton(id: string) {
-  return b(id, id, id === "Play").replace(">", ">" + icon(id));
+  return iconButton(id, id, id === "Play");
 }
 function home() {
   gameplay(false);
@@ -246,7 +249,7 @@ function resume() {
     : hud +
       '<button aria-label="Pause" id="pause" data-id="Pause">Ⅱ</button>' +
       (training
-        ? '<div class="note"><span></span> ' + b("Skip") + "</div>"
+        ? '<div class="note"><span></span> ' + iconButton("Skip") + "</div>"
         : "");
 }
 let previous: ReturnType<typeof receipt> | undefined;
@@ -290,7 +293,10 @@ function finish() {
   }
   state = "replay";
   position = 0;
-  ui.innerHTML = '<div class="note">' + b("SkipReplay", "Skip") + "</div>";
+  ui.innerHTML =
+    '<div class="note">' +
+    iconButton("SkipReplay", "Skip", false, "Skip") +
+    "</div>";
   recordClip(gl.domElement);
 }
 function bank() {
@@ -328,38 +334,29 @@ function card() {
   stopClip();
   cameraMode.photo = false;
   bank();
-  panel(
-    "Finish",
-    "<p>" +
-      title() +
-      " · " +
-      t(regions[zone(g.d)]) +
-      "</p><h1>" +
-      (won ? "Victory! " : "") +
-      g.score.toLocaleString() +
-      " pts</h1>" +
-      Math.floor(g.d) +
-      " m · 🟡 " +
-      g.coins +
-      " · ×" +
-      g.max +
-      (g.perfect ? " · ★ " + g.perfect : "") +
-      '<div id="rank">' +
-      t("Best") +
-      " " +
-      profile.best +
-      "</div>" +
-      b("Retry", "Retry", true) +
-      (!revived && !won ? b("Revive", "Revive · free") : "") +
-      '<div class="row">' +
-      b("Share") +
-      b("Photo") +
-      b("Story") +
-      '</div><div class="row">' +
-      b("Highlight") +
-      (window.MediaRecorder ? b("Clip", "Save clip") : "") +
-      "</div>",
-  );
+  state = "Finish";
+  document.body.classList.remove("streak");
+  ui.innerHTML = `<section class="panel finish">
+    <header>
+      <h2>${won ? "Victory!" : t("Finish")}</h2>
+      <p>${title()} · ${t(regions[zone(g.d)])}</p>
+      <h1>${g.score.toLocaleString()} <small>pts</small></h1>
+      <div id="rank">${icon("Scores")}${t("Best")} ${profile.best.toLocaleString()}</div>
+      <div class="run-stats">
+        <span>${Math.floor(g.d)} m</span>
+        <span>${icon("coin")}${g.coins}</span>
+        <span>×${g.max}</span>
+        ${g.perfect ? "<span>" + icon("Highlight") + g.perfect + "</span>" : ""}
+      </div>
+    </header>
+    <footer>
+      ${iconButton("Retry", "Retry", true)}
+      ${!revived && !won ? iconButton("Revive", "Revive · free") : ""}
+      <div class="row">${iconButton("Share")}${iconButton("Photo")}${iconButton("Story")}</div>
+      <div class="row">${iconButton("Highlight")}${window.MediaRecorder ? iconButton("Clip", "Save clip") : ""}</div>
+      ${iconButton("Home")}
+    </footer>
+  </section>`;
 }
 function choose(id: string) {
   unlock();

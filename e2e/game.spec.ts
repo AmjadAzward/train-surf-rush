@@ -9,6 +9,7 @@ test("mobile run, replay, share card and offline retry", async ({
   const click = (id: string) => page.locator('[data-id="' + id + '"]').click();
   await click("Play");
   await click("Start");
+  await page.screenshot({ path: "/tmp/train-skip.png" });
   await click("Skip");
   await page.keyboard.press("p");
   await click("Resume");
@@ -19,6 +20,26 @@ test("mobile run, replay, share card and offline retry", async ({
     timeout: 20000,
   });
   await page.screenshot({ path: "/tmp/train-card.png" });
+  for (const [width, height] of [
+    [320, 568],
+    [640, 320],
+    [469, 582],
+    [360, 740],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const fits = await page.locator(".finish").evaluate((panel) => {
+      const mute = document.querySelector("#mute")!.getBoundingClientRect();
+      return (
+        panel.scrollWidth <= panel.clientWidth &&
+        panel.scrollHeight <= panel.clientHeight &&
+        [...panel.querySelectorAll("button")].every((button) => {
+          const r = button.getBoundingClientRect();
+          return r.top >= mute.bottom || r.right <= mute.left;
+        })
+      );
+    });
+    expect(fits, "Finish controls at " + width).toBe(true);
+  }
   const download = async (id: string) => {
     const [file] = await Promise.all([
       page.waitForEvent("download", { timeout: 6000 }),

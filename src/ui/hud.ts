@@ -3,6 +3,20 @@ import { Run } from "../game/run";
 import { powers, words, zone } from "../game/track";
 import { prefs, t } from "./menu";
 const icons: Record<string, string> = {
+  Skip: '<path fill="currentColor" d="M3 5l13 11L3 27zm13 0 13 11-13 11z"/>',
+  Retry:
+    '<path fill="none" stroke="currentColor" stroke-width="5" d="M7 10a11 11 0 1 1-1 11"/><path fill="currentColor" d="M2 2v14h14z"/>',
+  Revive:
+    '<path fill="#ff7195" stroke="#fff" stroke-width="2" d="M16 29C-13 10 10-3 16 8 22-3 45 10 16 29Z"/><path stroke="#fff" stroke-width="3" d="M16 10v11m-5-6h10"/>',
+  Share:
+    '<path stroke="#aaffff" stroke-width="4" d="M24 6L8 16l16 10"/><g fill="white"><circle cx="24" cy="6" r="5"/><circle cx="8" cy="16" r="5"/><circle cx="24" cy="26" r="5"/></g>',
+  Photo:
+    '<path fill="#ffe577" d="M2 9h7l3-5h8l3 5h7v18H2Z"/><circle cx="16" cy="18" r="7" fill="#225190"/><circle cx="16" cy="18" r="4" fill="#6eeaff"/>',
+  Story:
+    '<rect x="6" y="2" width="20" height="28" rx="4" fill="#ffc7f2"/><path fill="#983e99" d="M9 23l6-10 4 6 4-4v8Z"/><circle cx="20" cy="9" r="3" fill="white"/>',
+  Highlight:
+    '<path fill="#ffdc51" d="M16 1l4 10 11 1-8 7 2 11-9-6-10 6 3-11-8-7 11-1Z"/>',
+  Clip: '<path fill="none" stroke="white" stroke-width="4" d="M16 2v18m-8-8 8 8 8-8M4 20v7h24v-7"/>',
   Runner:
     '<path fill="#53e7ea" d="M2 31Q2 20 16 20T30 31"/><circle cx="16" cy="13" r="10" fill="#ffb47a"/><path fill="#402038" d="M6 14Q2 2 16 2T26 14L21 8Q17 13 6 14"/><path stroke="#352640" stroke-width="2.5" d="M12 14v3m8-3v3"/>',
   Hat: '<path fill="#ffb32d" d="M3 21Q3 4 16 5Q27 5 27 22Z"/><path fill="#ffe77b" d="M14 6Q22 10 19 21L4 20Q6 7 14 6"/><path fill="#ff6937" d="M3 19Q27 16 31 24Q20 29 3 23Z"/>',
