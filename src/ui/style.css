@@ -128,6 +128,9 @@ button.primary {
   gap: 11px;
 }
 .dock {
+  /* The solid button edges extend 7–8px below the layout boxes. */
+  row-gap: 14px;
+  container-type: inline-size;
   margin-top: auto;
 }
 .row {
@@ -239,7 +242,7 @@ input[type="checkbox"] {
   }
   .dock {
     margin-left: auto;
-    width: 38%;
+    width: max(270px, 38%);
   }
   .dock button {
     font-size: 13px;
@@ -314,15 +317,14 @@ html:not([lang="en"]) .row button {
 html:not([lang="en"]) .dock .row:last-child {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  row-gap: 14px;
 }
 @media (orientation: portrait) and (max-height: 650px) {
   .title {
     top: 6%;
     font-size: 11vw;
   }
-  .dock {
-    gap: 7px;
-  }
+
   .dock .primary {
     min-height: 46px;
   }
@@ -392,6 +394,12 @@ button.primary,
   gap: 6px;
   align-items: center;
   justify-content: center;
+}
+.dock .primary:active {
+  box-shadow:
+    inset 0 -4px #ffab18,
+    0 2px #c75614,
+    0 5px #10233c;
 }
 .dock .primary {
   position: relative;
@@ -689,11 +697,31 @@ button.primary,
   .dock button svg {
     display: none;
   }
-  .dock {
-    gap: 8px;
-  }
+
   .dock .row button {
     font-size: 11px;
+  }
+}
+@container (max-width: 340px) {
+  .dock .row button {
+    padding-inline: 1px;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .dock .row:first-of-type svg {
+    width: 18px;
+  }
+  .dock .row:last-child button {
+    font-size: 11px;
+  }
+}
+@container (max-width: 280px) {
+  .dock .row button svg {
+    display: none;
+  }
+  .dock .row:last-child button {
+    font-size: 10px;
+    letter-spacing: -0.3px;
   }
 }
 .reduced *,
