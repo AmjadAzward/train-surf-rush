@@ -47,7 +47,12 @@ export function poster(g: Run, portrait = false) {
   ctx.fillText("TRAIN SURF RUSH", 0, -94);
   ctx.font = "900 110px system-ui";
   ctx.fillStyle = "#ffd62f";
-  ctx.fillText(g.score.toLocaleString() + " pts", 0, 40, w - 120);
+  ctx.fillText(
+    g.score.toLocaleString() + (g.variant === "Coin Rush" ? " coins" : " pts"),
+    0,
+    40,
+    w - 120,
+  );
   ctx.font = "bold 43px system-ui";
   ctx.fillStyle = "#fff";
   ctx.fillText(locationName(g.d) + " • " + Math.floor(g.metres) + " m", 0, 130);
@@ -61,7 +66,7 @@ export async function share(g: Run, mode: string) {
     mode +
     " — " +
     g.score.toLocaleString() +
-    " pts, reached " +
+    (g.variant === "Coin Rush" ? " coins, reached " : " pts, reached ") +
     locationName(g.d) +
     " 🚂 Beat me: " +
     url +

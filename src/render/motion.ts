@@ -23,6 +23,10 @@ export class MotionFrame extends Run {
     this.origin = g.origin;
     this.rider = g.rider;
     this.adventure = g.adventure;
+    this.variant = g.variant;
+    this.trick = g.trick;
+    this.trickStart = g.trickStart;
+    this.tricks = g.tricks;
     this.branchStart = g.branchStart;
     this.landed = g.landed;
     this.fever = g.fever;
@@ -52,6 +56,7 @@ export class MotionFrame extends Run {
       !g.slide && end.slide
         ? 43 - alpha
         : g.slide + alpha * (end.slide - g.slide);
+    if (g.trick) this.jump = Math.max(0, g.jump - alpha);
     this.tick = g.tick + alpha;
     this.speed = g.speed;
     this.d = g.d + alpha * (next ? next.d - g.d : g.speed / 60);

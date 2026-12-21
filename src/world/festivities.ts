@@ -3,16 +3,16 @@ import { glow } from "../render/light";
 import { local } from "./island";
 
 export function rain(time: number, amount: number, level: number, x: number) {
-  if (!amount || level === 0) return;
-  for (let i = 0; i < (level > 2 ? 88 : 42) * amount; i++) {
+  if (!amount || (level === 0 && amount < 0.95)) return;
+  for (let i = 0; i < (level > 2 ? 88 : level ? 42 : 18) * amount; i++) {
     const y = 10 - ((time * 15 + i * 71.83) % 12);
     part(
-      x + Math.sin(i * 47) * 10 + y * 0.14,
+      x + Math.sin(i * 47) * (level ? 8 : 4) + y * 0.14,
       y,
       -3 + ((i * 11.73) % 28),
-      0.018,
-      0.44,
-      0.018,
+      level ? 0.021 : 0.042,
+      0.55,
+      level ? 0.021 : 0.042,
       0xc1deea,
       0,
       -0.14,
@@ -135,6 +135,50 @@ export function sceneEvents(
     part(-26, 17.2, s, 3.37, 0.54, 3.37, 0xffd989, 2);
     part(-26, 20, s, 0.24, 6, 0.24, 0xc6d5df, 2);
     glow(-26 + curve(s), 23, s, 1.9, 0xff4948);
+  }
+  // A two-tier cascade on the right bank of the Ella viaduct.
+  if (b === 4 && i === 10) {
+    for (let bank = 0; bank < 2; bank++) {
+      const x = bank ? 11 : 14,
+        base = bank ? -3.7 : 1.8,
+        h = bank ? 5.6 : 7;
+      part(x + 2.6, base + h / 2, s, 5, h, 8, 0x495e56, 1);
+      part(x + 0.3, base + h, s, 2.6, 0.48, 6.2, 0x598d54, 1);
+      for (let n = 0; n < 7; n++) {
+        const z = s + (n - 3) * 0.62,
+          cycle = (time * 1.3 + n * 0.31) % 1;
+        part(
+          x - 0.4,
+          base + h * 0.5,
+          z,
+          0.46,
+          h,
+          0.72,
+          n % 2 ? 0x71bacc : 0x93d6e7,
+          1,
+        );
+        part(
+          x - 0.7,
+          base + h * (0.88 - cycle * 0.76),
+          z,
+          0.15,
+          h * 0.23,
+          0.3,
+          0xe3f8ff,
+          1,
+        );
+        part(
+          x - 0.8 - cycle,
+          base + 0.25,
+          z,
+          1 + cycle,
+          0.64,
+          0.95,
+          0xc6f4fa,
+          1,
+        );
+      }
+    }
   }
   // The return leg of the viaduct curves across the Ella hillside.
   if (b === 4 && i === 14) {

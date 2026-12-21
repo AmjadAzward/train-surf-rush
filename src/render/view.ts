@@ -2,6 +2,7 @@ import { boarding, smooth } from "../world/boarding";
 import { express } from "../world/express";
 import { rainAt } from "../game/weather";
 import { rain } from "../world/festivities";
+import { rainFloor } from "../game/modes";
 import { daylight } from "./daylight";
 import { signs, resetSigns, disposeSigns } from "../world/street";
 import { maps, loadMaps, disposeMaps } from "./maps";
@@ -16,6 +17,7 @@ import { world } from "../world/scenery";
 import {
   Scene,
   Sphere,
+  Matrix4,
   Vector3,
   PerspectiveCamera,
   WebGLRenderer,
@@ -421,11 +423,32 @@ export function part(
     tmp.scale.set(w, h, d);
     tmp.updateMatrix();
   }
+  if (rotating) tmp.matrix.premultiply(trickPose);
   b.setMatrixAt(i, tmp.matrix);
   b.setColorAt(
     i,
     color.setHex(quality.colorblind && c === 0xea4824 ? 0x6454ff : c),
   );
+}
+const trickPose = new Matrix4(),
+  pivot = new Matrix4();
+let rotating = false;
+function drawRider(g: Run, x: number, s = 0, color?: number) {
+  if (g.trick && !quality.reduced) {
+    const y = g.height + g.y + 1.15;
+    const elapsed = g.tick - g.trickStart;
+    const angle = Math.PI * 2 * smooth(elapsed / Math.max(1, elapsed + g.jump));
+    trickPose.makeTranslation(x, y, -s);
+    trickPose.multiply(
+      g.trick === 2
+        ? pivot.makeRotationX(angle)
+        : pivot.makeRotationY(angle * g.trick),
+    );
+    trickPose.multiply(pivot.makeTranslation(-x, -y, s));
+    rotating = true;
+  }
+  runner(g, x, s, color);
+  rotating = false;
 }
 const followRotation = cam.quaternion.clone();
 export const cameraMode = {
@@ -451,9 +474,11 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   resetSigns();
 
   const seconds = g.tick / 60;
-  const { night, warmth, height } = daylight(seconds);
+  const { night, warmth, height } = daylight(
+    g.variant === "Midnight Express" ? 38 : seconds,
+  );
   const motion = quality.reduced ? 0 : seconds;
-  const wet = rainAt(g.seed, dist);
+  const wet = Math.max(rainFloor(g.variant, dist), rainAt(g.seed, dist));
   const lightning =
     !quality.reduced && wet > 0.8
       ? Math.max(0, 1 - Math.abs((seconds % 11) - 4) * 3)
@@ -671,10 +696,10 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   const wall = g.wall ? Math.sin((Math.PI * g.wall) / 48) : 0;
   const offset = lateralOffset(g, wall);
   shade.value.set(g.x + offset, g.height + 0.015, 0);
-  runner(g, g.x + offset);
+  drawRider(g, g.x + offset);
   inspector(g);
   if (ghost && !ghost.dead)
-    runner(
+    drawRider(
       ghost,
       ghost.x + lateralOffset(ghost),
       ghost.d - g.d + 1.25,

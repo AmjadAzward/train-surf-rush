@@ -25,13 +25,13 @@ A full day lasts **72 seconds** of running time. Watch the coastal lighthouse sw
 
 <p align="center">
   <a href="docs/assets/home.png"><img src="docs/assets/home.png" width="32%" alt="Home menu with Play, Daily, Journey and Ghost modes" /></a>
-  <a href="docs/assets/loadout.png"><img src="docs/assets/loadout.png" width="32%" alt="Pre-run selection of runner, hat, train, scarf and boost" /></a>
+  <a href="docs/assets/loadout.png"><img src="docs/assets/loadout.png" width="32%" alt="Midnight Express selected with an animated runner portrait and gear controls" /></a>
   <a href="docs/assets/run.png"><img src="docs/assets/run.png" width="32%" alt="Ravi following a coin trail around a cargo barrier on the Galle coast" /></a>
 </p>
 
 ## How to play
 
-Select **Play**, choose your gear, then press **Start**. The first run includes a short tutorial you can skip.
+Select **Play**, choose a mode and your gear, then press **Start**. The first run includes a short tutorial you can skip.
 
 | Action | Touch | Keyboard | Gamepad |
 | --- | --- | --- | --- |
@@ -73,6 +73,23 @@ Look out for the fort ramparts and the Colombo skyline on the coast, an elephant
 **Settings → Audio → Station announcements** uses an available local speech voice. Devices without a suitable voice play a chime. Reduced motion hides the rain streaks.
 
 ## Modes
+
+Open **Play** and use the selector under the heading to switch modes. The animated portrait reflects the runner and hat you select. After the tutorial, jump again during the first half of a jump for a backflip, or swipe left or right midair for a spin. Land cleanly for three coins. Reduced motion keeps the bonus and skips the rotation.
+
+| Play option | Rules |
+| --- | --- |
+| Endless | Keep running for a high score. |
+| Monsoon Madness | Race through heavy rain outdoors. Tunnels stay dry. |
+| Midnight Express | Follow the lamps in permanent night. |
+| Coin Rush | Collect coins for 60 seconds. An unshielded hit costs up to five coins. |
+| One Life | The first crash ends your run. Shields and revives are disabled. |
+| Treasure Hunt | Collect three chests within 1,200 m using the left shortcuts. |
+| Time Attack | Cross five checkpoints spaced 192 m apart by 14, 26, 37, 47 and 56 seconds. |
+| Relax Mode | Explore without crashes. Pause and choose Home to leave. No scores or rewards are saved. |
+
+The new challenges track separate local bests. Only Endless from this selector is eligible for the online Endless board.
+
+### Other ways to play
 
 | Mode | Goal |
 | --- | --- |

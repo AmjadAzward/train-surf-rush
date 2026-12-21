@@ -11,7 +11,11 @@ export function snapshot() {
   };
 }
 export function parseSave(data: ReturnType<typeof snapshot>) {
-  const p = { ...adventureDefaults, ...data?.profile };
+  const p = {
+    ...adventureDefaults,
+    ...data?.profile,
+    arcadeBest: data?.profile?.arcadeBest ?? profile.arcadeBest.map(() => 0),
+  };
   if (
     data?.format !== "island-1" ||
     !p ||
@@ -38,6 +42,7 @@ export function parseSave(data: ReturnType<typeof snapshot>) {
       throw Error();
   }
   if (
+    p.arcadeBest.length !== profile.arcadeBest.length ||
     p.souvenirs > 63 ||
     p.name.length > 16 ||
     p.gear.length !== 4 ||

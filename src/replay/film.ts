@@ -30,6 +30,10 @@ export class Film {
     f.origin = g.origin;
     f.rider = g.rider;
     f.adventure = g.adventure;
+    f.variant = g.variant;
+    f.trick = g.trick;
+    f.trickStart = g.trickStart;
+    f.tricks = g.tricks;
     f.branchStart = g.branchStart;
     f.fever = g.fever;
     f.landed = g.landed;

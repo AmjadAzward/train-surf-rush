@@ -12,6 +12,8 @@ const skies = [0x49c3fa, 0x98cec6, 0x89c9eb, 0x7084a1, 0x6297ce, 0x8ab5de].map(
 const haze = [0xffd499, 0xbadec6, 0xe2f7fc, 0x8393a9, 0xacc3de, 0xffd39f].map(
   (c) => new Color(c),
 );
+const storm = new Color(0x526b86),
+  rainMist = new Color(0x889cb1);
 const amber = new Color(0xff9251),
   violet = new Color(0x955582),
   midnight = new Color(0x091438),
@@ -34,11 +36,13 @@ export function world(
     .copy(skies[z])
     .lerp(skies[next], m)
     .lerp(violet, warm)
+    .lerp(storm, wet * 0.88)
     .lerp(midnight, dark);
   fog.color
     .copy(haze[z])
     .lerp(haze[next], m)
     .lerp(amber, warm)
+    .lerp(rainMist, wet)
     .lerp(blueHaze, dark);
   fog.far = z === 3 ? 45 : 65 + level * 11;
   fog.far -= wet * 15;
@@ -51,7 +55,8 @@ export function world(
     );
     fog.far -= fogBank * (9 + level * 4);
   }
-  if (level === 0) part(-14, 18, 79, 16, 16, 4, night ? 0xfffbd7 : 0xffd256, 1);
+  if (level === 0 && wet < 0.6)
+    part(-14, 18, 79, 16, 16, 4, night ? 0xfffbd7 : 0xffd256, 1);
   for (let j = 0; j < 12; j++) {
     const x = j * 10 - 52;
     if (z === 0 && j % 2 === 0 && (x < -18 || x > 12)) {

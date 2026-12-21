@@ -105,6 +105,18 @@ export function updateHud(
     "<strong>" + g.letters + "</strong>" + word.slice(g.letters.length),
   );
   let html = "";
+  if (g.variant !== "Endless") {
+    const detail = g.timed
+      ? Math.ceil(g.remaining / 60) +
+        "s" +
+        (g.variant === "Time Attack"
+          ? " · " + (g.checkpoint + 1) * 192 + " m"
+          : "")
+      : g.variant === "Treasure Hunt"
+        ? g.treasures + "/3 · " + Math.ceil(1200 - g.metres) + " m"
+        : "";
+    html += `<div style="--accent:#ffde80;--remaining:100%">${t(g.variant)} ${detail}</div>`;
+  }
   for (let i = 0; i < 5; i++)
     if (g.power[i] && !(training && i === 4))
       html +=

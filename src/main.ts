@@ -1,3 +1,5 @@
+import { modeMenu, portrait } from "./ui/arcade";
+import { modes, type Mode } from "./game/modes";
 import { transfer } from "./ui/player";
 import { routeMap, unlocked } from "./ui/map";
 import { spin, bankExtras, openBox, dailyGoal } from "./ui/passport";
@@ -159,6 +161,7 @@ function home() {
     menuButton("Settings") +
     "</div></div>";
 }
+let selected: Mode = "Endless";
 let personal = false,
   departure = 0,
   tripLength = 384;
@@ -215,9 +218,9 @@ function prepare() {
   ui.innerHTML =
     '<section class="panel setup"><header><h2>' +
     t(mode) +
-    "</h2><p>" +
-    desc +
-    '</p></header><div class="equipment">' +
+    "</h2>" +
+    (mode === "Play" ? modeMenu(selected) : "<p>" + desc + "</p>") +
+    '</header><div class="equipment">' +
     (mode === "Cup"
       ? "<strong>Ravi · " + t("Tea Boost") + "</strong>"
       : choices(icon)) +
@@ -225,6 +228,11 @@ function prepare() {
     menuButton("Home") +
     b("Start", "Start", true).replace(">", ">" + icon("Play")) +
     "</footer></section>";
+  ui.querySelector("#gear0")?.parentElement?.insertAdjacentHTML(
+    "afterbegin",
+    portrait(),
+  );
+  syncBoost();
   // Let the controls paint, then warm the gameplay renderer before Start.
   if (preview)
     requestAnimationFrame(() =>
@@ -233,6 +241,16 @@ function prepare() {
           interactive();
       }),
     );
+}
+function syncBoost() {
+  const shield = ui.querySelector<HTMLOptionElement>(
+    '#gear4 option[value="3"]',
+  );
+  if (!shield) return;
+  shield.disabled = mode === "Play" && selected === "One Life";
+  if (!shield.disabled && profile.equip === 3) shield.selected = true;
+  if (shield.disabled && shield.selected)
+    ui.querySelector<HTMLSelectElement>("#gear4")!.value = "-1";
 }
 let preview: Worker | undefined;
 const background = document.createElement("canvas");
@@ -380,6 +398,10 @@ function start(fromTutorial = false) {
     g.rider = race ? (race.rider ?? -1) : profile.gear[0];
     g.depart(race?.departure ?? (mode === "Tour" ? departure : 0));
   }
+  if (!training) {
+    g.variant = race?.variant ?? (mode === "Play" ? selected : "Endless");
+    g.tricks = race ? !!race.tricks : true;
+  }
   g.adventure = !training && (!race || !!race.adventure);
   if (
     !training &&
@@ -390,6 +412,10 @@ function start(fromTutorial = false) {
   ) {
     g.rider = 0;
   } else loadout(g);
+  if (g.variant === "One Life" && g.equip === 3) {
+    g.equip = -1;
+    g.power[3] = 0;
+  }
   if (!training && mode === "Daily" && profile.day !== date) {
     profile.streak = profile.day === date - 1 ? profile.streak + 1 : 1;
     profile.day = date;
@@ -414,7 +440,7 @@ function finish() {
 }
 let extras = "";
 function bank() {
-  if (paid || cameraMode.clip) return;
+  if (paid || cameraMode.clip || g.practice) return;
   paid = true;
   if (
     !revived &&
@@ -429,12 +455,14 @@ function bank() {
   if (
     !revived &&
     !cameraMode.clip &&
+    g.variant === "Endless" &&
     ["Play", "Daily", "Journey", "Cup"].includes(mode)
   )
     enqueue(g, mode, date, stage);
   if (
     !revived &&
     mode === "Play" &&
+    g.variant === "Endless" &&
     g.score > (decode(localStorage.personalBest)?.score ?? -1)
   ) {
     const code = encode(g);
@@ -454,6 +482,7 @@ function bank() {
   save();
 }
 function title() {
+  if (g.variant !== "Endless") return t(g.variant);
   return mode === "Daily"
     ? daily(date)
     : mode === "Journey"
@@ -471,10 +500,10 @@ function card() {
   document.body.classList.remove("streak");
   ui.innerHTML = `<section class="panel finish">
     <header>
-      <h2>${won ? "Victory!" : t("Finish")}</h2>
+      <h2>${won ? t("Victory!") : g.outcome === "lost" && !g.dead ? t("Time up") : t("Finish")}</h2>
       <p>${title()} · ${locationName(g.d)}</p>
-      <h1>${g.score.toLocaleString()} <small>pts</small></h1>
-      <div id="rank">${icon("Scores")}${t("Best")} ${(mode === "Cup" ? profile.cupBest : profile.best).toLocaleString()}</div>
+      <h1>${g.score.toLocaleString()} <small>${g.variant === "Coin Rush" ? t("Coins") : "pts"}</small></h1>
+      <div id="rank">${icon("Scores")}${t("Best")} ${(mode === "Cup" ? profile.cupBest : g.variant !== "Endless" ? profile.arcadeBest[modes.indexOf(g.variant)] : profile.best).toLocaleString()}</div>
       ${extras ? `<div class="prizes">${extras}</div>` : ""}
       <div class="run-stats">
         <span>${Math.floor(g.metres)} m</span>
@@ -485,7 +514,7 @@ function card() {
     </header>
     <footer>
       ${iconButton("Retry", "Retry", true)}
-      ${!revived && !won ? iconButton("Revive", "Revive · free") : ""}
+      ${!revived && !won && g.canRevive ? iconButton("Revive", "Revive · free") : ""}
       <div class="row">${iconButton("Share")}${iconButton("Photo")}${iconButton("Story")}</div>
       <div class="row">${iconButton("Highlight")}${window.MediaRecorder ? iconButton("Clip", "Save clip") : ""}</div>
       ${iconButton("Home")}
@@ -541,7 +570,7 @@ function choose(id: string) {
         void board(document.querySelector("#board")!, boardMode, scope);
       break;
     case "Revive":
-      if (revived) return;
+      if (revived || !g.canRevive) return;
       revived = true;
       g.dead = false;
       g.chase = 0;
@@ -741,6 +770,12 @@ function tiltFailed() {
 }
 ui.onchange = async (e) => {
   const el = e.target as HTMLInputElement;
+  if (el.id === "variant" && modes.includes(el.value as Mode)) {
+    selected = el.value as Mode;
+    ui.querySelector("#objective")!.textContent = t(selected + " hint");
+    syncBoost();
+    return;
+  }
   if (el.id === "saveFile" && el.files?.[0]) {
     await transfer("File", el.files[0]);
     el.value = "";
@@ -776,6 +811,10 @@ ui.onchange = async (e) => {
     const i = +el.id.slice(4);
     if (i === 4) profile.equip = +el.value;
     else profile.gear[i] = +el.value;
+    if (i === 0 || i === 1) {
+      const avatar = ui.querySelector(".portrait");
+      if (avatar) avatar.outerHTML = portrait();
+    }
     refreshPreview();
     save();
   }
@@ -890,6 +929,7 @@ function tick() {
   }
   if (
     !training &&
+    !g.practice &&
     mode !== "Cup" &&
     !(challenge?.seed === cupSeed(date) && mode === "Challenge")
   )
@@ -903,6 +943,7 @@ function tick() {
   if (
     !training &&
     !cameraMode.clip &&
+    !g.practice &&
     Math.floor((before - g.origin) / 300) < Math.floor(g.metres / 300)
   )
     note(t("Mystery box") + " +1");
@@ -911,8 +952,8 @@ function tick() {
       "streak",
       (!!g.power[4] && !training) || (g.d % 384 < 48 && g.d % 384 > 16),
     );
-    if (g.event === "Close call!") slow = 12;
-    if (g.hopAt === before && g.onBranch) slow = 16;
+    if (!g.timed && g.event === "Close call!") slow = 12;
+    if (!g.timed && g.hopAt === before && g.onBranch) slow = 16;
     if (
       g.event === "Crash" ||
       g.event === "Inspector!" ||
@@ -938,7 +979,8 @@ function tick() {
     !training &&
     ((mode === "Journey" && goal(g, stage)) ||
       (mode === "Tour" && g.metres >= tripLength));
-  if (g.dead || won) {
+  if (g.outcome === "won") won = true;
+  if (g.outcome || won) {
     if (ghost) won = g.score > ghost.race.score;
     finish();
     return;

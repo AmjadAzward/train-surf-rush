@@ -21,6 +21,7 @@ export function validate(body: Record<string, unknown>) {
   const r = race as ConstructorParameters<typeof Ghost>[0];
   if (
     !validRoute(r) ||
+    (r.variant !== undefined && r.variant !== "Endless") ||
     r.departure ||
     r.reviveTick ||
     ![

@@ -1,3 +1,4 @@
+import { rainFloor } from "../game/modes";
 import { rainAt } from "../game/weather";
 import { zone } from "../game/track";
 import { Run } from "../game/run";
@@ -82,7 +83,10 @@ export function tone(
 export function audio(g: Run) {
   if (!ctx || sound.mute) return;
   const z = zone(g.d);
-  if (g.tick % 660 === 270 && rainAt(g.seed, g.d) > 0.65) {
+  if (
+    g.tick % 660 === 270 &&
+    Math.max(rainFloor(g.variant, g.d), rainAt(g.seed, g.d)) > 0.65
+  ) {
     ambience(0.48, 185);
     tone(72, 0.82, 0.18, false, "sine", 29);
   }
@@ -90,7 +94,7 @@ export function audio(g: Run) {
   wet.gain.value = z === 3 ? 0.45 : 0;
   if (ctx.currentTime >= next) {
     if (sound.sfx > 0 && !g.dead) {
-      const rain = rainAt(g.seed, g.d);
+      const rain = Math.max(rainFloor(g.variant, g.d), rainAt(g.seed, g.d));
       if (rain > 0 || z === 0)
         ambience(0.033 * rain + (z === 0 ? 0.022 : 0), rain > 0 ? 3200 : 750);
       if (z === 1 && g.tick % 180 < 12)

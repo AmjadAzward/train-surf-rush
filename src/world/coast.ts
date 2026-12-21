@@ -30,6 +30,26 @@ export function coast(j: number, s: number, time: number, dark: number) {
       );
     }
   }
+  if (j % 8 === 5 && s > 0 && s < 65) {
+    const x = -18 + Math.sin(time * 0.23 + j) * 3;
+    part(x, -3.98, s, 1.82, 0.93, 5.1, 0x90462d, 1);
+    part(x, -3.55, s, 1.93, 0.24, 4.85, 0xffdb67, 1);
+    part(x, -3, s + 0.45, 1.12, 1.05, 1.73, 0x147187);
+    part(x, -2.73, s - 0.42, 0.84, 0.41, 0.04, 0x173651);
+    part(x, -2.37, s + 0.45, 1.64, 0.13, 2.15, 0xf4faf2);
+    part(x, -1.66, s + 0.9, 0.09, 1.52, 0.09, 0x56322b);
+    part(
+      x + 0.36,
+      -1.18,
+      s + 0.9,
+      0.71,
+      0.38,
+      0.08,
+      0xf55127,
+      0,
+      Math.sin(time * 4) * 0.12,
+    );
+  }
   if (j % 6 === 2 && s > 3) {
     for (let n = 0; n < 3; n++)
       for (const side of [-1, 1]) {

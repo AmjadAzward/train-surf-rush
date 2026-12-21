@@ -1,3 +1,4 @@
+import { modes, type Mode } from "../game/modes.js";
 import { Run } from "../game/run.js";
 export const day = () => Math.floor(Date.now() / 86400000);
 export const daily = (d = day()) => "Daily #" + (d - 19722);
@@ -23,6 +24,8 @@ export function goal(g: Run, n: number) {
 }
 export const cupSeed = (date = day()) => 70000000 + Math.floor((date + 3) / 7);
 export type Race = {
+  variant?: Mode;
+  tricks?: boolean;
   adventure?: boolean;
   specialTick?: number;
   rider?: number;
@@ -39,6 +42,8 @@ export type Race = {
 };
 export function record(g: Run) {
   return {
+    variant: g.variant,
+    tricks: g.tricks,
     adventure: g.adventure,
     specialTick: g.specialTick,
     rider: g.rider,
@@ -92,6 +97,8 @@ export function decode(code: string | null): Race | null {
 }
 export function validRoute(r: Race) {
   return (
+    (r.variant === undefined || modes.includes(r.variant)) &&
+    (r.tricks === undefined || typeof r.tricks === "boolean") &&
     (r.adventure === undefined || typeof r.adventure === "boolean") &&
     (r.specialTick === undefined ||
       r.specialTick === -1 ||
@@ -109,6 +116,8 @@ export class Ghost extends Run {
   cursor = 0;
   constructor(public race: Race) {
     super(race.seed);
+    this.variant = race.variant ?? "Endless";
+    this.tricks = !!race.tricks;
     this.adventure = !!race.adventure;
     this.rider = race.rider ?? -1;
     this.depart(race.departure ?? 0);

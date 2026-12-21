@@ -1,4 +1,5 @@
 import { t } from "../ui/menu";
+import { modes } from "./modes";
 import { Run } from "./run";
 import { powers } from "./track";
 export const adventureDefaults = {
@@ -11,6 +12,7 @@ export const adventureDefaults = {
 };
 export const profile = {
   ...adventureDefaults,
+  arcadeBest: modes.map(() => 0),
   routes: 1,
   avatar: 0,
   decal: 0,
@@ -106,7 +108,11 @@ export function reward(g: Run, previous?: ReturnType<typeof receipt>) {
   profile.words += g.completed - (previous?.words ?? 0);
   profile.near += g.near - (previous?.near ?? 0);
   profile.distance = Math.max(profile.distance, Math.floor(g.metres));
-  profile.best = Math.max(profile.best, g.score);
+  if (g.variant === "Endless") profile.best = Math.max(profile.best, g.score);
+  else {
+    const i = modes.indexOf(g.variant);
+    profile.arcadeBest[i] = Math.max(profile.arcadeBest[i], g.score);
+  }
   profile.xp += Math.floor(g.metres / 10) - (previous?.distance ?? 0) + coins;
   for (let i = 0; i < 3; i++)
     if (g.flags[i] && !previous?.flags[i]) {

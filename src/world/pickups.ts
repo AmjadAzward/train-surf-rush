@@ -1,4 +1,4 @@
-import { trailX, boostAt, boostType, Chunk, words, zone } from "../game/track";
+import { trailX, boostAt, Chunk, words, zone } from "../game/track";
 import { Run } from "../game/run";
 import { part } from "../render/view";
 const glyphs: Record<string, string> = {
@@ -153,8 +153,7 @@ export function pickups(c: Chunk, g: Run, d: number) {
               0.043,
               cream,
             );
-    } else if (boostAt(c.i, j))
-      boost(boostType(c.i, g.seed), x, y + 0.25, s, t);
+    } else if (boostAt(c.i, j)) boost(g.pickup(c.i), x, y + 0.25, s, t);
     else {
       const pull =
         g.fever || (g.power[0] && Math.abs(g.x + g.routeX - x) < 2.1 + g.radius)

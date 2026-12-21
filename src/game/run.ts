@@ -8,7 +8,45 @@ import {
   words,
   powers,
 } from "./track.js";
+import { deadlines, type Mode } from "./modes.js";
 export class Run {
+  variant: Mode = "Endless";
+  checkpoint = 0;
+  tricks = false;
+  trick = 0;
+  trickStart = 0;
+  landedTricks = 0;
+  get practice() {
+    return this.variant === "Relax Mode";
+  }
+  get timed() {
+    return this.variant === "Time Attack" || this.variant === "Coin Rush";
+  }
+  get remaining() {
+    return Math.max(
+      0,
+      (this.variant === "Coin Rush" ? 60 : (deadlines[this.checkpoint] ?? 0)) *
+        60 -
+        this.tick,
+    );
+  }
+  get outcome() {
+    if (this.dead) return "lost";
+    if (this.variant === "Treasure Hunt")
+      return this.treasures >= 3 ? "won" : this.metres >= 1200 ? "lost" : "";
+    if (this.variant === "Time Attack")
+      return this.checkpoint === 5 ? "won" : !this.remaining ? "lost" : "";
+    if (this.variant === "Coin Rush" && !this.remaining) return "complete";
+    return "";
+  }
+  get canRevive() {
+    return this.dead && this.variant !== "One Life" && !this.timed;
+  }
+  pickup(i: number) {
+    const k = boostType(i, this.seed);
+    return k === 3 && this.variant === "One Life" ? 0 : k;
+  }
+
   constructor(public seed = Math.floor(Math.random() * 1e8)) {}
   chunks = Array.from({ length: 8 }, () => new Chunk());
   chunk(i: number) {
@@ -23,6 +61,7 @@ export class Run {
   treasures = 0;
   souvenirs = 0;
   get skill() {
+    if (this.variant === "One Life" && this.rider === 2) return 0;
     return this.rider === 0
       ? 4
       : this.rider === 1
@@ -149,6 +188,7 @@ export class Run {
   radius = 0;
   extraDistance = 0;
   get score() {
+    if (this.variant === "Coin Rush") return this.coins;
     return Math.floor((this.metres + this.extraDistance) * this.multi);
   }
   bonus() {
@@ -221,6 +261,19 @@ export class Run {
     if (this.slide) this.slide--;
     if (this.pending && this.tick <= this.until) {
       const a = this.pending;
+      if (
+        this.tricks &&
+        this.jump >= 26 &&
+        !this.trick &&
+        !this.flight &&
+        !this.wall &&
+        !this.onBranch &&
+        a !== "d"
+      ) {
+        this.trick = a === "u" ? 2 : a === "l" ? -1 : 1;
+        this.trickStart = this.tick;
+        if (a === "u") this.pending = "";
+      }
       if (a === "l" || a === "r") {
         this.steering = null;
         this.lastDodge = this.tick;
@@ -252,7 +305,7 @@ export class Run {
     this.x += Math.min(0.25, Math.max(-0.25, this.lane * 1.75 - this.x));
   }
   step() {
-    if (this.dead) return;
+    if (this.outcome) return;
     this.tick++;
     this.event = "";
     if (this.chase) this.chase--;
@@ -263,7 +316,7 @@ export class Run {
     const airborne = this.y > 0;
     this.move();
     const at = this.d % 384;
-    if (this.rider >= 0) {
+    if (this.rider >= 0 && !this.practice) {
       if (this.jump === 48 && !this.flight) {
         this.jumps++;
         if (zone(this.d) === 3 && Math.abs(this.x) > 1.18 && at < 371) {
@@ -313,6 +366,14 @@ export class Run {
 
     if (this.power[2]) this.extraDistance += this.speed / 60;
     this.d += this.speed / 60;
+    if (
+      this.variant === "Time Attack" &&
+      this.metres >= 192 * (this.checkpoint + 1)
+    ) {
+      this.checkpoint++;
+      this.event = "Checkpoint";
+    }
+    if (this.trick && (this.drop || this.flight || this.wall)) this.trick = 0;
     if (airborne && !this.y) {
       this.landed = this.tick;
       if (
@@ -361,7 +422,7 @@ export class Run {
             this.coins += 15;
             this.event = item;
           } else if (boostAt(i, j)) {
-            const k = boostType(i, this.seed);
+            const k = this.pickup(i);
             this.pickupType = k;
             this.power[k] = 480 + this.duration * 60;
             this.event = powers[k];
@@ -409,14 +470,26 @@ export class Run {
           : blocked(c, this.x) &&
             (c.kind === "cargo" ||
               (c.kind === "rock" ? this.y < 1.65 : !this.slide));
-      if (hit && !this.wall && !this.power[1] && !this.power[4]) {
+      if (
+        hit &&
+        !this.practice &&
+        !this.wall &&
+        !this.power[1] &&
+        !this.power[4]
+      ) {
         this.impact = this.tick;
         this.pursuit = 0;
         this.combo = 0;
         this.streak = 0;
-        if (this.power[3]) {
+        if (this.variant === "One Life") {
+          this.dead = true;
+          this.event = "Crash";
+        } else if (this.power[3]) {
           this.power[3] = 0;
           this.event = "Shield";
+        } else if (this.variant === "Coin Rush") {
+          this.coins = Math.max(0, this.coins - 5);
+          this.event = "Dropped coins";
         } else if (this.chase) {
           this.dead = true;
           this.event = "Crash";
@@ -446,6 +519,14 @@ export class Run {
           }
         }
       }
+    }
+    if (this.trick && !this.jump) {
+      if (this.impact < this.trickStart) {
+        this.landedTricks++;
+        this.coins += 3;
+        this.event = this.trick === 2 ? "Backflip +3" : "Spin +3";
+      }
+      this.trick = 0;
     }
   }
 }
