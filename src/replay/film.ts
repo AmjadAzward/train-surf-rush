@@ -41,6 +41,7 @@ export class Film {
     f.dropHeight = g.dropHeight;
     f.flight = g.flight;
     f.height = g.height;
+    f.cameraHeight = g.cameraHeight;
     f.speed = g.speed;
     f.multi = g.multi;
     f.chase = g.chase;

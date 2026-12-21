@@ -1,8 +1,10 @@
+import { MotionFrame } from "./motion";
 import { initialize, resize, draw } from "./view";
 import { Run, bot } from "../game/run";
 import { profile } from "../game/progress";
 import { quality } from "./quality";
 
+const pose = new MotionFrame(0);
 let animate = true,
   dirty = true;
 let game = new Run(12),
@@ -19,7 +21,7 @@ function frame(now: number) {
       acc -= 1 / 60;
     }
     if (game.dead) game = new Run(12);
-    draw(game, game.d + acc * game.speed);
+    draw(pose.sample(game, acc * 60));
   }
   requestAnimationFrame(frame);
 }

@@ -68,7 +68,15 @@ function build() {
     h: number,
     d: number,
   ) {
-    add(new SphereGeometry(0.5, 14, 10).scale(w, h, d), c, x, y, z);
+    // Small details such as rim bolts only occupy a few pixels on screen.
+    const tiny = Math.max(w, h, d) < 0.16;
+    add(
+      new SphereGeometry(0.5, tiny ? 6 : 12, tiny ? 4 : 8).scale(w, h, d),
+      c,
+      x,
+      y,
+      z,
+    );
   }
   function rod(c: number, r: number, a: number[], b: number[]) {
     const start = new Vector3().fromArray(a),
@@ -172,7 +180,7 @@ function build() {
     [0.758, -0.937],
   ]) {
     add(
-      new TorusGeometry(0.235, 0.085, 10, 26).rotateY(Math.PI / 2),
+      new TorusGeometry(0.235, 0.085, 7, 20).rotateY(Math.PI / 2),
       rubber,
       x,
       0.32,
@@ -187,7 +195,7 @@ function build() {
     );
     for (const k of [-1, 1]) {
       add(
-        new TorusGeometry(0.137, 0.019, 6, 20).rotateY(Math.PI / 2),
+        new TorusGeometry(0.137, 0.019, 4, 14).rotateY(Math.PI / 2),
         trim,
         x + k * 0.07,
         0.32,

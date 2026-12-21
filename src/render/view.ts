@@ -21,6 +21,7 @@ import {
   SphereGeometry,
   CylinderGeometry,
   MeshLambertMaterial,
+  ShaderMaterial,
   DirectionalLight,
   HemisphereLight,
   Fog,
@@ -115,13 +116,11 @@ const mat = new MeshLambertMaterial({ flatShading: false }),
   tmp = new Object3D(),
   color = new Color();
 // Soft contact shade on the roof, without per-frame shadow maps.
-const detail = { value: 1 },
-  shade = { value: new Vector3() },
+const shade = { value: new Vector3() },
   tide = { value: 0 };
 mat.onBeforeCompile = (shader) => {
   Object.assign(shader.uniforms, maps);
   shader.uniforms.grain = { value: grain };
-  shader.uniforms.detail = detail;
   shader.uniforms.foot = shade;
   shader.uniforms.tide = tide;
   shader.vertexShader =
@@ -140,7 +139,7 @@ leaf=float(dimensions.x>1.8 && instanceColor.g>instanceColor.r*1.25 && instanceC
 `,
     );
   shader.fragmentShader =
-    "flat varying float surfaceId; uniform sampler2D metalPhoto,gravelPhoto,grassPhoto,brickPhoto; uniform sampler2D grain; varying vec3 localPoint; varying vec2 panel; varying float leaf; uniform float detail,tide; uniform vec3 foot; varying vec3 pos;\n" +
+    "flat varying float surfaceId; uniform sampler2D metalPhoto,gravelPhoto,grassPhoto,brickPhoto; uniform sampler2D grain; varying vec3 localPoint; varying vec2 panel; varying float leaf; uniform float tide; uniform vec3 foot; varying vec3 pos;\n" +
     shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `
@@ -163,6 +162,40 @@ outgoingLight+=vec3(1.,.87,.54)*sparkle;
 #include <opaque_fragment>`,
     );
 };
+// Low uses vertex lighting and fog, leaving just the foot shadow per pixel.
+const simple = new ShaderMaterial({
+  uniforms: {
+    foot: shade,
+    haze: { value: fog.color },
+    range: { value: new Vector3() },
+    sunlight: { value: 1 },
+  },
+  vertexShader: `
+ uniform float sunlight;
+ uniform vec3 range,haze;
+ varying vec3 tint,point;
+ void main(){
+  mat3 basis=mat3(instanceMatrix);
+  vec3 n=normalize(basis*(normal/vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]))));
+  float direct=max(0.,dot(n,normalize(vec3(-9.,14.,-10.))));
+  vec3 ambient=mix(vec3(.45,.24,.17),vec3(.74,.86,1.),n.y*.5+.5);
+  vec3 lit=instanceColor*(ambient*1.53+vec3(1.,.72,.4)*sunlight*direct)*.31831;
+  vec4 world=instanceMatrix*vec4(position,1.);
+  point=world.xyz;
+  vec4 mv=modelViewMatrix*world;
+  tint=mix(lit,haze,smoothstep(range.x,range.y,-mv.z));
+  gl_Position=projectionMatrix*mv;
+ }`,
+  fragmentShader: `
+ uniform vec3 foot;
+ varying vec3 tint,point;
+ void main(){
+  vec3 delta=point-foot;
+  float shadow=1.-smoothstep(.01,.64,dot(delta.xz,delta.xz)+delta.y*delta.y*50.);
+  gl_FragColor=vec4(tint*(1.-.55*shadow),1.);
+  #include <colorspace_fragment>
+ }`,
+});
 // A separate irregular canopy mesh keeps foliage detail out of the character rig.
 function canopy(cols: number, rows: number) {
   const crown = new SphereGeometry(0.5, cols, rows);
@@ -180,7 +213,7 @@ function canopy(cols: number, rows: number) {
   crown.computeVertexNormals();
   return crown;
 }
-const batches = [
+const batches: InstancedMesh[] = [
   new InstancedMesh(new BoxGeometry(), mat, 5000),
   new InstancedMesh(new SphereGeometry(0.5, 16, 12), mat, 2000),
   new InstancedMesh(new CylinderGeometry(0.5, 0.5, 1, 20), mat, 1000),
@@ -264,6 +297,10 @@ export function railBox(
   b.setMatrixAt(i, tmp.matrix);
   b.setColorAt(i, color.setHex(c));
 }
+// Conservative camera envelope leaves room for lane changes and camera roll.
+// Keep shadow casters, railway assemblies and photo-mode scenery intact.
+let cullSides = false,
+  viewSlope = 1;
 export function part(
   x: number,
   y: number,
@@ -277,6 +314,15 @@ export function part(
   a = 0,
   t = 0,
 ) {
+  if (cullSides && !anchored && y > -3 && Math.abs(x) > 3) {
+    const radius = (w + h + d) * 0.55;
+    if (
+      s + radius < -7 ||
+      Math.abs(x + curve(s)) >
+        2.25 + radius + viewSlope * Math.max(0, s + 8 + radius)
+    )
+      return;
+  }
   if (
     quality.tier >= 2 &&
     s > 0 &&
@@ -305,19 +351,44 @@ export function part(
   const b = batches[batch],
     i = b.count++;
   if (k === 0) finishes[0].setX(i, 0);
-  if (anchored) {
-    tmp.position.set(
-      curve(anchor) + x * cos + (s - anchor) * sin,
+  if (!anchored && a === 0 && r === 0) {
+    // Direct yaw-only matrix for upright props, without a quaternion round trip.
+    const angle = t - 2 * bend * s,
+      sn = Math.sin(angle),
+      cs = Math.cos(angle);
+    tmp.matrix.set(
+      cs * w,
+      0,
+      sn * d,
+      x + curve(s),
+      0,
+      h,
+      0,
       y,
-      -anchor + x * sin - (s - anchor) * cos,
+      -sn * w,
+      0,
+      cs * d,
+      -s,
+      0,
+      0,
+      0,
+      1,
     );
-    tmp.rotation.set(a, t - 2 * bend * anchor, r, "YXZ");
   } else {
-    tmp.position.set(x + curve(s), y, -s);
-    tmp.rotation.set(a, t - 2 * bend * s, r, "XYZ");
+    if (anchored) {
+      tmp.position.set(
+        curve(anchor) + x * cos + (s - anchor) * sin,
+        y,
+        -anchor + x * sin - (s - anchor) * cos,
+      );
+      tmp.rotation.set(a, t - 2 * bend * anchor, r, "YXZ");
+    } else {
+      tmp.position.set(x + curve(s), y, -s);
+      tmp.rotation.set(a, t - 2 * bend * s, r, "XYZ");
+    }
+    tmp.scale.set(w, h, d);
+    tmp.updateMatrix();
   }
-  tmp.scale.set(w, h, d);
-  tmp.updateMatrix();
   b.setMatrixAt(i, tmp.matrix);
   b.setColorAt(
     i,
@@ -326,18 +397,17 @@ export function part(
 }
 export const cameraMode = { photo: false, clip: false };
 export function draw(g: Run, dist = g.d, ghost?: Run) {
+  cullSides = quality.tier < 3 && !cameraMode.photo;
+  viewSlope = cam.aspect * 0.82 + 0.085;
   bend = Math.sin(dist * 0.009 + 0.6) * 0.003;
   gl.shadowMap.enabled = quality.tier >= 3;
-  detail.value = quality.tier > 0 ? 1 : 0;
   gradient.visible = quality.tier > 0;
   lights.count = 0;
   for (const b of batches) b.count = 0;
   tide.value = dist % 2304 < 384 && quality.tier >= 2 ? dist : 0;
   resetFleet();
   resetSigns();
-  world(dist, quality.tier);
-  track(dist, quality.tier);
-  passingTrain(dist);
+
   sun.intensity =
     2.28 -
     1.49 *
@@ -501,6 +571,10 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   if (ghost && !ghost.dead)
     runner(ghost, ghost.x, ghost.d - g.d + 1.25, 0x00ffff);
 
+  // Submit near roofs before the ground and scenery for early depth rejection.
+  track(dist, quality.tier);
+  passingTrain(dist);
+  world(dist, quality.tier);
   cam.fov = cameraMode.clip
     ? 52
     : 55 + g.speed * 0.48 + (g.power[4] > 3 ? 4 : 0);
@@ -512,7 +586,7 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
     3.68 +
       lift +
       drift *
-        (0.039 * Math.sin(g.d * 2.18) +
+        (0.018 * Math.sin(g.d * 1.72) +
           0.19 * (g.power[1] ? 0 : g.y) -
           0.32 * Math.min(1, g.slide / 8, (43 - g.slide) / 8)),
     6.16,
@@ -524,10 +598,13 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
     cam.position.set(3.8, 2.45, -3.6);
     cam.lookAt(g.x, 1, 0);
   } else if (!quality.reduced && !cameraMode.clip) {
-    cam.rotation.z += bend * 10 - g.lean * 0.029;
-    if (g.chase > 575) cam.position.x += 0.09 * Math.sin(g.tick * 5);
+    cam.rotation.z += bend * 10 - g.lean * 0.017;
+    if (g.chase > 575) cam.position.x += 0.048 * Math.sin(g.tick * 0.9);
   }
+  simple.uniforms.sunlight.value = sun.intensity;
+  simple.uniforms.range.value.set(fog.near, fog.far, 0);
   for (const b of batches) {
+    b.material = quality.tier === 0 ? simple : mat;
     b.instanceMatrix.clearUpdateRanges();
     b.instanceMatrix.addUpdateRange(0, b.count * 16);
     b.instanceMatrix.needsUpdate = true;
@@ -557,6 +634,7 @@ if (typeof window !== "undefined")
       disposeSigns();
       sun.shadow.dispose();
       grain.dispose();
+      simple.dispose();
       mat.dispose();
       gradient.geometry.dispose();
       gradient.material.dispose();

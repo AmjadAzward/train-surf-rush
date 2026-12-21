@@ -1,3 +1,4 @@
+import { MotionFrame } from "./render/motion";
 import { icon, hud, updateHud } from "./ui/hud";
 import { board, enqueue, post } from "./net/client";
 import { Film } from "./replay/film";
@@ -682,6 +683,8 @@ let last = 0,
   acc = 0,
   frames = 0,
   startTime = 0;
+const pose = new MotionFrame(0),
+  ghostPose = new MotionFrame(0);
 let renderedState = "";
 const debug = location.search.includes("debug=1");
 function frame(now: number) {
@@ -732,16 +735,25 @@ function frame(now: number) {
   }
   dirty = false;
   renderedState = state;
-  if (state === "replay") {
-    draw(film.at(Math.floor(position)));
-    capture(gl.domElement);
-  } else if (state === "highlight") draw(film.highlight[Math.floor(position)]);
-  else
+  if (state === "replay" || state === "highlight") {
+    const replay = state === "replay",
+      rate = replay ? 0.3 : 0.5;
+    const length = replay ? Math.min(film.count, 120) : film.length;
+    const time = Math.min(length - 1, position + acc * 60 * rate),
+      i = Math.floor(time);
+    const current = replay ? film.at(i) : film.highlight[i];
+    const next = replay ? film.at(i + 1) : film.highlight[i + 1];
+    draw(pose.sample(current, time - i, next));
+    if (replay) capture(gl.domElement);
+  } else {
+    const alpha = animated ? acc * 60 : 0;
+    const framePose = pose.sample(g, alpha);
     draw(
-      g,
-      g.d + (state === "run" || state === "Home" ? acc * g.speed : 0),
-      state === "run" ? ghost : undefined,
+      framePose,
+      framePose.d,
+      state === "run" && ghost ? ghostPose.sample(ghost, alpha) : undefined,
     );
+  }
   frames++;
   requestAnimationFrame(frame);
 }

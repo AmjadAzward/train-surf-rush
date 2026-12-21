@@ -82,13 +82,14 @@ export class Run {
     this.pending = a;
     this.until = this.tick + 7;
   }
-  step() {
-    if (this.dead) return;
-    this.tick++;
-    this.event = "";
-    if (this.chase) this.chase--;
-    for (let j = 0; j < 5; j++) if (this.power[j]) this.power[j]--;
-
+  protected cameraLift() {
+    const offset = this.d % 32;
+    return (
+      this.chunk(Math.floor(this.d / 32)).high *
+      Math.min(1, Math.max(0, (18 - offset) / 3), offset / 2)
+    );
+  }
+  protected move() {
     this.flight = Math.min(4, this.flight + 0.25, this.power[1] / 4);
     if (this.drop) this.drop--;
     if (this.jump) this.jump--;
@@ -113,6 +114,15 @@ export class Run {
     }
     this.lean += 0.32 * (Math.sign(this.lane * 1.75 - this.x) - this.lean);
     this.x += Math.min(0.25, Math.max(-0.25, this.lane * 1.75 - this.x));
+  }
+  step() {
+    if (this.dead) return;
+    this.tick++;
+    this.event = "";
+    if (this.chase) this.chase--;
+    for (let j = 0; j < 5; j++) if (this.power[j]) this.power[j]--;
+
+    this.move();
     if (this.power[2]) this.extraDistance += this.speed / 60;
     this.d += this.speed / 60;
 
@@ -169,11 +179,7 @@ export class Run {
       s = c.at - this.d;
     this.height = this.roofAt(this.d);
     // Ease only the camera over the edge. Foot contact follows the actual deck.
-    const offset = this.d % 32;
-    this.cameraHeight =
-      this.chunk(Math.floor(this.d / 32)).high *
-      Math.min(1, Math.max(0, (18 - offset) / 3), offset / 2);
-
+    this.cameraHeight = this.cameraLift();
     if (c.i > this.last && s <= 0) {
       this.last = c.i;
       const hit =
