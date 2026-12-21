@@ -2,7 +2,7 @@
 
 <a href="https://train-surf-rush.vercel.app/"><img src="docs/assets/banner.svg" alt="Train Surf Rush on the Island Line in Sri Lanka" width="100%" /></a>
 
-[**Play now**](https://train-surf-rush.vercel.app/) · [How to play](#how-to-play) · [Interface](#interface) · [Modes](#modes) · [Power-ups](#power-ups) · [Local setup](#local-setup) · [Deployment](#leaderboard-and-deployment)
+[**Play now**](https://train-surf-rush.vercel.app/) · [How to play](#how-to-play) · [Tilt steering](#tilt-steering) · [Interface](#interface) · [Modes](#modes) · [Power-ups](#power-ups) · [Local setup](#local-setup) · [Deployment](#leaderboard-and-deployment)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-WebGL_2-6741BD?style=for-the-badge&logo=threedotjs&logoColor=white)
@@ -36,9 +36,15 @@ Select **Play**, choose your gear, then press **Start**. The first run includes 
 | Slide or dive mid-jump | Swipe down | S or down arrow | B |
 | Pause or resume | Pause or Resume button | P or Escape | Start |
 
-On a phone, turn on **Settings → Tilt steering** and allow motion access if prompted. Hold your phone comfortably when starting or resuming a run. Lean slightly to fine-tune your position or farther to reach the outer lanes. Straighten the phone to return to center. Swipes stay available.
-
 Collect eight coins in a row to raise your score multiplier. A close dodge can also raise it, up to **×10**. Collect the letters of the region’s word for 30 bonus coins.
+
+### Tilt steering
+
+1. Open the [live game](https://train-surf-rush.vercel.app/) on your phone. In **Settings**, turn on **Tilt steering** above the Display, Controls and Audio tabs. Allow motion access if prompted.
+2. Hold your phone at a comfortable angle when you start or resume. The game uses that position as the center.
+3. Lean slightly to line up with a coin trail, or lean farther to reach the outside track. Hold the angle to stay there. Return to your starting angle to glide back to the middle.
+
+You can steer between lanes in portrait or landscape. Tap to jump and swipe down to slide while steering. If the runner drifts, pause and resume with your phone centered. If motion access is unavailable, swipe left or right to change lanes.
 
 ## Modes
 
@@ -65,7 +71,15 @@ After a run, select **Retry** for another attempt or **Share** to send a score c
 
 Spend coins in the **Shop** to unlock runners, hats, train colors and scarves. Choose Ravi’s cricket kit, Maya’s batik-inspired outfit or Kavi’s checked sarong before a run.
 
-**Settings** offers English, Sinhala and Tamil, along with graphics quality, reduced motion, contrast, audio and control preferences. Progress and ghost recordings stay in your browser. Clearing site data removes them.
+<p align="center">
+  <a href="docs/assets/settings.png"><img src="docs/assets/settings.png" width="32%" alt="Settings with Tilt steering pinned above the Display, Controls and Audio tabs" /></a>
+  <a href="docs/assets/scores.png"><img src="docs/assets/scores.png" width="32%" alt="Scores showing personal best, runs, distance, coins and daily streak" /></a>
+  <a href="docs/assets/achievements.png"><img src="docs/assets/achievements.png" width="32%" alt="Achievements showing slide, distance and coin badges with their unlock targets" /></a>
+</p>
+
+Under **Settings → Display**, choose English, Sinhala or Tamil and adjust contrast, colorblind mode or reduced motion. Leave **Graphics** on **Auto** to adapt resolution as you play. On high-density phones, Auto can reach 2× resolution when performance allows. Try **Low** if the game stutters.
+
+Open **Scores** to check your best run, distance, coins and daily streak. Select **Achievements** from Scores or Missions to see which of the 33 badges you’ve earned and the targets for the next ones. Progress and ghost recordings stay in your browser. Clearing site data removes them.
 
 ## Local setup
 
@@ -79,6 +93,12 @@ npm run dev
 ```
 
 Open the address Vite prints. To try offline play, run `npm run build` followed by `npx vite preview`. Load the game once on localhost before going offline.
+
+### Test mobile controls
+
+Run `npm test` to check steering, replay accuracy and score validation. With the dev server running at `http://localhost:5173/` and Playwright Chromium installed, run `node tests/mobile-tilt.mjs` in another terminal to simulate motion permissions, steering and pause recovery.
+
+On a phone, try following a coin trail with a shallow lean, then straighten the phone and check that the runner returns to center. Repeat in landscape.
 
 ## Leaderboard and deployment
 
