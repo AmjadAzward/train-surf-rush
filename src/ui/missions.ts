@@ -22,6 +22,21 @@ export function missionBoard() {
  <small>${icon("coin")} +50 <i></i> +250 XP</small></div></div>`,
     )
     .join("");
+  const { earned, count, badges } = achievementCollection();
+  return tabBoard([
+    [
+      "Goals",
+      "Missions",
+      ` <div class="goals">${cards}</div>
+ <div class="earned-count">${icon("Scores")}${t("Achievements")} <b>${earned} / ${count}</b></div>
+ <progress class="badge-progress" aria-label="${t("Achievements")}" value="${earned}" max="${count}"></progress>
+`,
+    ],
+    ["Badges", "Achievements", badges],
+  ]);
+}
+
+export function achievementCollection() {
   let earned = 0,
     count = 0;
   const groups = (Object.keys(milestones) as (keyof typeof milestones)[])
@@ -39,25 +54,25 @@ export function missionBoard() {
       return `<section class="collection ${key}"><h4>${t(label)}<span>${profile[key].toLocaleString()}</span></h4><ul>${badges}</ul></section>`;
     })
     .join("");
-  return `<div class="mission-board">
+  return {
+    earned,
+    count,
+    badges: ` <div class="earned-count">${icon("Scores")}${t("Earned")} <b>${earned} / ${count}</b></div>
+ ${groups}`,
+  };
+}
+
+export type BoardTab = [string, string, string];
+export function tabBoard(tabs: BoardTab[], extraClass = "") {
+  return `<div class="mission-board ${extraClass}">
  <div class="level-strip">${icon("Highlight")}<strong>${t("Level")} ${level()}</strong>
  <progress aria-label="XP" value="${profile.xp % 250}" max="250"></progress>
  <span>${profile.xp % 250} / 250 XP</span></div>
- <div class="mission-switch">
- <button data-id="Goals" aria-controls="goals" aria-pressed="true">${t("Missions")}</button>
- <button data-id="Badges" aria-controls="badges" aria-pressed="false">${t("Achievements")}</button>
- </div>
- <div class="mission-scroll" id="goals" tabindex="0" aria-label="${t("Missions")}">
- <div class="goals">${cards}</div>
- <div class="earned-count">${icon("Scores")}${t("Achievements")} <b>${earned} / ${count}</b></div>
- <progress class="badge-progress" aria-label="${t("Achievements")}" value="${earned}" max="${count}"></progress>
- </div>
- <div class="mission-scroll" id="badges" tabindex="0" aria-label="${t("Achievements")}" hidden>
- <div class="earned-count">${icon("Scores")}${t("Earned")} <b>${earned} / ${count}</b></div>
- ${groups}</div></div>`;
+ <div class="mission-switch">${tabs.map(([id, label], i) => `<button data-id="${id}" aria-controls="${id.toLowerCase()}" aria-pressed="${i === 0}">${t(label)}</button>`).join("")}</div>
+ ${tabs.map(([id, label, content], i) => `<div class="mission-scroll" id="${id.toLowerCase()}" tabindex="0" aria-label="${t(label)}" ${i ? "hidden" : ""}>${content}</div>`).join("")}</div>`;
 }
 
-export function showMissions(board: HTMLElement, selected: string) {
+export function showBoardTab(board: HTMLElement, selected: string) {
   for (const button of board.querySelectorAll<HTMLButtonElement>(
     ".mission-switch button",
   )) {

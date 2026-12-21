@@ -1,5 +1,5 @@
 import { settings, scores, rangeLabel } from "./ui/preferences";
-import { missionBoard, showMissions } from "./ui/missions";
+import { missionBoard, showBoardTab } from "./ui/missions";
 import { MotionFrame } from "./render/motion";
 import { icon, hud, updateHud } from "./ui/hud";
 import { board, enqueue, post, enabled } from "./net/client";
@@ -460,9 +460,13 @@ function choose(id: string) {
       );
       ui.querySelector(".panel")!.scrollTop = scroll;
       break;
+    case "Records":
+    case "Display":
+    case "Controls":
+    case "Audio":
     case "Goals":
     case "Badges":
-      showMissions(ui, id);
+      showBoardTab(ui, id);
       break;
     case "Missions":
       panel(id, missionBoard());

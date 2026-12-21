@@ -28,6 +28,9 @@ try {
           .evaluate((el) => el.scrollWidth <= el.clientWidth),
       );
       if (id === "Scores") {
+        await click("Badges");
+        assert.equal(await p.locator(".medal:visible").count(), 33);
+        await click("Records");
         await p.locator("#nickname").fill("Nila");
         await p.locator("#nickname").blur();
         await click("Home");
@@ -36,6 +39,9 @@ try {
       } else {
         await p.locator("#quality").selectOption("Low");
         await p.locator("#reduced").check();
+        await click("Controls");
+        await p.locator("#haptics").click();
+        await click("Audio");
         await p.locator("#music").fill("0.67");
         assert.equal(
           await p.locator('output[for="music"]').textContent(),

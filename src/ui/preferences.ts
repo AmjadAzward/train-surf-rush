@@ -1,3 +1,4 @@
+import { achievementCollection, tabBoard, type BoardTab } from "./missions";
 import { profile } from "../game/progress";
 import { icon } from "./hud";
 import { prefs, t } from "./menu";
@@ -8,17 +9,24 @@ function select(id: string, options: string[], value: string, names = options) {
 
 export function scores(online: boolean, mode: string, scope: string) {
   const stats = [
-    ["Train", "Runs", profile.runs],
-    ["Journey", "Best distance (m)", profile.distance],
-    ["coin", "Coins collected", profile.total],
-    ["Daily", "Daily streak", profile.streak],
+    ["runs", "Train", "Runs", profile.runs],
+    ["distance", "Journey", "Best distance (m)", profile.distance],
+    ["total", "coin", "Coins collected", profile.total],
+    ["streak", "Daily", "Daily streak", profile.streak],
   ] as const;
-  return `<div class="menu-page records">
+  const content = `<div class="records">
  <div class="personal-best">${icon("Scores")}<div>${t("Local best")}<strong>${profile.best.toLocaleString()}</strong></div></div>
  <label class="control">${t("Nickname")}<input id="nickname" maxlength="16" autocomplete="off" spellcheck="false"></label>
- <div class="records-grid">${stats.map(([glyph, label, n]) => `<div>${icon(glyph)}<b>${n.toLocaleString()}</b><span>${t(label)}</span></div>`).join("")}</div>
+ <div class="records-grid">${stats.map(([tone, glyph, label, n]) => `<div class="${tone}"><span class="mini-badge">${icon(glyph)}</span><b>${n.toLocaleString()}</b><span>${t(label)}</span></div>`).join("")}</div>
  ${online ? `<div class="filters">${select("boardMode", ["daily", "endless", "journey"], mode, ["Daily", "Endless", "Journey"])}${select("scope", ["today", "week", "alltime"], scope, ["Today", "This week", "All time"])}</div><div id="board" aria-live="polite"></div>` : `<small>${t("Scores are saved on this device.")}</small>`}
  </div>`;
+  return tabBoard(
+    [
+      ["Records", "Scores", content],
+      ["Badges", "Achievements", achievementCollection().badges],
+    ],
+    "menu-page",
+  );
 }
 export function rangeLabel(id: string, n: number) {
   return id === "sensitivity"
@@ -42,17 +50,32 @@ function control(key: string) {
     const swipe = key === "sensitivity";
     input = `<span class="slider"><input type="range" id="${key}" min="${swipe ? 12 : 0}" max="${swipe ? 60 : 1}" step="${swipe ? 1 : 0.01}" value="${Number(v)}"><output for="${key}">${rangeLabel(key, Number(v))}</output></span>`;
   }
-  return `<label class="control"><span>${t(key)}</span>${input}</label>`;
+  const [glyph, tone] = controlIcons[key];
+  return `<label class="control ${tone}"><span class="mini-badge">${icon(glyph)}</span><span class="setting-name">${t(key)}</span>${input}</label>`;
 }
+const controlIcons: Record<string, [string, string]> = {
+  language: ["Letters", "words"],
+  quality: ["Highlight", "total"],
+  reduced: ["Slide", "slides"],
+  contrast: ["Photo", "streak"],
+  colorblind: ["Story", "distance"],
+  left: ["Runner", "runs"],
+  haptics: ["Boost", "near"],
+  sensitivity: ["Slide", "slides"],
+  tutorial: ["Missions", "distance"],
+  music: ["Audio", "slides"],
+  sfx: ["Boost", "near"],
+};
 export function settings() {
-  const groups: [string, string, string[]][] = [
-    [
-      "Display",
-      "Settings",
-      ["language", "quality", "reduced", "contrast", "colorblind"],
-    ],
-    ["Controls", "Runner", ["left", "haptics", "sensitivity", "tutorial"]],
-    ["Audio", "Audio", ["music", "sfx"]],
+  const groups: [string, string[]][] = [
+    ["Display", ["language", "quality", "reduced", "contrast", "colorblind"]],
+    ["Controls", ["left", "haptics", "sensitivity", "tutorial"]],
+    ["Audio", ["music", "sfx"]],
   ];
-  return `<div class="menu-page preferences">${groups.map(([name, glyph, keys]) => `<section><h3>${icon(glyph)}${t(name)}</h3>${keys.map(control).join("")}</section>`).join("")}<small>${t("Progress stays on this device. Submitted scores and nicknames are public.")}</small></div>`;
+  const tabs = groups.map(([name, keys]): BoardTab => [
+    name,
+    name,
+    `<div class="preferences">${keys.map(control).join("")}</div>${name === "Display" ? `<small>${t("Progress stays on this device. Submitted scores and nicknames are public.")}</small>` : ""}`,
+  ]);
+  return tabBoard(tabs, "menu-page settings-board");
 }
