@@ -43,6 +43,7 @@ node tests/layout.mjs
 node tests/memory.mjs
 node tests/regions.mjs
 node tests/island.mjs
+node tests/railway.mjs
 node scripts/branding.mjs
 ```
 

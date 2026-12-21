@@ -1,3 +1,4 @@
+import { track, passingTrain, chassis } from "../world/railway";
 import { dome, lights, glow } from "./light";
 import { sparks, pickups } from "../world/pickups";
 import { profile, palette } from "../game/progress";
@@ -139,6 +140,45 @@ function placeHazard(c: ReturnType<Run["chunk"]>, s: number) {
 export function curve(s: number) {
   return bend * s * s;
 }
+// Use the chord between the two ends of each span. Adjacent spans
+// meet at identical coordinates even on the outside of a tight bend.
+export function railBox(
+  x: number,
+  y: number,
+  s: number,
+  w: number,
+  h: number,
+  len: number,
+  c: number,
+  center = s,
+  span = len,
+) {
+  const b = batches[0],
+    i = b.count++;
+  // Child parts use their parent carriage's chord, not independent tangents.
+  const slope = 2 * bend * center;
+  const offset = curve(center) + curve(span * 0.5) + (s - center) * slope;
+  tmp.matrix.set(
+    w,
+    0,
+    -slope * len,
+    x + offset,
+    0,
+    h,
+    0,
+    y,
+    0,
+    0,
+    len,
+    -s,
+    0,
+    0,
+    0,
+    1,
+  );
+  b.setMatrixAt(i, tmp.matrix);
+  b.setColorAt(i, color.setHex(c));
+}
 export function part(
   x: number,
   y: number,
@@ -192,6 +232,8 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   for (const b of batches) b.count = 0;
   tide.value = dist % 2304 < 384 && quality.tier >= 2 ? dist : 0;
   world(dist, quality.tier);
+  track(dist, quality.tier);
+  passingTrain(dist);
   sun.intensity =
     2.28 -
     1.49 *
@@ -217,11 +259,22 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
       if (c.at - dist > -0.72) placeHazard(c, c.at - dist);
       pickups(c, g, dist);
     }
-    part(0, y - 1.7, s, 5.4, 3.2, len - 0.1, palette[profile.gear[2]]);
-    part(0, y - 0.126, s, 5.6, 0.248, len - 0.046, 0x344c5a);
+    if (dir > 0 && c.gap)
+      railBox(0, -3.34, c.at - dist, 0.63, 0.26, c.gap + 0.48, 0x343846);
+    chassis(0, s, len - 0.1);
+    railBox(
+      0,
+      (y - 3.31) / 2,
+      s,
+      5.4,
+      3.11 + y,
+      len - 0.1,
+      palette[profile.gear[2]],
+    );
+    railBox(0, y - 0.126, s, 5.6, 0.248, len - 0.046, 0x344c5a);
     for (let lane = -1; lane <= 1; lane++) {
       const x = lane * 1.75;
-      part(
+      railBox(
         x,
         y - 0.022,
         s,
@@ -231,26 +284,92 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
         lane === 0 ? 0xc0c8c5 : 0xaebcbf,
       );
       for (let j = -1; j <= 1; j += 2) {
-        part(x + j * 0.754, y + 0.009, s, 0.054, 0.043, len - 0.16, 0x869798);
-        part(x + j * 0.712, y + 0.022, s, 0.036, 0.024, len - 0.16, 0xe1e6dc);
+        railBox(
+          x + j * 0.754,
+          y + 0.009,
+          s,
+          0.054,
+          0.043,
+          len - 0.16,
+          0x869798,
+        );
+        railBox(
+          x + j * 0.712,
+          y + 0.022,
+          s,
+          0.036,
+          0.024,
+          len - 0.16,
+          0xe1e6dc,
+        );
       }
     }
     for (let side = -1; side <= 1; side += 2) {
-      part(side * 2.68, y + 0.018, s, 0.195, 0.098, len - 0.056, 0xff8d16);
-      part(side * 2.77, y - 0.092, s, 0.115, 0.24, len - 0.06, 0x243444);
-      part(side * 2.722, y - 0.446, s, 0.085, 0.127, len - 0.12, 0xffd661);
+      railBox(side * 2.68, y + 0.018, s, 0.195, 0.098, len - 0.056, 0xff8d16);
+      railBox(side * 2.77, y - 0.092, s, 0.115, 0.24, len - 0.06, 0x243444);
+      railBox(side * 2.722, y - 0.446, s, 0.085, 0.127, len - 0.12, 0xffd661);
       for (let j = -6; j <= 6; j += 2) {
-        part(side * 2.71, y - 1.3, s + j, 0.1, 1.2, 1.55, 0x163654);
-        part(side * 2.68, y + 0.078, s + j, 0.204, 0.067, 0.46, 0x202e41);
+        railBox(
+          side * 2.71,
+          y - 1.3,
+          s + j,
+          0.1,
+          1.2,
+          1.55,
+          0x163654,
+          s,
+          len - 0.1,
+        );
+        railBox(
+          side * 2.68,
+          y + 0.078,
+          s + j,
+          0.204,
+          0.067,
+          0.46,
+          0x202e41,
+          s,
+          len - 0.056,
+        );
       }
     }
     for (let j = -6; j <= 6; j += 3) {
-      part(0, y + 0.02, s + j, 5.21, 0.045, 0.052, 0x6d8187);
-      part(0, y + 0.039, s + j + 0.047, 5.18, 0.035, 0.035, 0xeaf4e9);
+      railBox(0, y + 0.02, s + j, 5.21, 0.045, 0.052, 0x6d8187, s, len);
+      railBox(
+        0,
+        y + 0.039,
+        s + j + 0.047,
+        5.18,
+        0.035,
+        0.035,
+        0xeaf4e9,
+        s,
+        len,
+      );
       if (s < 30)
         for (let n = -1; n <= 1; n += 2) {
-          part(n * 2.44, y + 0.049, s + j, 0.214, 0.068, 0.387, 0x425665);
-          part(n * 2.44, y + 0.091, s + j, 0.102, 0.04, 0.1, 0xd3d5ca, 2);
+          railBox(
+            n * 2.44,
+            y + 0.049,
+            s + j,
+            0.214,
+            0.068,
+            0.387,
+            0x425665,
+            s,
+            len,
+          );
+          railBox(
+            n * 2.44,
+            y + 0.091,
+            s + j,
+            0.102,
+            0.04,
+            0.1,
+            0xd3d5ca,
+            s,
+            len,
+          );
         }
     }
   }

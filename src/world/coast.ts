@@ -1,5 +1,5 @@
 import { tuk, stall } from "./island";
-import { part } from "../render/view";
+import { part, railBox } from "../render/view";
 export function coast(j: number, s: number, d: number) {
   for (let k = 0; k < 8; k++) {
     const x = -6 - ((j * 17 + k * 13) ** 2 % 43);
@@ -13,7 +13,7 @@ export function coast(j: number, s: number, d: number) {
       k % 3 === 0 ? 0xffe7ae : 0x73ebec,
     );
   }
-  if (j % 5 === 1) {
+  if (j % 5 === 1 && j % 48 !== 6 && j % 48 !== 41) {
     const y = -4.05 + 0.13 * Math.sin(d * 0.07);
     part(-14, y, s, 5.96, 1.2, 2.2, 0xa54227, 1);
     part(-14, y + 0.3, s, 5.68, 0.7, 2.17, 0xffce4e, 1);
@@ -62,17 +62,17 @@ export function coast(j: number, s: number, d: number) {
 
 export function village(j: number, s: number, d: number) {
   const i = j % 48;
-  part(7.17, -0.82, s, 7.26, 1.59, 8.27, 0xc99969);
-  part(5.38, -0.06, s, 3.51, 0.08, 8.24, 0x575963);
+  railBox(7.17, -2.52, s, 7.26, 4.99, 8.27, 0xc99969);
+  railBox(5.38, -0.06, s, 3.51, 0.08, 8.24, 0x575963);
   for (let k = -1; k <= 1; k += 2)
-    part(5.38 + 1.63 * k, 0, s, 0.087, 0.064, 8.12, 0xffdd9b);
+    railBox(5.38 + 1.63 * k, 0, s, 0.087, 0.064, 8.12, 0xffdd9b);
   if (i % 6 === 4 || i % 6 === 1) tuk(5.368, s, 0, i % 2 ? 0x168856 : 0xe72c28);
   if (i % 6 === 2) stall(8.66, s, 0, d);
   if (i === 6 || i === 22 || i === 41) {
-    part(-12.78, -3.71, s, 9, 4, 8, 0x816754, 1);
+    part(-15.1, -3.71, s, 9, 4, 8, 0x816754, 1);
     for (let n = 0; n < 8; n++)
       part(
-        -12.78,
+        -15.1,
         -1.49 + n * 1.42,
         s,
         3.57 - 0.182 * n,
@@ -81,12 +81,12 @@ export function village(j: number, s: number, d: number) {
         n === 3 || n === 6 ? 0xc93630 : 0xfff4dc,
         2,
       );
-    part(-12.78, 9.72, s, 3.44, 0.3, 3.44, 0x242931, 2);
-    part(-12.78, 10.53, s, 1.76, 1.52, 1.76, 0xffcd4b, 2);
-    part(-12.78, 11.327, s, 2.55, 0.486, 2.55, 0xbe2632, 2);
-    part(-12.78, 11.806, s, 1.816, 0.918, 1.816, 0xa52426, 1);
+    part(-15.1, 9.72, s, 3.44, 0.3, 3.44, 0x242931, 2);
+    part(-15.1, 10.53, s, 1.76, 1.52, 1.76, 0xffcd4b, 2);
+    part(-15.1, 11.327, s, 2.55, 0.486, 2.55, 0xbe2632, 2);
+    part(-15.1, 11.806, s, 1.816, 0.918, 1.816, 0xa52426, 1);
     for (let i = -1; i <= 1; i += 2)
-      part(-12.78 + i * 0.683, 10.56, s - 0.64, 0.135, 1.539, 0.144, 0x2e3238);
+      part(-15.1 + i * 0.683, 10.56, s - 0.64, 0.135, 1.539, 0.144, 0x2e3238);
   }
 }
 

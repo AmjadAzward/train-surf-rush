@@ -53,7 +53,7 @@ export function hazard(c: Chunk, s: number) {
         w = full ? 7.2 : 1.66,
         p = full ? 0 : x;
       for (let i = -1; i <= 1; i += 2) {
-        part(i * 3.36, 0.4, s, 0.43, 7.4, 1.06, 0x28445b);
+        part(i * 3.36, -0.07, s, 0.43, 8.34, 1.06, 0x28445b);
         part(i * 3.35, 2.92, s - 0.56, 0.25, 1.16, 0.14, 0xff4a25);
         part(i * 3.28, 3.56, s - 0.59, 0.32, 0.32, 0.25, 0xff4c18, 1);
       }
