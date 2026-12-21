@@ -82,7 +82,20 @@ Look out for the fort ramparts and the Colombo skyline on the coast, an elephant
 
 After a run, select **Retry** for another attempt or **Share** to send a score challenge. **Story** and **Photo** export images. **Save clip** records the replay on supported browsers.
 
+### Station trips and special moves
+
+Open **Journey → Map** and choose an unlocked station. Take a 384 m or 768 m trip to unlock the destination. Each trip starts at zero metres. The Journey tab keeps the 12 original stages.
+
+Jump from an outer lane inside the Hatton tunnel to run along the wall. Land near the lane center after clearing a hazard for a perfect landing. During an inspector sprint, avoid impacts for eight seconds to earn 20 coins.
+
+Ravi builds Fever faster on coin streaks. Maya earns 40 coins for a completed word. Kavi earns two extra coins for sliding under obstacles. Nila earns six coins for a perfect landing.
+
 ## Passport and rewards
+
+Open **Scores → Profile** to choose an avatar and train decal, see your awards or transfer progress. Export a JSON file on one device and import it on another. Confirming replaces the current save.
+
+The weekly challenge rotates between 3, 4 and 5 km of accumulated distance. Completing it earns a trophy and 150 coins. Reaching 1, 5 and 10 km in a single run awards 100, 500 and 1,000 coins respectively, once per milestone.
+
 
 <p align="center">
   <a href="docs/assets/passport.png"><img src="docs/assets/passport.png" width="240" alt="Passport example with three earned stamps and one unopened box" /></a>
@@ -119,6 +132,8 @@ Spend coins in the **Shop** to unlock runners, hats, train colors and scarves. C
 Under **Settings → Display**, choose English, Sinhala or Tamil and adjust contrast, colorblind mode or reduced motion. Leave **Graphics** on **Auto** to adapt resolution as you play. On high-density phones, Auto can reach 2× resolution when performance allows. Try **Low** if the game stutters.
 
 Open **Scores** to check your best run, distance, coins and daily streak. Select **Achievements** from Scores or Missions to see which of the 33 badges you’ve earned and the targets for the next ones. Progress and ghost recordings stay in your browser. Clearing site data removes them.
+
+Adjust camera distance and tilt sensitivity in **Settings**. Use ◎ during play to reset your neutral phone angle. Battery saver limits rendering to 30 FPS and skips the station intro.
 
 ## Local setup
 

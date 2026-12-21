@@ -105,6 +105,21 @@ export function passingTrain(d: number) {
           13.77,
         );
         if (s < 36) {
+          if (k === 1 && s < 24) {
+            const px = x + 2.114;
+            part(
+              px,
+              0.19,
+              s + l + 0.26,
+              0.12,
+              0.53,
+              0.48,
+              l % 3 ? 0x427c91 : 0xb15e39,
+              1,
+            );
+            part(px, 0.58, s + l + 0.26, 0.14, 0.34, 0.31, 0xbc7947, 1);
+            part(px, 0.72, s + l + 0.26, 0.15, 0.15, 0.34, 0x291c27, 1);
+          }
           railBox(
             x + k * 2.078,
             0.76,

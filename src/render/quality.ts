@@ -1,6 +1,8 @@
 export const quality = {
   colorblind: false,
   mode: "Auto",
+  saver: false,
+  camera: 1,
   tier:
     typeof devicePixelRatio !== "undefined" && devicePixelRatio > 1.5 ? 2 : 4,
   average: 60,
@@ -23,6 +25,7 @@ export function adapt(fps: number) {
       good = 0;
     }
   } else good = 0;
+  if (quality.saver) quality.tier = Math.min(2, quality.tier);
   return old !== quality.tier;
 }
 
@@ -34,6 +37,8 @@ export function renderScale(
   playing: boolean,
 ) {
   const tier = quality.tier;
+  if (quality.saver)
+    return Math.min(1, dpr, Math.sqrt(640000 / Math.max(1, width * height)));
   if (playing && quality.mode === "High") return Math.min(2, dpr);
   const dense = dpr > 1.5 && Math.min(width, height) <= 600;
   const maxScale = dense

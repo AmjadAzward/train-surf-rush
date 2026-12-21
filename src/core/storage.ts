@@ -20,10 +20,13 @@ export async function restore() {
     Object.assign(profile, JSON.parse(localStorage.progress || "{}"));
   }
 }
-export function save() {
-  if (db)
-    db.transaction("save", "readwrite")
-      .objectStore("save")
-      .put(profile, "profile");
-  else localStorage.progress = JSON.stringify(profile);
+export function save(complete?: () => void) {
+  if (db) {
+    const tx = db.transaction("save", "readwrite");
+    if (complete) tx.oncomplete = complete;
+    tx.objectStore("save").put(profile, "profile");
+  } else {
+    localStorage.progress = JSON.stringify(profile);
+    complete?.();
+  }
 }

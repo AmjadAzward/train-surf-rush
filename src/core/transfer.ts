@@ -1,0 +1,72 @@
+import { gear, profile, slot } from "../game/progress";
+import { decode, day } from "../replay/race";
+import { save } from "./storage";
+export function snapshot() {
+  return {
+    format: "island-1",
+    profile,
+    personal: localStorage.personalBest || "",
+    daily: localStorage["ghost" + day()] || "",
+    date: day(),
+  };
+}
+export function parseSave(data: ReturnType<typeof snapshot>) {
+  const p = data?.profile;
+  if (
+    data?.format !== "island-1" ||
+    !p ||
+    typeof p !== "object" ||
+    !Number.isSafeInteger(data.date)
+  )
+    throw Error();
+  for (const [key, example] of Object.entries(profile)) {
+    const v = p[key as keyof typeof p];
+    if (typeof v !== typeof example) throw Error();
+    if (
+      typeof v === "number" &&
+      (!Number.isSafeInteger(v) ||
+        v < (["dailyClaim", "equip", "week"].includes(key) ? -1 : 0) ||
+        v > 2147483647)
+    )
+      throw Error();
+    if (
+      Array.isArray(example) &&
+      (!Array.isArray(v) ||
+        v.length > 64 ||
+        !v.every((n) => Number.isSafeInteger(n) && n >= 0 && n <= 2147483647))
+    )
+      throw Error();
+  }
+  if (
+    p.name.length > 16 ||
+    p.gear.length !== 4 ||
+    p.missions.length !== 3 ||
+    p.stage < 1 ||
+    p.stage > 12 ||
+    p.equip > 4 ||
+    p.avatar > 3 ||
+    p.decal > 2 ||
+    Math.max(p.boost, p.duration, p.radius) > 4 ||
+    p.owned.some((n) => n >= gear.length) ||
+    p.gear.some((n, i) => !p.owned.includes(n) || slot(n) !== i)
+  )
+    throw Error();
+  for (const code of [data.personal, data.daily])
+    if (typeof code !== "string" || (code && !decode(code))) throw Error();
+  return Object.fromEntries(
+    Object.keys(profile).map((k) => [k, p[k as keyof typeof p]]),
+  ) as typeof profile;
+}
+export function restoreSave(
+  data: ReturnType<typeof snapshot>,
+  complete?: () => void,
+) {
+  const next = parseSave(data);
+  if (data.personal) localStorage.personalBest = data.personal;
+  else delete localStorage.personalBest;
+  if (data.daily && data.date === day())
+    localStorage["ghost" + day()] = data.daily;
+  else delete localStorage["ghost" + day()];
+  Object.assign(profile, next);
+  save(complete);
+}

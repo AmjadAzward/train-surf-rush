@@ -13,6 +13,7 @@ export default endpoint("GET", async (db, p) => {
       .from("scores")
       .select("id,score,nickname", { count: "exact" })
       .eq("mode", mode);
+    if (p.country === "LK") q = q.eq("sri_lanka", true);
     if (scope === "today")
       q = q.gte("created_at", new Date().toISOString().slice(0, 10));
     if (scope === "week")

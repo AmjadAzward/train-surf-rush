@@ -1,4 +1,4 @@
-import { Ghost, day, goal, inputTick } from "../src/replay/race.js";
+import { Ghost, day, goal, inputTick, validRoute } from "../src/replay/race.js";
 export function validate(body: Record<string, unknown>) {
   const { race, mode, date, ticks, coins, distance, targets, stage } = body;
   if (
@@ -13,6 +13,8 @@ export function validate(body: Record<string, unknown>) {
     return null;
   const r = race as ConstructorParameters<typeof Ghost>[0];
   if (
+    !validRoute(r) ||
+    r.departure ||
     r.reviveTick ||
     ![
       r.seed,

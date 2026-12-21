@@ -24,6 +24,7 @@ export function world(
   warm: number,
   seed: number,
   wet: number,
+  opening = false,
 ) {
   const z = zone(d),
     next = (z + 1) % 6,
@@ -79,6 +80,10 @@ export function world(
       }
     }
     if (b === 3) {
+      for (const side of [-1, 1]) {
+        railBox(side * 3.73, 0.56, s, 0.21, 2.72, 8.08, 0x314761);
+        railBox(side * 3.58, 1.64, s, 0.12, 0.114, 7.92, 0x49e8ca);
+      }
       railBox(expressX / 2, 5.92, s, 15, 0.17, 0.42, 0x46546a);
       railBox(expressX / 2, 7, s, 18, 2, 8.1, 0x192032);
       for (let k = -1; k <= 1; k += 2) {
@@ -110,7 +115,7 @@ export function world(
     }
     if (b === 0) {
       coast(j, s, time, dark);
-      if (!station) village(j, s, d, time, dark);
+      if (!station && !opening) village(j, s, d, time, dark);
       part(-11, -4.44, s, 4, 0.08, 0.22, 0x94f7ed);
       if (j % 8 === 3) {
         part(-14.46, -4.54, s, 7.75, 3.28, 7.36, 0xe5b672, 1);

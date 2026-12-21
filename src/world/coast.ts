@@ -14,6 +14,23 @@ export function coast(j: number, s: number, time: number, dark: number) {
       k % 3 === 0 ? 0xffe7ae : 0x73ebec,
     );
   }
+  if (j % 6 === 2 && s > 3) {
+    for (let n = 0; n < 3; n++)
+      for (const side of [-1, 1]) {
+        const a = Math.sin(time * 5 + n) * 0.54;
+        part(
+          -10 + Math.sin(time * 0.5 + j) * 4 + n * 1.48 + side * 0.31,
+          5 + Math.cos(n + time * 0.47) + 0.3 * a,
+          s + 3 * n,
+          0.73,
+          0.08,
+          0.24,
+          0xf1ecde,
+          1,
+          side * a,
+        );
+      }
+  }
   if (j % 5 === 1 && j % 8 !== 3 && ![6, 22, 41].includes(j % 48)) {
     const phase = time * 0.19 + j * 1.7;
     const x = -20 + Math.sin(phase) * 6;

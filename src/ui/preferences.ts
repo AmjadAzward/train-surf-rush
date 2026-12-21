@@ -1,4 +1,5 @@
 import { achievementCollection, tabBoard, type BoardTab } from "./missions";
+import { playerPanel } from "./player";
 import { profile } from "../game/progress";
 import { icon } from "./hud";
 import { prefs, t } from "./menu";
@@ -18,12 +19,13 @@ export function scores(online: boolean, mode: string, scope: string) {
  <div class="personal-best">${icon("Scores")}<div>${t("Local best")}<strong>${profile.best.toLocaleString()}</strong></div></div>
  <label class="control">${t("Nickname")}<input id="nickname" maxlength="16" autocomplete="off" spellcheck="false"></label>
  <div class="records-grid">${stats.map(([tone, glyph, label, n]) => `<div class="${tone}"><span class="mini-badge">${icon(glyph)}</span><b>${n.toLocaleString()}</b><span>${t(label)}</span></div>`).join("")}</div>
- ${online ? `<div class="filters">${select("boardMode", ["daily", "endless", "journey"], mode, ["Daily", "Endless", "Journey"])}${select("scope", ["today", "week", "alltime"], scope, ["Today", "This week", "All time"])}</div><div id="board" aria-live="polite"></div>` : `<small>${t("Scores are saved on this device.")}</small>`}
+ ${online ? `${select("country", ["world", "LK"], "world", ["Global", "Sri Lanka"])}<div class="filters">${select("boardMode", ["daily", "endless", "journey"], mode, ["Daily", "Endless", "Journey"])}${select("scope", ["today", "week", "alltime"], scope, ["Today", "This week", "All time"])}</div><div id="board" aria-live="polite"></div>` : `<small>${t("Scores are saved on this device.")}</small>`}
  </div>`;
   return tabBoard(
     [
       ["Records", "Scores", content],
       ["Badges", "Achievements", achievementCollection().badges],
+      ["Profile", "Profile", playerPanel(online)],
     ],
     "menu-page",
   );
@@ -48,12 +50,23 @@ function control(key: string) {
     input = `<input type="checkbox" role="switch" id="${key}" ${v ? "checked" : ""}>`;
   else {
     const swipe = key === "sensitivity";
-    input = `<span class="slider"><input type="range" id="${key}" min="${swipe ? 12 : 0}" max="${swipe ? 60 : 1}" step="${swipe ? 1 : 0.01}" value="${Number(v)}"><output for="${key}">${rangeLabel(key, Number(v))}</output></span>`;
+    const [min, max, step] = swipe
+      ? [12, 60, 1]
+      : key === "camera"
+        ? [0.8, 1.4, 0.05]
+        : key === "tiltGain"
+          ? [0.5, 2, 0.05]
+          : [0, 1, 0.01];
+    input = `<span class="slider"><input type="range" id="${key}" min="${min}" max="${max}" step="${step}" value="${Number(v)}"><output for="${key}">${rangeLabel(key, Number(v))}</output></span>`;
   }
   const [glyph, tone] = controlIcons[key];
   return `<label class="control ${tone}"><span class="mini-badge">${icon(glyph)}</span><span class="setting-name">${t(key)}</span>${input}</label>`;
 }
 const controlIcons: Record<string, [string, string]> = {
+  camera: ["Photo", "distance"],
+  tiltGain: ["Journey", "slides"],
+  saver: ["Boost", "total"],
+  intro: ["Story", "near"],
   language: ["Letters", "words"],
   quality: ["Highlight", "total"],
   reduced: ["Slide", "slides"],
@@ -70,8 +83,20 @@ const controlIcons: Record<string, [string, string]> = {
 };
 export function settings() {
   const groups: [string, string[]][] = [
-    ["Display", ["language", "quality", "reduced", "contrast", "colorblind"]],
-    ["Controls", ["left", "haptics", "sensitivity", "tutorial"]],
+    [
+      "Display",
+      [
+        "language",
+        "quality",
+        "camera",
+        "saver",
+        "intro",
+        "reduced",
+        "contrast",
+        "colorblind",
+      ],
+    ],
+    ["Controls", ["tiltGain", "left", "haptics", "sensitivity", "tutorial"]],
     ["Audio", ["music", "sfx", "announcements"]],
   ];
   const tabs = groups.map(([name, keys]): BoardTab => [

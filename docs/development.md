@@ -65,3 +65,9 @@ POST /api/player registers or renames the browser's random device ID. POST /api/
 - [ ] Install the PWA, reload offline and test an update during a run.
 - [ ] Record landscape and portrait clips, verify the watermark and inspect downloaded PNGs.
 - [ ] Run Lighthouse on the deployed origin and check accessibility with keyboard and screen readers.
+
+### Trips and save transfer
+
+With the dev server running, use `node tests/journey.mjs` to check the station map, trip setup, profile export and import, and controls across three viewport sizes and languages.
+
+For an existing Supabase installation, apply `supabase/expansion.sql` before deploying the new endpoints. Fresh installs use the complete schema. The Sri Lanka board uses voluntary profile selection. Cloud uploads create separate snapshots. Keep the recovery code private because anyone with it can retrieve that snapshot. The server stores a hash of the code. File transfers work offline without an account.

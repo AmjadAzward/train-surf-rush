@@ -2,6 +2,15 @@ import { t } from "../ui/menu";
 import { Run } from "./run";
 import { powers } from "./track";
 export const profile = {
+  routes: 1,
+  avatar: 0,
+  decal: 0,
+  trophies: 0,
+  week: -1,
+  weekDistance: 0,
+  weekWon: false,
+  medalMask: 0,
+  localBoard: false,
   stamps: 0,
   boxes: 0,
   dailyClaim: -1,
@@ -47,7 +56,7 @@ export const palette = [
   0x1154c1, 0xac2298, 0x00bbb5, 0xffba15, 0xfe3362, 0x38edba, 0x007c85,
   0xcf2646, 0x7436ad, 0, 0xffc521, 0x00ffad, 0xff6047, 0x19509d, 0x502050,
 ];
-function slot(i: number) {
+export function slot(i: number) {
   return i === 12 ? 0 : i >= 13 ? 2 : Math.floor(i / 3);
 }
 export const upgrades = ["duration", "radius", "boost"] as const;
@@ -63,7 +72,7 @@ export const tasks = [
   "Metres in one run",
 ];
 export function mission(g: Run, i: number) {
-  return (i === 0 ? g.coins : i === 1 ? g.slides : g.d) >= target(i);
+  return (i === 0 ? g.coins : i === 1 ? g.slides : g.metres) >= target(i);
 }
 export function unlockItem(i: number) {
   if (!profile.owned.includes(i)) profile.owned.push(i);
@@ -74,7 +83,7 @@ export function receipt(g: Run) {
     slides: g.slides,
     words: g.completed,
     near: g.near,
-    distance: Math.floor(g.d / 10),
+    distance: Math.floor(g.metres / 10),
     flags: g.flags.slice(),
   };
 }
@@ -86,9 +95,9 @@ export function reward(g: Run, previous?: ReturnType<typeof receipt>) {
   profile.slides += g.slides - (previous?.slides ?? 0);
   profile.words += g.completed - (previous?.words ?? 0);
   profile.near += g.near - (previous?.near ?? 0);
-  profile.distance = Math.max(profile.distance, Math.floor(g.d));
+  profile.distance = Math.max(profile.distance, Math.floor(g.metres));
   profile.best = Math.max(profile.best, g.score);
-  profile.xp += Math.floor(g.d / 10) - (previous?.distance ?? 0) + coins;
+  profile.xp += Math.floor(g.metres / 10) - (previous?.distance ?? 0) + coins;
   for (let i = 0; i < 3; i++)
     if (g.flags[i] && !previous?.flags[i]) {
       profile.missions[i]++;

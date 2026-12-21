@@ -1,3 +1,5 @@
+import { transfer } from "./ui/player";
+import { routeMap, unlocked } from "./ui/map";
 import { bankExtras, openBox, dailyGoal } from "./ui/passport";
 import { settings, scores, rangeLabel } from "./ui/preferences";
 import { missionBoard, showBoardTab } from "./ui/missions";
@@ -83,8 +85,10 @@ function note(text: string) {
 function apply() {
   localStorage.settings = JSON.stringify(prefs);
   Object.assign(sound, prefs);
+  quality.saver = !!prefs.saver;
+  quality.camera = Number(prefs.camera);
   quality.mode = String(prefs.quality);
-  if (quality.mode !== "Auto") adapt(60);
+  if (quality.mode !== "Auto" || quality.saver) adapt(60);
   quality.reduced = !!prefs.reduced;
   quality.colorblind = !!prefs.colorblind;
   document.body.classList.toggle("reduced", !!prefs.reduced);
@@ -126,6 +130,7 @@ function menuButton(id: string) {
   return iconButton(id, id, id === "Play");
 }
 function home() {
+  cameraMode.fly = false;
   gameplay(false);
   state = "Home";
   if (preview) refreshPreview();
@@ -150,7 +155,9 @@ function home() {
     menuButton("Settings") +
     "</div></div>";
 }
-let personal = false;
+let personal = false,
+  departure = 0,
+  tripLength = 384;
 function prepare() {
   if (
     mode === "Ghost" &&
@@ -161,35 +168,42 @@ function prepare() {
     return;
   }
   const desc =
-    mode === "Daily"
-      ? daily() +
+    mode === "Tour"
+      ? locationName(departure * 384) +
+        " → " +
+        locationName(departure * 384 + tripLength) +
         " · " +
-        dailyGoal(day()).label +
-        " · " +
-        profile.streak +
-        ' 🔥 <span id="reset">' +
-        countdown() +
-        "</span>"
-      : mode === "Journey"
-        ? t("Stage") +
-          " " +
-          stage +
+        tripLength +
+        " m"
+      : mode === "Daily"
+        ? daily() +
           " · " +
-          stages[stage - 1]
-            .join(" m / ")
-            .replace(/ m \/ (\d+) m \/ /, " m / $1 coins / ") +
-          " slides"
-        : mode === "Ghost"
-          ? personal
-            ? t("Personal best") +
-              " · " +
-              decode(localStorage.personalBest)?.score
-            : "Best Daily · " +
-              (decode(localStorage["ghost" + day()])?.score ||
-                "Set a Daily score first")
-          : mode === "Challenge"
-            ? "Beat " + challenge?.score
-            : t("Endless");
+          dailyGoal(day()).label +
+          " · " +
+          profile.streak +
+          ' 🔥 <span id="reset">' +
+          countdown() +
+          "</span>"
+        : mode === "Journey"
+          ? t("Stage") +
+            " " +
+            stage +
+            " · " +
+            stages[stage - 1]
+              .join(" m / ")
+              .replace(/ m \/ (\d+) m \/ /, " m / $1 coins / ") +
+            " slides"
+          : mode === "Ghost"
+            ? personal
+              ? t("Personal best") +
+                " · " +
+                decode(localStorage.personalBest)?.score
+              : "Best Daily · " +
+                (decode(localStorage["ghost" + day()])?.score ||
+                  "Set a Daily score first")
+            : mode === "Challenge"
+              ? "Beat " + challenge?.score
+              : t("Endless");
   state = mode;
   document.body.classList.remove("streak");
   ui.innerHTML =
@@ -226,6 +240,9 @@ function refreshPreview() {
     dpr: devicePixelRatio,
     width: innerWidth,
     height: innerHeight,
+    saver: quality.saver,
+    intro: !!prefs.intro,
+    decal: profile.decal,
     gear: profile.gear,
     reduced: quality.reduced,
     colorblind: quality.colorblind,
@@ -263,6 +280,9 @@ function attract() {
         dpr: devicePixelRatio,
         width: innerWidth,
         height: innerHeight,
+        saver: quality.saver,
+        intro: !!prefs.intro,
+        decal: profile.decal,
         gear: profile.gear,
         reduced: quality.reduced,
         colorblind: quality.colorblind,
@@ -283,9 +303,13 @@ function resume() {
   gameplay(true);
   state = "run";
   if (prefs.tilt && !cameraMode.clip)
-    listenTilt((value) => {
-      tiltTarget = value;
-    }, tiltFailed);
+    listenTilt(
+      (value) => {
+        tiltTarget = value;
+      },
+      tiltFailed,
+      Number(prefs.tiltGain),
+    );
   frames = 0;
   startTime = last = performance.now();
   acc = 0;
@@ -293,14 +317,19 @@ function resume() {
     ? ""
     : hud +
       '<button aria-label="Pause" id="pause" data-id="Pause">Ⅱ</button>' +
+      (prefs.tilt
+        ? `<button id="recenter" aria-label="${t("Recenter")}" data-id="Recenter">◎</button>`
+        : "") +
       (training
         ? '<div class="note"><span></span> ' + iconButton("Skip") + "</div>"
         : "");
 }
 let previous: ReturnType<typeof receipt> | undefined;
 function start() {
+  introTicks = 300;
   extras = "";
   previous = undefined;
+  cameraMode.fly = !!prefs.intro;
   film.count = film.length = 0;
   film.highlight[119].multi = 1;
   slow = 0;
@@ -328,6 +357,10 @@ function start() {
   );
   if (race) g.expanded = race.expanded === true;
   if (training) g.expanded = false;
+  if (!training) {
+    g.rider = race ? (race.rider ?? -1) : profile.gear[0];
+    g.depart(race?.departure ?? (mode === "Tour" ? departure : 0));
+  }
   loadout(g);
   if (!training && mode === "Daily" && profile.day !== date) {
     profile.streak = profile.day === date - 1 ? profile.streak + 1 : 1;
@@ -379,6 +412,8 @@ function bank() {
     const code = encode(g);
     if (code.length <= 100000) localStorage.personalBest = code;
   }
+  if (won && mode === "Tour")
+    profile.routes |= 1 << ((departure + tripLength / 384) % 6);
   extras = bankExtras(g, mode === "Daily" ? date : null, previous);
   reward(g, previous);
   save();
@@ -407,7 +442,7 @@ function card() {
       <div id="rank">${icon("Scores")}${t("Best")} ${profile.best.toLocaleString()}</div>
       ${extras ? `<div class="prizes">${extras}</div>` : ""}
       <div class="run-stats">
-        <span>${Math.floor(g.d)} m</span>
+        <span>${Math.floor(g.metres)} m</span>
         <span>${icon("coin")}${g.coins}</span>
         <span>×${g.max}</span>
         ${g.perfect ? "<span>" + icon("Highlight") + g.perfect + "</span>" : ""}
@@ -424,6 +459,31 @@ function card() {
 }
 function choose(id: string) {
   unlock();
+  if (/^avatar[0-3]$/.test(id)) {
+    profile.avatar = Number(id.slice(-1));
+    save();
+    for (const btn of ui.querySelectorAll(".avatar-row button"))
+      btn.setAttribute(
+        "aria-pressed",
+        String(btn.getAttribute("data-id") === id),
+      );
+    return;
+  }
+  if (["Import", "Export", "Upload", "Restore"].includes(id)) {
+    void transfer(id);
+    return;
+  }
+  if (/^stop[0-5]$/.test(id)) {
+    departure = Number(id.slice(4));
+    panel("Journey", routeMap(departure));
+    return;
+  }
+  if (/^trip[12]$/.test(id) && unlocked(departure)) {
+    tripLength = Number(id.slice(-1)) * 384;
+    mode = "Tour";
+    prepare();
+    return;
+  }
   if (id.startsWith("stage")) {
     stage = +id.slice(5);
     prepare();
@@ -441,6 +501,7 @@ function choose(id: string) {
       panel(id, scores(enabled, boardMode, scope));
       document.querySelector<HTMLInputElement>("#nickname")!.value =
         profile.name;
+      ui.querySelector("#profile-name")!.textContent = profile.name;
       if (enabled)
         void board(document.querySelector("#board")!, boardMode, scope);
       break;
@@ -511,6 +572,7 @@ function choose(id: string) {
       showBoardTab(ui, "Passport");
       break;
     case "Passport":
+    case "Profile":
     case "Records":
     case "Display":
     case "Controls":
@@ -528,16 +590,12 @@ function choose(id: string) {
       break;
     case "Journey":
       mode = id;
-      panel(
-        id,
-        stages
-          .map((_, j) =>
-            j < profile.stage
-              ? b("stage" + (j + 1), t("Stage") + " " + (j + 1))
-              : "🔒 " + (j + 1),
-          )
-          .join(""),
-      );
+      departure = 0;
+      panel(id, routeMap(departure));
+      break;
+    case "Island":
+    case "Stages":
+      showBoardTab(ui, id);
       break;
     case "Play":
     case "Daily":
@@ -569,6 +627,12 @@ function choose(id: string) {
     case "Start":
     case "Retry":
       start();
+      break;
+    case "Recenter":
+      if (state === "run") {
+        resume();
+        note(t("Hold steady"));
+      }
       break;
     case "Pause":
       if (state !== "run") return;
@@ -615,14 +679,31 @@ function tiltFailed() {
 }
 ui.onchange = async (e) => {
   const el = e.target as HTMLInputElement;
+  if (el.id === "saveFile" && el.files?.[0]) {
+    await transfer("File", el.files[0]);
+    el.value = "";
+    return;
+  }
+  if (el.id === "decal") {
+    profile.decal = Number(el.value);
+    save();
+    refreshPreview();
+    return;
+  }
+  if (el.id === "localBoard") {
+    profile.localBoard = el.checked;
+    save();
+    return;
+  }
   if (el.id === "nickname") {
     profile.name = el.value.trim() || "Rider";
+    ui.querySelector("#profile-name")!.textContent = profile.name;
     save();
     void post("player", { nickname: profile.name }).catch(() => {});
   }
-  if (el.id === "scope" || el.id === "boardMode") {
+  if (el.id === "country" || el.id === "scope" || el.id === "boardMode") {
     if (el.id === "scope") scope = el.value;
-    else boardMode = el.value;
+    else if (el.id === "boardMode") boardMode = el.value;
     const results = document.createElement("div");
     results.id = "board";
     results.setAttribute("aria-live", "polite");
@@ -682,6 +763,7 @@ onblur = () => {
 document.onvisibilitychange = () => {
   if (document.hidden && state === "run") choose("Pause");
 };
+let introTicks = 0;
 function tick() {
   if (state === "replay" || state === "highlight") {
     position += state === "replay" ? 0.3 : 0.5;
@@ -693,6 +775,15 @@ function tick() {
   }
   if (state === "Home") {
     if (preview) return;
+    if (
+      !debug &&
+      prefs.intro &&
+      !quality.reduced &&
+      !quality.saver &&
+      introTicks < 300
+    ) {
+      if (++introTicks < 162) return;
+    } else introTicks = 300;
     bot(g);
     g.step();
     if (g.dead) g = new Run(12);
@@ -734,7 +825,7 @@ function tick() {
   if (
     !training &&
     !cameraMode.clip &&
-    Math.floor(before / 300) < Math.floor(g.d / 300)
+    Math.floor((before - g.origin) / 300) < Math.floor(g.metres / 300)
   )
     note(t("Mystery box") + " +1");
   if (!quality.reduced && !cameraMode.clip) {
@@ -764,7 +855,10 @@ function tick() {
     if (prefs.haptics) navigator.vibrate?.(30);
   }
   film.push(g);
-  won = !training && mode === "Journey" && goal(g, stage);
+  won =
+    !training &&
+    ((mode === "Journey" && goal(g, stage)) ||
+      (mode === "Tour" && g.metres >= tripLength));
   if (g.dead || won) {
     if (ghost) won = g.score > ghost.race.score;
     finish();
@@ -773,7 +867,11 @@ function tick() {
   if (!cameraMode.clip && g.tick % 5 === 1) {
     updateHud(
       g,
-      mode === "Journey" ? stages[stage - 1][0] : 0,
+      mode === "Journey"
+        ? stages[stage - 1][0]
+        : mode === "Tour"
+          ? tripLength
+          : 0,
       ghost?.race.score,
       training,
     );
@@ -802,7 +900,10 @@ const pose = new MotionFrame(0),
 let renderedState = "";
 const debug = location.search.includes("debug=1");
 function frame(now: number) {
-  if (state === "Home" && now - last < 31) {
+  if (
+    (state === "Home" || (quality.saver && state === "run")) &&
+    now - last < 31
+  ) {
     requestAnimationFrame(frame);
     return;
   }
@@ -832,7 +933,11 @@ function frame(now: number) {
   if (now - startTime > 1000) {
     const clock = document.querySelector("#reset");
     if (clock) clock.textContent = countdown();
-    if (state === "run" && adapt((frames * 1000) / (now - startTime))) resize();
+    if (
+      state === "run" &&
+      adapt((frames * (quality.saver ? 2000 : 1000)) / (now - startTime))
+    )
+      resize();
     if (debug)
       document.querySelector("#debug")!.textContent =
         Math.round((frames * 1000) / (now - startTime)) +
@@ -861,6 +966,10 @@ function frame(now: number) {
     if (replay) capture(gl.domElement);
   } else {
     const alpha = animated ? acc * 60 : 0;
+    cameraMode.boarding =
+      state === "Home" && introTicks > 0 && introTicks < 300
+        ? introTicks / 60
+        : -1;
     const framePose = pose.sample(g, alpha);
     draw(
       framePose,

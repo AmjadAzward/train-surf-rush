@@ -43,7 +43,11 @@ export function runner(
     air = !cop && g.y > 0,
     glide = !cop && g.power[1] > 0,
     slide = cop ? 0 : Math.min(1, (43 - g.slide) / 5, g.slide / 5),
-    lean = cop ? 0 : g.lean,
+    lean = cop
+      ? 0
+      : g.wall
+        ? -g.wallSide * 1.35 * Math.sin((g.wall * Math.PI) / 48)
+        : g.lean,
     bob = air || slide ? 0 : 0.046 * beat * beat,
     stumble =
       !cop && g.chase > 567 ? Math.sin(((600 - g.chase) * Math.PI) / 33) : 0,
@@ -242,6 +246,42 @@ export function runner(
     part(cx, chest, cz - 0.26, 0.45, 0.13, 0.05, gold);
     return;
   }
+  // Sleeve hems and fabric folds move with torso twist and stride.
+  for (const side of [-1, 1]) {
+    part(
+      cx + side * 0.315,
+      chest + 0.029,
+      cz - 0.052,
+      0.16,
+      0.14,
+      0.39,
+      c,
+      1,
+      -lean * 0.28,
+    );
+    part(
+      cx + side * 0.27,
+      chest - 0.27,
+      cz - 0.147,
+      0.067,
+      0.215,
+      0.057,
+      style === 12 ? 0x45ffcc : gold,
+      1,
+      side * 0.18 - lean * 0.17,
+    );
+    face(
+      hx + side * 0.125,
+      head + 0.028,
+      hz + 0.325,
+      0.016,
+      0.016,
+      0.013,
+      white,
+      1,
+    );
+  }
+  part(cx, chest + 0.16, cz - 0.183, 0.39, 0.09, 0.17, white, 1, -lean * 0.24);
   headwear(hx, head, hz, g.tick, hat, style, face);
   outfit(style, cx, chest, cz, x, hip, s, lean, beat);
   if (profile.gear[3] !== 9) {
@@ -249,7 +289,7 @@ export function runner(
     part(cx, chest + 0.158, cz, 0.7, 0.15, 0.59, scarf, 1);
     for (let n = 0; n < 7; n++)
       part(
-        cx - 0.26 - 0.055 * n,
+        cx - 0.26 - 0.055 * n + n * 0.021 * Math.sin(g.tick * 0.19 - n * 0.45),
         chest + 0.15 + 0.066 * Math.sin(n + g.tick * 0.29),
         cz - 0.18 - n * 0.109,
         0.165,
@@ -264,11 +304,13 @@ export function runner(
   }
 }
 export function inspector(g: Run) {
-  if (g.chase)
+  if ((g.chase || g.pursuit) && !g.onBranch)
     runner(
       g,
       g.routeX + g.x * 0.73,
-      -1.54 - 1.97 * (1 - g.chase / 600),
+      g.pursuit
+        ? -1.58 - 0.54 * Math.sin(g.d * 0.28)
+        : -1.54 - 1.97 * (1 - g.chase / 600),
       0x254672,
       true,
     );

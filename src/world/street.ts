@@ -1,3 +1,4 @@
+import { glow } from "../render/light";
 import { curve, part } from "../render/view";
 import { tuk } from "./threeWheeler";
 import { stall } from "./island";
@@ -210,8 +211,15 @@ export function street(i: number, s: number, d: number) {
   if (s > 56 || s < -8) return;
   const block = Math.floor(i / 6),
     slot = i % 6;
-  const vehicle = (x: number, z: number, c: number) =>
+  const vehicle = (x: number, z: number, c: number) => {
+    if (z < 30 && z > 0)
+      for (const k of [-1, 1]) {
+        glow(x + curve(z) + k * 0.41, 0.88, z - 1.47, 0.82, 0xffedbd);
+        if (slot === 4 && s > 10 && s < 25)
+          glow(x + curve(z) + k * 0.65, 0.81, z + 1.38, 0.91, 0xff3524);
+      }
     tuk(x + curve(z), z, -Math.atan((curve(z + 1) - curve(z - 1)) / 2), c);
+  };
   // The station platform replaces the road immediately beyond segment 31.
   if (slot === 1 && i !== 31) {
     vehicle(

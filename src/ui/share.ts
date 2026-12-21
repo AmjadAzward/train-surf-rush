@@ -50,7 +50,7 @@ export function poster(g: Run, portrait = false) {
   ctx.fillText(g.score.toLocaleString() + " pts", 0, 40, w - 120);
   ctx.font = "bold 43px system-ui";
   ctx.fillStyle = "#fff";
-  ctx.fillText(locationName(g.d) + " • " + Math.floor(g.d) + " m", 0, 130);
+  ctx.fillText(locationName(g.d) + " • " + Math.floor(g.metres) + " m", 0, 130);
   ctx.font = "32px system-ui";
   ctx.fillText(url, 0, h * 0.6 - 56, w - 120);
   return canvasFile(c);

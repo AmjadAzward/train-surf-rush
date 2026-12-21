@@ -51,20 +51,21 @@ export function hazard(c: Chunk, s: number) {
     case "bridge": {
       const full = c.kind === "bridge",
         w = full ? 7.2 : 1.66,
-        p = full ? 0 : x;
+        p = full ? 0 : x,
+        lift = full ? 0 : Math.max(0, Math.min(1, (s - 14) / 15)) * 1.34;
       for (let i = -1; i <= 1; i += 2) {
         part(i * 3.36, -0.07, s, 0.43, 8.34, 1.06, 0x28445b);
         part(i * 3.35, 2.92, s - 0.56, 0.25, 1.16, 0.14, 0xff4a25);
         part(i * 3.28, 3.56, s - 0.59, 0.32, 0.32, 0.25, 0xff4c18, 1);
       }
       part(0, 3.84, s, 7.4, 0.38, 0.92, 0x132c42);
-      part(p, 2.52, s, w, 2.36, 0.75, 0x152c41);
-      part(p, 2.56, s - 0.36, w - 0.12, 1.57, 0.13, 0x244b63);
-      part(p, 1.51, s - 0.39, w, 0.478, 0.165, 0x141727);
+      part(p, 2.52 + lift, s, w, 2.36, 0.75, 0x152c41);
+      part(p, 2.56 + lift, s - 0.36, w - 0.12, 1.57, 0.13, 0x244b63);
+      part(p, 1.51 + lift, s - 0.39, w, 0.478, 0.165, 0x141727);
       for (let j = full ? -7 : -1; j <= (full ? 7 : 1); j++)
         part(
           p + j * 0.46,
-          1.51,
+          1.51 + lift,
           s - 0.49,
           0.244,
           0.48,
@@ -75,12 +76,12 @@ export function hazard(c: Chunk, s: number) {
         );
       for (let j = full ? -1 : 0; j <= (full ? 1 : 0); j++) {
         const cx = p + j * 1.75;
-        part(cx, 2.58, s - 0.465, 1.36, 1.34, 0.13, 0xb61d21);
+        part(cx, 2.58 + lift, s - 0.465, 1.36, 1.34, 0.13, 0xb61d21);
         for (let row = 0; row < 2; row++)
           for (let k = -1; k <= 1; k += 2)
             part(
               cx + k * 0.234,
-              2.44 + row * 0.43,
+              2.44 + lift + row * 0.43,
               s - 0.56,
               0.62,
               0.163,

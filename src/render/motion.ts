@@ -17,6 +17,11 @@ export class MotionFrame extends Run {
     this.d = g.d;
     this.expanded = g.expanded;
     this.hopAt = g.hopAt;
+    this.wall = g.wall;
+    this.wallSide = g.wallSide;
+    this.pursuit = g.pursuit;
+    this.origin = g.origin;
+    this.rider = g.rider;
     this.branchStart = g.branchStart;
     this.landed = g.landed;
     this.fever = g.fever;
@@ -40,6 +45,7 @@ export class MotionFrame extends Run {
     this.x = g.x + alpha * (end.x - g.x);
     this.lean = g.lean + alpha * (end.lean - g.lean);
     this.flight = g.flight + alpha * (end.flight - g.flight);
+    this.wall = !g.wall && end.wall ? 48 : g.wall + alpha * (end.wall - g.wall);
     // The slide countdown starts at 42. Blend its entry from the standing pose.
     this.slide =
       !g.slide && end.slide

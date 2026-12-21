@@ -1,5 +1,6 @@
 // Project gravity onto the screen's horizontal axis, including landscape.
 export class TiltSteering {
+  constructor(private gain = 1) {}
   private angle = NaN;
   private center = 0;
   private previous = 0;
@@ -18,7 +19,7 @@ export class TiltSteering {
     const offset = horizontal - this.center;
     const target =
       Math.sign(offset) *
-      Math.min(1, Math.max(0, (Math.abs(offset) - 0.035) / 0.26));
+      Math.min(1, Math.max(0, ((Math.abs(offset) - 0.035) * this.gain) / 0.26));
     if (
       target === this.previous ||
       (Math.abs(target - this.previous) < 0.045 &&
@@ -52,9 +53,10 @@ export async function requestTilt() {
 export function listenTilt(
   move: ((direction: number) => void) | null,
   unavailable: () => void,
+  gain = 1,
 ) {
   stopTilt();
-  const steering = new TiltSteering();
+  const steering = new TiltSteering(gain);
   const timer = window.setTimeout(() => {
     stopTilt();
     unavailable();

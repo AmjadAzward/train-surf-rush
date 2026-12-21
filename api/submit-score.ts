@@ -17,6 +17,7 @@ export default endpoint("POST", async (db, p, token) => {
     .from("scores")
     .upsert(
       {
+        sri_lanka: p.sriLanka === true,
         run_id: p.id,
         player_id: user.id,
         nickname: user.nickname,

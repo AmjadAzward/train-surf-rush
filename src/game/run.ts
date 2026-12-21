@@ -18,6 +18,23 @@ export class Run {
   }
   // Original saved ghosts retain their pre-expansion pickup and obstacle rules.
   expanded = true;
+  origin = 0;
+  get metres() {
+    return this.d - this.origin;
+  }
+  depart(area: number) {
+    this.origin = this.d = area * 384;
+    this.lastCoin = this.d / 2;
+    this.last = this.d / 32;
+    if (this.origin) this.height = this.roofAt(this.d);
+  }
+  rider = -1;
+  wall = 0;
+  wallSide = 0;
+  jumps = 0;
+  landings = 0;
+  pursuit = 0;
+  escapes = 0;
   charge = 0;
   fever = 0;
   combo = 0;
@@ -88,7 +105,7 @@ export class Run {
   radius = 0;
   extraDistance = 0;
   get score() {
-    return Math.floor((this.d + this.extraDistance) * this.multi);
+    return Math.floor((this.metres + this.extraDistance) * this.multi);
   }
   bonus() {
     this.multi = Math.min(10, this.multi + 1);
@@ -130,6 +147,7 @@ export class Run {
   pending = "";
   until = 0;
   get y() {
+    if (this.wall) return 1.32 * Math.sin((Math.PI * this.wall) / 48);
     if (this.onBranch && !this.flight) {
       const u = this.crossing;
       if (u < 1) return (this.rooftop ? 10 : 7) * u * (1 - u);
@@ -155,6 +173,7 @@ export class Run {
     this.flight = Math.min(4, this.flight + 0.25, this.power[1] / 4);
     if (this.drop) this.drop--;
     if (this.jump) this.jump--;
+    if (this.wall) this.wall--;
     if (this.slide) this.slide--;
     if (this.pending && this.tick <= this.until) {
       const a = this.pending;
@@ -200,6 +219,31 @@ export class Run {
     const airborne = this.y > 0;
     this.move();
     const at = this.d % 384;
+    if (this.rider >= 0) {
+      if (this.jump === 48 && !this.flight) {
+        this.jumps++;
+        if (zone(this.d) === 3 && Math.abs(this.x) > 1.18 && at < 371) {
+          this.wall = 48;
+          this.wallSide = Math.sign(this.x);
+          this.event = "Wall run";
+        }
+      }
+      if (this.drop || this.flight) this.wall = 0;
+      if (this.pursuit && !--this.pursuit) {
+        this.coins += 20;
+        this.escapes++;
+        this.event = "Escaped +20";
+      }
+      if (
+        !this.pursuit &&
+        this.metres > 0 &&
+        this.metres % 768 >= 540 &&
+        this.metres % 768 < 540 + this.speed / 60
+      ) {
+        this.pursuit = 480;
+        this.event = "Inspector sprint";
+      }
+    }
     const gate =
       (at >= 136 && at <= 148 && this.x < -0.95) ||
       (at >= 238 && at <= 246 && this.x > 0.95);
@@ -220,9 +264,25 @@ export class Run {
 
     if (this.power[2]) this.extraDistance += this.speed / 60;
     this.d += this.speed / 60;
-    if (airborne && !this.y) this.landed = this.tick;
+    if (airborne && !this.y) {
+      this.landed = this.tick;
+      if (
+        this.rider >= 0 &&
+        !this.slide &&
+        !this.onBranch &&
+        Math.abs(this.x - 1.75 * this.lane) < 0.14 &&
+        this.tick - this.lastDodge < 23
+      ) {
+        this.landings++;
+        this.coins += this.rider === 12 ? 6 : 3;
+        this.event =
+          this.rider === 12 ? "Perfect landing +6" : "Perfect landing +3";
+      }
+    }
 
-    this.speed = Math.min(26, 15 + this.d * 0.006) + (this.power[4] ? 4 : 0);
+    this.speed =
+      Math.min(26, 15 + this.metres * 0.006) +
+      (this.power[4] ? 4 : this.pursuit ? 2 : 0);
     const n = Math.floor(this.d / 2);
     if (n > this.lastCoin) {
       this.lastCoin = n;
@@ -254,7 +314,7 @@ export class Run {
             this.event = this.letters;
             if (this.letters === word) {
               this.completed++;
-              this.coins += 30;
+              this.coins += this.rider === 1 ? 40 : 30;
               this.letters = "";
               this.bonus();
             }
@@ -266,7 +326,7 @@ export class Run {
                   ? 2
                   : 1) * (this.fever ? 2 : 1);
             this.event = "coin";
-            this.energize(1);
+            this.energize(this.rider === 0 && this.streak % 8 === 7 ? 2 : 1);
             if (++this.streak % 8 === 0) this.bonus();
           }
           if (j === 13 && this.trail === 11) {
@@ -292,8 +352,9 @@ export class Run {
           : blocked(c, this.x) &&
             (c.kind === "cargo" ||
               (c.kind === "rock" ? this.y < 1.65 : !this.slide));
-      if (hit && !this.power[1] && !this.power[4]) {
+      if (hit && !this.wall && !this.power[1] && !this.power[4]) {
         this.impact = this.tick;
+        this.pursuit = 0;
         this.combo = 0;
         this.streak = 0;
         if (this.power[3]) {
@@ -307,8 +368,10 @@ export class Run {
           this.event = "Inspector!";
         }
       } else if (!hit) {
-        if (this.slide && blocked(c, this.x) && c.kind !== "cargo")
+        if (this.slide && blocked(c, this.x) && c.kind !== "cargo") {
           this.slides++;
+          if (this.rider === 2) this.coins += 2;
+        }
         if (
           (this.tick - this.lastDodge < 13 &&
             Math.abs(this.x - c.lane * 1.75) < 2 &&

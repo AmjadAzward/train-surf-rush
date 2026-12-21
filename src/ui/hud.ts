@@ -94,10 +94,10 @@ export function updateHud(
   element("route").textContent =
     locationName(g.d) +
     " · " +
-    Math.floor(g.d) +
+    Math.floor(g.metres) +
     (goal ? " / " + goal : "") +
     " m" +
-    (g.d >= 2304 ? " · Lap " + (1 + Math.floor(g.d / 2304)) : "") +
+    (g.metres >= 2304 ? " · Lap " + (1 + Math.floor(g.metres / 2304)) : "") +
     (ghost ? " · 🎯 " + ghost : "");
   const word = words[zone(g.d)];
   markup(
@@ -127,6 +127,10 @@ export function updateHud(
       Math.ceil(g.chase / 60) +
       "s</div>";
   if (!training && g.expanded) {
+    if (g.pursuit)
+      html += `<div style="--accent:#ff8168;--remaining:${(100 * g.pursuit) / 480}%">${t("Inspector sprint")} ${Math.ceil(g.pursuit / 60)}s</div>`;
+    if (zone(g.d) === 3 && g.d % 384 < 370)
+      html += `<div style="--accent:#80efff;--remaining:100%">${t(g.wall ? "Wall run" : "Edge + jump")}</div>`;
     const at = g.d % 384;
     if (zone(g.d) !== 3 && at >= 113 && at <= 148 && !g.onBranch && !g.flight)
       html += `<div style="--accent:#44edcf;--remaining:100%">${t(at < 136 || g.x >= -0.95 ? "Left lane" : "Jump now")}</div>`;

@@ -19,6 +19,7 @@ export function dome(sky: Color, haze: Color) {
     side: BackSide,
     depthWrite: false,
     uniforms: {
+      wind: { value: 0 },
       rain: { value: 0 },
       night: { value: 0 },
       solarHeight: { value: 1 },
@@ -29,7 +30,7 @@ export function dome(sky: Color, haze: Color) {
     },
     vertexShader:
       "varying vec3 ray; varying float elevation;void main(){ray=position; elevation=normalize(position).y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-    fragmentShader: `uniform float night,solarHeight,rain;uniform sampler2D grain,skyPhoto; varying vec3 ray; varying float elevation;uniform vec3 sky;uniform vec3 haze;
+    fragmentShader: `uniform float night,solarHeight,rain,wind;uniform sampler2D grain,skyPhoto; varying vec3 ray; varying float elevation;uniform vec3 sky;uniform vec3 haze;
 void main(){
 gl_FragColor=vec4(mix(haze,sky,smoothstep(-.05,.32,elevation)),1.);
 float sun=distance(normalize(ray),normalize(vec3(-.152,.106+.084*solarHeight+.14*night,-1.)));
@@ -37,12 +38,12 @@ float day=1.-night;
 float photoStrength=day*(.05+.95*solarHeight);
 vec3 halo=vec3(1.,.55,.16)*exp(-sun*6.)*day;
 vec3 dir=normalize(ray);
-vec2 uvSky=dir.xz/(max(.02,dir.y)+.12);
+vec2 uvSky=dir.xz/(max(.02,dir.y)+.12)+vec2(wind*.022,0.);
 float clouds=texture(grain,uvSky*.13).r*.72+texture(grain,uvSky*.46).r*.28;
 float density=smoothstep(.45,.68,clouds)*smoothstep(.01,.17,dir.y);
 vec3 cloud=mix(haze*.72,vec3(1.,.97,.9),photoStrength*.87);
 gl_FragColor.rgb=mix(gl_FragColor.rgb,cloud,density*.86)+halo;
-vec2 photoUV=vec2(.61+atan(dir.x,-dir.z)/6.283185,.5-asin(dir.y)/3.141593);
+vec2 photoUV=vec2(.61+.022*sin(wind*.041)+atan(dir.x,-dir.z)/6.283185,.5-asin(dir.y)/3.141593);
 vec3 photo=texture(skyPhoto,photoUV).rgb;
 if(photo.b>0.)gl_FragColor.rgb=mix(gl_FragColor.rgb,photo*photo*vec3(1.12,1.1,1.04)+halo,photoStrength*.84*smoothstep(.0,.12,dir.y));
 gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(vec3(.89,.97,1.),vec3(1.,.94,.61),day),1.-smoothstep(.032,.035,sun));

@@ -1,3 +1,4 @@
+import { boarding, smooth } from "../world/boarding";
 import { express } from "../world/express";
 import { rainAt } from "../game/weather";
 import { rain } from "../world/festivities";
@@ -426,9 +427,18 @@ export function part(
     color.setHex(quality.colorblind && c === 0xea4824 ? 0x6454ff : c),
   );
 }
-export const cameraMode = { photo: false, clip: false };
+export const cameraMode = {
+  boarding: -1,
+  fly: false,
+  photo: false,
+  clip: false,
+};
+function lateralOffset(g: Run, wall = Math.sin((Math.PI * g.wall) / 48)) {
+  return g.routeX + (g.wallSide * 3.48 - g.x) * wall;
+}
 export function draw(g: Run, dist = g.d, ghost?: Run) {
-  cullSides = quality.tier < 3 && !cameraMode.photo;
+  const opening = cameraMode.boarding;
+  cullSides = opening < 0 && quality.tier < 3 && !cameraMode.photo;
   viewSlope = cam.aspect * 0.82 + 0.085;
   bend = Math.sin(dist * 0.009 + 0.6) * 0.003;
   gl.shadowMap.enabled = quality.tier >= 3;
@@ -443,6 +453,7 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   const { night, warmth, height } = daylight(seconds);
   const motion = quality.reduced ? 0 : seconds;
   const wet = rainAt(g.seed, dist);
+  gradient.material.uniforms.wind.value = motion;
   gradient.material.uniforms.rain.value = wet;
   wetness.value = wet;
   sun.intensity = 2.28 - 0.46 * wet - 1.28 * night - 0.35 * warmth;
@@ -468,8 +479,8 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
       s = i * 16 + 8 - dist + (dir * gap) / 2,
       y = dir > 0 ? c.high : 0;
     if (dir > 0) {
-      if (c.at - dist > -0.72) placeHazard(c, c.at - dist);
-      pickups(c, g, dist);
+      if (c.at !== g.origin && c.at - dist > -0.72) placeHazard(c, c.at - dist);
+      if (opening < 0 || opening > 3.6) pickups(c, g, dist);
     }
     if (dir > 0 && c.gap)
       railBox(0, -3.34, c.at - dist, 0.63, 0.26, c.gap + 0.48, 0x343846);
@@ -551,7 +562,42 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
       railBox(side * 2.68, y + 0.018, s, 0.195, 0.098, len - 0.056, 0xff8d16);
       railBox(side * 2.77, y - 0.092, s, 0.115, 0.24, len - 0.06, 0x243444);
       railBox(side * 2.722, y - 0.446, s, 0.085, 0.127, len - 0.12, 0xffd661);
+      if (profile.decal) {
+        for (let n = -1; n <= 1; n++)
+          part(
+            side * 2.38,
+            y + 0.062,
+            s + n * 0.48,
+            0.4,
+            0.04,
+            0.41,
+            profile.decal === 1 ? 0xffdb42 : 0x39fbdf,
+            0,
+            0,
+            0,
+            profile.decal === 1 ? 0.78 : n * 0.5,
+          );
+      }
       for (let j = -6; j <= 6; j += 2) {
+        if (s < 22 && s > -9 && (quality.tier >= 2 || opening >= 0)) {
+          const x = side * 2.79,
+            z = s + j;
+          if (j % 4 === 0) {
+            part(
+              x,
+              y - 1.48,
+              z,
+              0.085,
+              0.57,
+              0.59,
+              i % 3 ? 0x48817f : 0xbe7a42,
+              1,
+            );
+            part(x, y - 1.12, z, 0.116, 0.35, 0.34, 0xbd7b4e, 1);
+            part(x, y - 0.98, z, 0.141, 0.16, 0.37, 0x302731, 1);
+          }
+          railBox(x, y - 1.32, z + 0.68, 0.049, 1.21, 0.062, 0xb5b8a8, s, len);
+        }
         railBox(
           side * 2.71,
           y - 1.3,
@@ -616,18 +662,25 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
         }
     }
   }
-  const offset = g.routeX;
+  const wall = g.wall ? Math.sin((Math.PI * g.wall) / 48) : 0;
+  const offset = lateralOffset(g, wall);
   shade.value.set(g.x + offset, g.height + 0.015, 0);
   runner(g, g.x + offset);
   inspector(g);
   if (ghost && !ghost.dead)
-    runner(ghost, ghost.x + ghost.routeX, ghost.d - g.d + 1.25, 0x00ffff);
+    runner(
+      ghost,
+      ghost.x + lateralOffset(ghost),
+      ghost.d - g.d + 1.25,
+      0x00ffff,
+    );
 
   // Submit near roofs before the ground and scenery for early depth rejection.
   track(dist, quality.tier);
   passingTrain(dist);
   express(dist);
-  world(dist, quality.tier, motion, night, warmth, g.seed, wet);
+  world(dist, quality.tier, motion, night, warmth, g.seed, wet, opening >= 0);
+  if (opening >= 0) boarding(opening);
   if (!quality.reduced) rain(motion, wet, quality.tier, offset);
   cam.fov = cameraMode.clip
     ? 52
@@ -643,7 +696,8 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
         (0.018 * Math.sin(g.d * 1.72) +
           0.19 * (g.power[1] ? 0 : g.y) -
           0.32 * Math.min(1, g.slide / 8, (43 - g.slide) / 8)),
-    6.16 + drift * (0.24 * Math.sin(seconds * 0.85) + 0.16 * g.y),
+    6.16 * quality.camera +
+      drift * (0.24 * Math.sin(seconds * 0.85) + 0.16 * g.y),
   );
   const menuDrop =
     !playing && cam.aspect < 1 ? (cam.aspect > 0.55 ? 1.65 : 0.92) : 0;
@@ -652,8 +706,28 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
     cam.position.set(offset + 3.8, 2.45, -3.6);
     cam.lookAt(offset + g.x, 1, 0);
   } else if (!quality.reduced && !cameraMode.clip) {
-    cam.rotation.z += bend * 10 - g.lean * 0.017;
+    cam.rotation.z += bend * 10 - g.lean * 0.017 + wall * g.wallSide * 0.08;
     if (g.chase > 575) cam.position.x += 0.048 * Math.sin(g.tick * 0.9);
+  }
+  if (opening >= 0) {
+    const u = smooth((opening - 1.8) / 3.1);
+    cam.position.set(
+      6.85 * (1 - u),
+      0.66 + 3.02 * u + 1.9 * Math.sin(u * Math.PI),
+      2.2 + 3.96 * u,
+    );
+    cam.lookAt(4.48 * (1 - u), -0.53 + (1.53 - menuDrop) * u, -3 - 2 * u);
+  } else if (
+    cameraMode.fly &&
+    g.tick < 54 &&
+    !quality.reduced &&
+    !cameraMode.photo &&
+    !cameraMode.clip
+  ) {
+    const a = 1 - smooth(g.tick / 54);
+    cam.position.x += a * 2.15;
+    cam.position.y += a * 1.52;
+    cam.lookAt(offset + g.x * 0.35, 1 + lift, -5);
   }
   simple.uniforms.sunlight.value = sun.intensity;
   simple.uniforms.range.value.set(fog.near, fog.far, 0);

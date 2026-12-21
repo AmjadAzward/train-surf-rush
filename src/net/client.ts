@@ -21,6 +21,7 @@ export function enqueue(g: Run, mode: string, date: number, stage: number) {
   queue.push({
     id: crypto.randomUUID(),
     nickname: profile.name,
+    sriLanka: profile.localBoard,
     race: { ...record(g), log: g.log.slice() },
     ticks: g.tick,
     coins: g.coins,
@@ -72,6 +73,9 @@ export async function board(el: HTMLElement, mode: string, scope: string) {
         mode +
         "&scope=" +
         scope +
+        (document.querySelector<HTMLSelectElement>("#country")?.value === "LK"
+          ? "&country=LK"
+          : "") +
         (localStorage.player ? "&player=" + localStorage.player : ""),
     );
     if (!r.ok) throw Error("Leaderboard unavailable");

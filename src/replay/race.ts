@@ -22,6 +22,8 @@ export function goal(g: Run, n: number) {
   return g.d >= d && g.coins >= c && g.slides >= s;
 }
 export type Race = {
+  rider?: number;
+  departure?: number;
   expanded?: boolean;
   reviveTick?: number;
   seed: number;
@@ -34,6 +36,8 @@ export type Race = {
 };
 export function record(g: Run) {
   return {
+    rider: g.rider,
+    departure: g.origin / 384,
     expanded: g.expanded,
     reviveTick: g.reviveTick,
     seed: g.seed,
@@ -60,6 +64,7 @@ export function decode(code: string | null): Race | null {
       [r.seed, r.score, r.duration, r.radius, r.boost, r.equip].every(
         Number.isSafeInteger,
       ) &&
+      validRoute(r) &&
       r.seed >= 0 &&
       r.seed <= 1e8 &&
       r.score >= 0 &&
@@ -80,6 +85,12 @@ export function decode(code: string | null): Race | null {
   }
   return null;
 }
+export function validRoute(r: Race) {
+  return (
+    [-1, 0, 1, 2, 12].includes(r.rider ?? -1) &&
+    [0, 1, 2, 3, 4, 5].includes(r.departure ?? 0)
+  );
+}
 export function inputTick(entry: number) {
   return Math.floor(entry < 0 ? -entry / 64 : entry / 4);
 }
@@ -87,6 +98,8 @@ export class Ghost extends Run {
   cursor = 0;
   constructor(public race: Race) {
     super(race.seed);
+    this.rider = race.rider ?? -1;
+    this.depart(race.departure ?? 0);
     this.expanded = race.expanded === true;
     this.duration = race.duration;
     this.radius = race.radius;
