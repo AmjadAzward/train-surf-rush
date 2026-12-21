@@ -167,7 +167,19 @@ function prepare() {
           : mode === "Challenge"
             ? "Beat " + challenge?.score
             : t("Endless");
-  panel(mode, "<p>" + desc + "</p>" + choices() + b("Start", "Start", true));
+  state = mode;
+  document.body.classList.remove("streak");
+  ui.innerHTML =
+    '<section class="panel setup"><header><h2>' +
+    t(mode) +
+    "</h2><p>" +
+    desc +
+    '</p></header><div class="equipment">' +
+    choices(icon) +
+    "</div><footer>" +
+    menuButton("Home") +
+    b("Start", "Start", true).replace(">", ">" + icon("Play")) +
+    "</footer></section>";
 }
 let preview: Worker | undefined;
 const background = document.createElement("canvas");

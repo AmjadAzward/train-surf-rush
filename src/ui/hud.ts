@@ -3,6 +3,16 @@ import { Run } from "../game/run";
 import { powers, words, zone } from "../game/track";
 import { prefs, t } from "./menu";
 const icons: Record<string, string> = {
+  Runner:
+    '<path fill="#53e7ea" d="M2 31Q2 20 16 20T30 31"/><circle cx="16" cy="13" r="10" fill="#ffb47a"/><path fill="#402038" d="M6 14Q2 2 16 2T26 14L21 8Q17 13 6 14"/><path stroke="#352640" stroke-width="2.5" d="M12 14v3m8-3v3"/>',
+  Hat: '<path fill="#ffb32d" d="M3 21Q3 4 16 5Q27 5 27 22Z"/><path fill="#ffe77b" d="M14 6Q22 10 19 21L4 20Q6 7 14 6"/><path fill="#ff6937" d="M3 19Q27 16 31 24Q20 29 3 23Z"/>',
+  Train:
+    '<rect x="4" y="2" width="24" height="25" rx="6" fill="#ff6451"/><path stroke="#ffe8ab" stroke-width="3" d="M8 29l4-5m12 5-4-5M12 5h8"/><rect x="7" y="8" width="18" height="9" rx="2" fill="#a5f4ff"/><path stroke="#fff" stroke-width="4" d="M8 21h4m8 0h4"/>',
+  Scarf:
+    '<path fill="#ea4272" d="M4 6Q16 11 28 5V15L21 17L26 28L18 30L14 16H4Z"/><path fill="#ff97aa" d="M3 6Q16 1 29 5V11L13 15L9 29L2 27L6 11Z"/><path stroke="#fff2bd" stroke-width="3" d="M4 22l7 2m6 1 7-3"/>',
+  Boost:
+    '<path fill="#ffcf32" stroke="#fff092" stroke-width="2" stroke-linejoin="round" d="M13 2H27L18 13H27L8 30L13 18H5Z"/>',
+  Home: '<path fill="#e6f7ff" d="M2 15L16 3L30 15H26V29H19V19H13V29H6V15Z"/>',
   Play: '<path fill="#17334a" d="M8 4L26 16 8 28Z"/>',
   Daily:
     '<rect x="3" y="6" width="26" height="23" rx="5" fill="#fff3ce"/><path d="M4 13V7H28V13Z" fill="#fa5439"/><path d="M10 3V9M22 3V9" stroke="white" stroke-width="3"/><path d="M10 20L14 24 22 16" fill="none" stroke="#09887c" stroke-width="3"/>',

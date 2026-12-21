@@ -187,12 +187,14 @@ export function shop() {
     })
     .join("");
 }
-export function choices() {
+export function choices(icon: (id: string) => string) {
   return ["Runner", "Hat", "Train", "Scarf", "Boost"]
     .map(
       (label, i) =>
-        "<label>" +
+        "<label><span>" +
+        icon(label) +
         t(label) +
+        "</span>" +
         '<select id="gear' +
         i +
         '">' +

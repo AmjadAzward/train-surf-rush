@@ -849,3 +849,219 @@ main:has(.note) #stop {
     letter-spacing: 1px;
   }
 }
+
+/* Pre-run equipment card */
+.panel.setup {
+  padding: 0;
+  gap: 0;
+  max-height: calc(100dvh - 44px);
+  border: 2px solid #71b6dd;
+  background: linear-gradient(#194578, #0b2245);
+  grid-auto-rows: max-content;
+  overscroll-behavior: contain;
+}
+.setup header {
+  background: #103566 url("./coastal-express.svg") center right/cover no-repeat;
+  text-align: left;
+  padding: 18px 5%;
+  min-height: 104px;
+  display: grid;
+  align-content: center;
+  border-bottom: 3px solid #ffcd4a;
+}
+.setup h2 {
+  margin: 0;
+  font-size: clamp(24px, 7vw, 32px);
+  line-height: 1.2;
+  color: #ffdf53;
+  width: fit-content;
+  -webkit-text-stroke: 0.6px #fff499;
+}
+.setup header p {
+  margin: 9px 0 0;
+  padding: 4px 11px;
+  border-radius: 16px;
+  width: fit-content;
+  background: #081d40db;
+  color: #d2faff;
+  font-size: 14px;
+}
+.equipment {
+  display: grid;
+  margin: 12px 14px 0;
+  gap: 7px;
+}
+.equipment label {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  background: #0b2447;
+  border-radius: 15px;
+  border: 1px solid #43719a;
+  padding: 4px 5px 4px 11px;
+  font-size: 15px;
+  position: relative;
+}
+.equipment span,
+.setup footer button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.equipment span {
+  overflow-wrap: anywhere;
+}
+.equipment select {
+  appearance: none;
+  max-width: none;
+  width: 100%;
+  min-width: 0;
+  background: linear-gradient(#316599, #204575);
+  border: 1px solid #619bce;
+  box-shadow:
+    inset 0 2px #ffffff1f,
+    0 2px #04132d;
+  border-radius: 11px;
+  padding: 5px 27px 5px 10px;
+  font-weight: 800;
+  color-scheme: dark;
+  text-overflow: ellipsis;
+}
+.equipment label:after {
+  content: "";
+  position: absolute;
+  right: 18px;
+  top: calc(50% - 6px);
+  width: 7px;
+  height: 7px;
+  border: solid #82e6ff;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.setup footer {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  padding: 15px 14px 22px;
+  gap: 12px;
+}
+.setup footer button {
+  border-radius: 22px;
+  justify-content: center;
+  padding: 4px;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.setup footer [data-id="Home"] {
+  background: linear-gradient(#4286d3, #19488e);
+  color: white;
+  border: 2px solid #91d5ff;
+  box-shadow:
+    inset 0 2px #ffffff38,
+    0 5px #102c60,
+    0 8px #061630;
+}
+.setup footer .primary {
+  font-style: italic;
+}
+.setup footer svg {
+  width: 21px;
+}
+.setup :focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+@media (max-width: 380px), (max-height: 570px) {
+  .setup header {
+    min-height: 76px;
+    padding-block: 9px;
+  }
+  .equipment {
+    margin: 8px 8px 0;
+    gap: 5px;
+  }
+  .equipment label {
+    font-size: 13px;
+    padding: 2px 3px 2px 6px;
+    grid-template-columns: 39% minmax(0, 1fr);
+  }
+  .equipment span {
+    gap: 5px;
+  }
+  .equipment svg {
+    width: 20px;
+  }
+  .equipment select {
+    padding-inline: 6px 21px;
+  }
+  .equipment label:after {
+    right: 12px;
+  }
+  .setup footer {
+    padding: 10px 8px 17px;
+    gap: 8px;
+  }
+  .setup footer button {
+    font-size: 14px;
+    min-height: 46px;
+  }
+  .setup footer .primary {
+    font-size: 17px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .panel.setup {
+    width: min(100%, 720px);
+    grid-template-columns: 38% 62%;
+    max-height: calc(100dvh - 36px);
+  }
+  .setup header {
+    background-position: 75% center;
+    align-content: end;
+    padding: 12px;
+    background-image:
+      linear-gradient(transparent 28%, #071e45e6), url("./coastal-express.svg");
+  }
+  .setup .equipment {
+    grid-area: 1/2/3/3;
+    margin: 6px;
+    gap: 3px;
+  }
+  .setup footer {
+    grid-template-columns: 1fr;
+    padding: 10px 9px 16px;
+    gap: 13px;
+  }
+}
+
+/* Keep the floating sound control outside the gear selectors. */
+@media (max-height: 680px) {
+  main:has(.setup) {
+    padding-top: calc(max(14px, env(safe-area-inset-top)) + 60px);
+  }
+  .panel.setup {
+    max-height: calc(
+      100dvh - max(14px, env(safe-area-inset-top)) - 64px -
+        max(19px, env(safe-area-inset-bottom))
+    );
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  main:has(.setup) {
+    padding: 14px 72px 19px 12px;
+  }
+  .left main:has(.setup) {
+    padding-inline: 72px 12px;
+  }
+  .panel.setup {
+    max-height: calc(100dvh - 36px);
+  }
+  .setup header {
+    background-position: 60% center;
+  }
+  .setup h2 {
+    font-size: 23px;
+  }
+  .setup footer {
+    gap: 12px;
+  }
+}
