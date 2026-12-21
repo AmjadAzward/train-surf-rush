@@ -10,6 +10,8 @@ import {
 } from "./track.js";
 import { deadlines, type Mode } from "./modes.js";
 export class Run {
+  // Old ghost files keep their original pickup durations and landing rules.
+  rules = 2;
   variant: Mode = "Endless";
   checkpoint = 0;
   tricks = false;
@@ -40,7 +42,12 @@ export class Run {
     return "";
   }
   get canRevive() {
-    return this.dead && this.variant !== "One Life" && !this.timed;
+    return (
+      this.dead &&
+      this.variant !== "One Life" &&
+      !this.timed &&
+      !(this.variant === "Treasure Hunt" && this.metres >= 1200)
+    );
   }
   pickup(i: number) {
     const k = boostType(i, this.seed);
@@ -259,7 +266,8 @@ export class Run {
     if (this.jump) this.jump--;
     if (this.wall) this.wall--;
     if (this.slide) this.slide--;
-    if (this.pending && this.tick <= this.until) {
+    if (this.tick > this.until) this.pending = "";
+    if (this.pending) {
       const a = this.pending;
       if (
         this.tricks &&
@@ -304,6 +312,12 @@ export class Run {
     this.lean += 0.32 * (Math.sign(this.lane * 1.75 - this.x) - this.lean);
     this.x += Math.min(0.25, Math.max(-0.25, this.lane * 1.75 - this.x));
   }
+  private rewardLanding() {
+    this.landings++;
+    this.coins += this.rider === 12 ? 6 : 3;
+    this.event =
+      this.rider === 12 ? "Perfect landing +6" : "Perfect landing +3";
+  }
   step() {
     if (this.outcome) return;
     this.tick++;
@@ -316,7 +330,7 @@ export class Run {
     const airborne = this.y > 0;
     this.move();
     const at = this.d % 384;
-    if (this.rider >= 0 && !this.practice) {
+    if (this.rider >= 0 && (!this.practice || this.rules >= 2)) {
       if (this.jump === 48 && !this.flight) {
         this.jumps++;
         if (zone(this.d) === 3 && Math.abs(this.x) > 1.18 && at < 371) {
@@ -332,6 +346,7 @@ export class Run {
         this.event = "Escaped +20";
       }
       if (
+        !this.practice &&
         !this.pursuit &&
         this.metres > 0 &&
         this.metres % 768 >= 540 &&
@@ -374,21 +389,16 @@ export class Run {
       this.event = "Checkpoint";
     }
     if (this.trick && (this.drop || this.flight || this.wall)) this.trick = 0;
-    if (airborne && !this.y) {
-      this.landed = this.tick;
-      if (
-        this.rider >= 0 &&
-        !this.slide &&
-        !this.onBranch &&
-        Math.abs(this.x - 1.75 * this.lane) < 0.14 &&
-        this.tick - this.lastDodge < 23
-      ) {
-        this.landings++;
-        this.coins += this.rider === 12 ? 6 : 3;
-        this.event =
-          this.rider === 12 ? "Perfect landing +6" : "Perfect landing +3";
-      }
-    }
+    const landed = airborne && !this.y;
+    if (landed) this.landed = this.tick;
+    const precise =
+      landed &&
+      this.rider >= 0 &&
+      !this.slide &&
+      !this.onBranch &&
+      Math.abs(this.x - 1.75 * this.lane) < 0.14 &&
+      this.tick - this.lastDodge < 23;
+    if (precise && this.rules < 2) this.rewardLanding();
 
     this.speed =
       Math.min(26, 15 + this.metres * 0.006) +
@@ -424,7 +434,9 @@ export class Run {
           } else if (boostAt(i, j)) {
             const k = this.pickup(i);
             this.pickupType = k;
-            this.power[k] = 480 + this.duration * 60;
+            const duration = 480 + this.duration * 60;
+            this.power[k] =
+              this.rules >= 2 ? Math.max(this.power[k], duration) : duration;
             this.event = powers[k];
           } else if (j === 6) {
             this.pickupType = 5;
@@ -520,6 +532,9 @@ export class Run {
         }
       }
     }
+    // Resolve the obstacle first. A crash or a consumed shield is not a clean landing.
+    if (precise && this.rules >= 2 && this.tick - this.impact > 22)
+      this.rewardLanding();
     if (this.trick && !this.jump) {
       if (this.impact < this.trickStart) {
         this.landedTricks++;

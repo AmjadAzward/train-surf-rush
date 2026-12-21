@@ -14,6 +14,7 @@ export class MotionFrame extends Run {
       for (const c of this.chunks) c.i = -999;
     }
     this.elevation = undefined;
+    this.rules = g.rules;
     this.d = g.d;
     this.expanded = g.expanded;
     this.hopAt = g.hopAt;
@@ -57,6 +58,9 @@ export class MotionFrame extends Run {
         ? 43 - alpha
         : g.slide + alpha * (end.slide - g.slide);
     if (g.trick) this.jump = Math.max(0, g.jump - alpha);
+    // A queued input belongs to the next tick. Never show a negative trick phase.
+    this.trick = g.trick;
+    this.trickStart = g.trickStart;
     this.tick = g.tick + alpha;
     this.speed = g.speed;
     this.d = g.d + alpha * (next ? next.d - g.d : g.speed / 60);

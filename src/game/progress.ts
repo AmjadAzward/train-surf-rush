@@ -137,7 +137,12 @@ export function loadout(g: Run) {
   g.radius = profile.radius;
   g.equip = profile.equip;
   g.boost = profile.boost * 2 + 2;
-  if (profile.equip >= 0) g.power[profile.equip] = (profile.boost * 2 + 2) * 60;
+  if (
+    (g.equip === 1 && Math.floor(g.origin / 384) % 6 === 3) ||
+    (g.equip === 3 && g.variant === "One Life")
+  )
+    g.equip = -1;
+  if (g.equip >= 0) g.power[g.equip] = g.boost * 60;
 }
 export function shopping(i: number) {
   if (i < gear.length) {

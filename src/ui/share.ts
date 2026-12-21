@@ -87,24 +87,36 @@ export async function share(g: Run, mode: string) {
 let recorder: MediaRecorder | undefined,
   ctx: CanvasRenderingContext2D | null = null;
 export let clip: Blob | undefined;
-export function recordClip(canvas: HTMLCanvasElement) {
+export function resetClip() {
+  stopClip();
+  recorder = undefined;
   clip = undefined;
+}
+export function recordClip(canvas: HTMLCanvasElement, ready: () => void) {
+  resetClip();
   if (!window.MediaRecorder || !canvas.captureStream) return;
+  let stream: MediaStream | undefined;
   try {
     const c = document.createElement("canvas");
     c.width = canvas.width;
     c.height = canvas.height;
     ctx = c.getContext("2d");
-    const stream = c.captureStream(30),
-      r = (recorder = new MediaRecorder(stream)),
+    if (!ctx) return;
+    stream = c.captureStream(30);
+    const r = (recorder = new MediaRecorder(stream)),
       chunks: Blob[] = [];
     r.ondataavailable = (e) => chunks.push(e.data);
     r.onstop = () => {
-      if (recorder === r) clip = new Blob(chunks, { type: r.mimeType });
-      stream.getTracks().forEach((t) => t.stop());
+      stream?.getTracks().forEach((t) => t.stop());
+      if (recorder === r && chunks.some((chunk) => chunk.size)) {
+        clip = new Blob(chunks, { type: r.mimeType });
+        ready();
+      }
     };
     r.start();
   } catch {
+    stream?.getTracks().forEach((t) => t.stop());
+    recorder = undefined;
     ctx = null;
   }
 }

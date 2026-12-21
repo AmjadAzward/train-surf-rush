@@ -31,7 +31,11 @@ export function input(send: (a: string) => void) {
     y = 0,
     id = -1;
   onpointerdown = (e) => {
-    if (e.isPrimary && e.target instanceof HTMLCanvasElement) {
+    if (
+      e.isPrimary &&
+      e.button === 0 &&
+      e.target instanceof HTMLCanvasElement
+    ) {
       x = e.clientX;
       y = e.clientY;
       id = e.pointerId;
@@ -49,7 +53,13 @@ export function input(send: (a: string) => void) {
     else return;
     id = -1;
   };
-  onpointercancel = () => (id = -1);
+  const reset = () => {
+    id = -1;
+    previous = 0;
+  };
+  onpointercancel = reset;
+  addEventListener("blur", reset);
+  addEventListener("orientationchange", reset);
 }
 let previous = 0;
 const actions = [
@@ -72,7 +82,10 @@ const actions = [
 ];
 export function pad(send: (s: string) => void) {
   const p = navigator.getGamepads?.()[0];
-  if (!p) return;
+  if (!p) {
+    previous = 0;
+    return;
+  }
   let state = 0;
   for (let i = 0; i < actions.length; i++)
     if (p.buttons[i]?.pressed && actions[i]) {

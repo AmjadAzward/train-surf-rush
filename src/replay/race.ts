@@ -24,6 +24,7 @@ export function goal(g: Run, n: number) {
 }
 export const cupSeed = (date = day()) => 70000000 + Math.floor((date + 3) / 7);
 export type Race = {
+  rules?: number;
   variant?: Mode;
   tricks?: boolean;
   adventure?: boolean;
@@ -42,6 +43,7 @@ export type Race = {
 };
 export function record(g: Run) {
   return {
+    rules: g.rules,
     variant: g.variant,
     tricks: g.tricks,
     adventure: g.adventure,
@@ -97,6 +99,7 @@ export function decode(code: string | null): Race | null {
 }
 export function validRoute(r: Race) {
   return (
+    (r.rules === undefined || r.rules === 1 || r.rules === 2) &&
     (r.variant === undefined || modes.includes(r.variant)) &&
     (r.tricks === undefined || typeof r.tricks === "boolean") &&
     (r.adventure === undefined || typeof r.adventure === "boolean") &&
@@ -116,6 +119,7 @@ export class Ghost extends Run {
   cursor = 0;
   constructor(public race: Race) {
     super(race.seed);
+    this.rules = race.rules ?? 1;
     this.variant = race.variant ?? "Endless";
     this.tricks = !!race.tricks;
     this.adventure = !!race.adventure;
@@ -127,11 +131,12 @@ export class Ghost extends Run {
     if (race.equip >= 0) this.power[race.equip] = race.boost * 60;
   }
   advance() {
-    if (this.dead && this.race.reviveTick === this.tick) {
+    if (this.canRevive && this.race.reviveTick === this.tick) {
       this.dead = false;
       this.chase = 0;
       this.power[3] = 480;
     }
+    if (this.outcome) return;
     while (
       this.cursor < this.race.log.length &&
       inputTick(this.race.log[this.cursor]) === this.tick

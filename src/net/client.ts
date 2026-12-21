@@ -2,8 +2,10 @@ import { t } from "../ui/menu";
 import { record } from "../replay/race";
 import { Run } from "../game/run";
 import { profile, target } from "../game/progress";
-const token =
-  localStorage.device || (localStorage.device = crypto.randomUUID?.() ?? "");
+import { readLocal, writeLocal } from "../core/local";
+const savedToken = readLocal("device");
+const token = savedToken || crypto.randomUUID?.() || "";
+if (!savedToken && token) writeLocal("device", token);
 export const enabled = !!token && !!import.meta.env.VITE_SITE_URL;
 export async function post(path: string, data: object) {
   if (!enabled) throw Error("Offline");
@@ -15,7 +17,15 @@ export async function post(path: string, data: object) {
   });
 }
 let busy = false;
-const queue: Record<string, unknown>[] = JSON.parse(localStorage.queue || "[]");
+const queue: Record<string, unknown>[] = [];
+try {
+  const pending = JSON.parse(readLocal("queue") || "[]");
+  if (Array.isArray(pending))
+    for (const entry of pending)
+      if (entry && typeof entry === "object" && entry.race) queue.push(entry);
+} catch {
+  /* Ignore corrupt offline scores without losing the player profile. */
+}
 export function enqueue(g: Run, mode: string, date: number, stage: number) {
   if (!enabled) return;
   queue.push({
@@ -31,11 +41,7 @@ export function enqueue(g: Run, mode: string, date: number, stage: number) {
     mode: mode === "Play" ? "endless" : mode.toLowerCase(),
     stage,
   });
-  try {
-    localStorage.queue = JSON.stringify(queue);
-  } catch {
-    queue.shift();
-  }
+  writeLocal("queue", JSON.stringify(queue));
   void sync();
 }
 async function sync() {
@@ -47,12 +53,12 @@ async function sync() {
       if (!r.ok && r.status !== 400) break;
       if (r.ok) {
         const { rank, player } = await r.json();
-        localStorage.player = player;
+        writeLocal("player", player);
         const el = document.querySelector("#rank");
         if (el && queue.length === 1) el.textContent = "Rank #" + rank;
       }
       queue.shift();
-      localStorage.queue = JSON.stringify(queue);
+      writeLocal("queue", JSON.stringify(queue));
     }
   } catch {
     return;
@@ -76,7 +82,7 @@ export async function board(el: HTMLElement, mode: string, scope: string) {
         (document.querySelector<HTMLSelectElement>("#country")?.value === "LK"
           ? "&country=LK"
           : "") +
-        (localStorage.player ? "&player=" + localStorage.player : ""),
+        (readLocal("player") ? "&player=" + readLocal("player") : ""),
     );
     if (!r.ok) throw Error("Leaderboard unavailable");
     const { data, rank } = await r.json();

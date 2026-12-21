@@ -8,9 +8,11 @@ export class Film {
     const f = this.ring[this.count++ % 120];
     this.copy(f, g);
     if (
+      this.count === 1 ||
+      (g.dead && this.count < 120) ||
       g.event === "Perfect trail +5" ||
       g.event === "Close call!" ||
-      g.multi > this.highlight[119].multi ||
+      (this.count > 120 && g.multi > this.highlight[119].multi) ||
       this.count === 120
     ) {
       this.length = Math.min(this.count, 120);
@@ -23,6 +25,7 @@ export class Film {
   }
   copy(f: Run, g: Run) {
     if (g.seed !== f.seed) for (const c of f.chunks) c.i = -999;
+    f.rules = g.rules;
     f.hopAt = g.hopAt;
     f.wall = g.wall;
     f.wallSide = g.wallSide;

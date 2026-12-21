@@ -1,5 +1,6 @@
 import { profile } from "../game/progress";
-let db: IDBDatabase;
+import { storedObject, writeLocal } from "./local";
+let db: IDBDatabase | undefined;
 export async function restore() {
   try {
     await new Promise<void>((resolve, reject) => {
@@ -17,7 +18,8 @@ export async function restore() {
       };
     });
   } catch {
-    Object.assign(profile, JSON.parse(localStorage.progress || "{}"));
+    db = undefined;
+    Object.assign(profile, storedObject("progress"));
   }
 }
 export function save(complete?: () => void) {
@@ -26,7 +28,7 @@ export function save(complete?: () => void) {
     if (complete) tx.oncomplete = complete;
     tx.objectStore("save").put(profile, "profile");
   } else {
-    localStorage.progress = JSON.stringify(profile);
-    complete?.();
+    if (writeLocal("progress", JSON.stringify(profile))) complete?.();
+    else if (complete) throw Error("Save unavailable");
   }
 }

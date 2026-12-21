@@ -1,12 +1,13 @@
 import { adventureDefaults, gear, profile, slot } from "../game/progress";
 import { decode, day } from "../replay/race";
+import { readLocal, writeLocal } from "./local";
 import { save } from "./storage";
 export function snapshot() {
   return {
     format: "island-1",
     profile,
-    personal: localStorage.personalBest || "",
-    daily: localStorage["ghost" + day()] || "",
+    personal: readLocal("personalBest"),
+    daily: readLocal("ghost" + day()),
     date: day(),
   };
 }
@@ -68,11 +69,11 @@ export function restoreSave(
   complete?: () => void,
 ) {
   const next = parseSave(data);
-  if (data.personal) localStorage.personalBest = data.personal;
-  else delete localStorage.personalBest;
-  if (data.daily && data.date === day())
-    localStorage["ghost" + day()] = data.daily;
-  else delete localStorage["ghost" + day()];
+  writeLocal("personalBest", data.personal || null);
+  writeLocal(
+    "ghost" + day(),
+    data.date === day() && data.daily ? data.daily : null,
+  );
   Object.assign(profile, next);
   save(complete);
 }

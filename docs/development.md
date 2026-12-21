@@ -21,6 +21,8 @@ node tests/missions.mjs
 node tests/passport.mjs
 node tests/preferences.mjs
 node tests/mobile-tilt.mjs
+node tests/finish.mjs
+node tests/recovery.mjs
 node tests/memory.mjs
 node tests/render-budget.mjs
 node tests/regions.mjs
@@ -32,6 +34,8 @@ node scripts/branding.mjs
 ```
 
 The render check compares fixed route samples at the highest and lowest Auto tiers and verifies that the paused screen stops drawing. Its timings include synchronous GPU readback and are useful for comparisons on the same machine. Measure actual FPS separately on target devices.
+
+The finish check simulates a short One Life crash followed by Coin Rush and checks that clips and revives stay with the correct run. The recovery check starts with malformed settings and then with both local storage and IndexedDB blocked. In that case, progress lasts for the current tab session only.
 
 The postcard script captures six regional WebP images from the game for the loader and passport. Rebuild after regenerating them to refresh the offline cache. The last command regenerates the icons and Open Graph screenshot. The memory check measures post-GC JavaScript heap across 50 pause/retry cycles. Vitest separately simulates 50 extended runs, checks seeded routes across laps, verifies recorded actions, tests missions and rejects altered leaderboard submissions. Run npm run format before committing.
 

@@ -1,3 +1,4 @@
+import { readLocal, writeLocal } from "./core/local";
 import { modeMenu, portrait } from "./ui/arcade";
 import { modes, type Mode } from "./game/modes";
 import { transfer } from "./ui/player";
@@ -12,6 +13,7 @@ import { Film } from "./replay/film";
 import { cameraMode } from "./render/view";
 import {
   clip,
+  resetClip,
   recordClip,
   stopClip,
   share,
@@ -89,7 +91,7 @@ function note(text: string) {
   timer = window.setTimeout(() => (toast.textContent = ""), 1000);
 }
 function apply() {
-  localStorage.settings = JSON.stringify(prefs);
+  writeLocal("settings", JSON.stringify(prefs));
   Object.assign(sound, prefs);
   quality.saver = !!prefs.saver;
   quality.camera = Number(prefs.camera);
@@ -136,6 +138,7 @@ function menuButton(id: string) {
   return iconButton(id, id, id === "Play");
 }
 function home() {
+  stopTilt();
   cameraMode.fly = false;
   gameplay(false);
   state = "Home";
@@ -168,8 +171,8 @@ let personal = false,
 function prepare() {
   if (
     mode === "Ghost" &&
-    !decode(localStorage["ghost" + day()]) &&
-    !decode(localStorage.personalBest)
+    !decode(readLocal("ghost" + day())) &&
+    !decode(readLocal("personalBest"))
   ) {
     panel("Ghost", t("ghostHelp") + b("Play", "Endless", true) + b("Daily"));
     return;
@@ -206,9 +209,9 @@ function prepare() {
               ? personal
                 ? t("Personal best") +
                   " · " +
-                  decode(localStorage.personalBest)?.score
+                  decode(readLocal("personalBest"))?.score
                 : "Best Daily · " +
-                  (decode(localStorage["ghost" + day()])?.score ||
+                  (decode(readLocal("ghost" + day()))?.score ||
                     "Set a Daily score first")
               : mode === "Challenge"
                 ? "Beat " + challenge?.score
@@ -243,14 +246,17 @@ function prepare() {
     );
 }
 function syncBoost() {
-  const shield = ui.querySelector<HTMLOptionElement>(
-    '#gear4 option[value="3"]',
-  );
-  if (!shield) return;
-  shield.disabled = mode === "Play" && selected === "One Life";
-  if (!shield.disabled && profile.equip === 3) shield.selected = true;
-  if (shield.disabled && shield.selected)
-    ui.querySelector<HTMLSelectElement>("#gear4")!.value = "-1";
+  const select = ui.querySelector<HTMLSelectElement>("#gear4");
+  if (!select) return;
+  for (const option of select.options) {
+    const k = Number(option.value);
+    option.disabled =
+      (k === 3 && mode === "Play" && selected === "One Life") ||
+      (k === 1 && mode === "Tour" && departure === 3);
+  }
+  select.value = String(profile.equip);
+  if (!select.selectedOptions.length || select.selectedOptions[0].disabled)
+    select.value = "-1";
 }
 let preview: Worker | undefined;
 const background = document.createElement("canvas");
@@ -361,6 +367,7 @@ function resume() {
 }
 let previous: ReturnType<typeof receipt> | undefined;
 function start(fromTutorial = false) {
+  resetClip();
   introTicks = 300;
   extras = "";
   previous = undefined;
@@ -378,7 +385,7 @@ function start(fromTutorial = false) {
       ? challenge
       : mode === "Ghost"
         ? decode(
-            personal ? localStorage.personalBest : localStorage["ghost" + date],
+            personal ? readLocal("personalBest") : readLocal("ghost" + date),
           )
         : null;
   ghost = race ? new Ghost(race) : undefined;
@@ -392,10 +399,13 @@ function start(fromTutorial = false) {
             ? date
             : undefined),
   );
-  if (race) g.expanded = race.expanded === true;
+  if (race) {
+    g.expanded = race.expanded === true;
+    g.rules = race.rules ?? 1;
+  }
   if (training) g.expanded = false;
   if (!training) {
-    g.rider = race ? (race.rider ?? -1) : profile.gear[0];
+    g.rider = race && !race.adventure ? (race.rider ?? -1) : profile.gear[0];
     g.depart(race?.departure ?? (mode === "Tour" ? departure : 0));
   }
   if (!training) {
@@ -412,10 +422,7 @@ function start(fromTutorial = false) {
   ) {
     g.rider = 0;
   } else loadout(g);
-  if (g.variant === "One Life" && g.equip === 3) {
-    g.equip = -1;
-    g.power[3] = 0;
-  }
+
   if (!training && mode === "Daily" && profile.day !== date) {
     profile.streak = profile.day === date - 1 ? profile.streak + 1 : 1;
     profile.day = date;
@@ -436,7 +443,11 @@ function finish() {
     '<div class="note">' +
     iconButton("SkipReplay", "Skip", false, "Skip") +
     "</div>";
-  recordClip(gl.domElement);
+  recordClip(gl.domElement, () => {
+    const row = ui.querySelector(".finish [data-id=Highlight]")?.parentElement;
+    if (row && !row.querySelector("[data-id=Clip]"))
+      row.insertAdjacentHTML("beforeend", iconButton("Clip", "Save clip"));
+  });
 }
 let extras = "";
 function bank() {
@@ -445,9 +456,11 @@ function bank() {
   if (
     !revived &&
     mode === "Daily" &&
-    g.score > (decode(localStorage["ghost" + date])?.score ?? -1)
-  )
-    localStorage["ghost" + date] = encode(g);
+    g.score > (decode(readLocal("ghost" + date))?.score ?? -1)
+  ) {
+    const code = encode(g);
+    if (code.length <= 100000) writeLocal("ghost" + date, code);
+  }
   if (won && mode === "Journey") {
     if (stage === profile.stage) profile.stage = Math.min(12, stage + 1);
     unlockItem([1, 4, 7, 10][Math.floor((stage - 1) / 3)]);
@@ -463,10 +476,10 @@ function bank() {
     !revived &&
     mode === "Play" &&
     g.variant === "Endless" &&
-    g.score > (decode(localStorage.personalBest)?.score ?? -1)
+    g.score > (decode(readLocal("personalBest"))?.score ?? -1)
   ) {
     const code = encode(g);
-    if (code.length <= 100000) localStorage.personalBest = code;
+    if (code.length <= 100000) writeLocal("personalBest", code);
   }
   if (won && mode === "Tour")
     profile.routes |= 1 << ((departure + tripLength / 384) % 6);
@@ -516,7 +529,7 @@ function card() {
       ${iconButton("Retry", "Retry", true)}
       ${!revived && !won && g.canRevive ? iconButton("Revive", "Revive · free") : ""}
       <div class="row">${iconButton("Share")}${iconButton("Photo")}${iconButton("Story")}</div>
-      <div class="row">${iconButton("Highlight")}${window.MediaRecorder ? iconButton("Clip", "Save clip") : ""}</div>
+      <div class="row">${iconButton("Highlight")}${clip ? iconButton("Clip", "Save clip") : ""}</div>
       ${iconButton("Home")}
     </footer>
   </section>`;
@@ -571,6 +584,7 @@ function choose(id: string) {
       break;
     case "Revive":
       if (revived || !g.canRevive) return;
+      resetClip();
       revived = true;
       g.dead = false;
       g.chase = 0;
@@ -695,11 +709,11 @@ function choose(id: string) {
       prepare();
       break;
     case "Ghost":
-      if (decode(localStorage.personalBest)) {
+      if (decode(readLocal("personalBest"))) {
         panel(
           "Ghost",
           b("BestRace", "Personal best", true) +
-            (decode(localStorage["ghost" + day()])
+            (decode(readLocal("ghost" + day()))
               ? b("DailyRace", "Daily")
               : b("Daily")),
         );
@@ -760,6 +774,8 @@ ui.oninput = (e) => {
   }
 };
 function tiltFailed() {
+  tiltTarget = undefined;
+  ui.querySelector("#recenter")?.remove();
   prefs.tilt = false;
   apply();
   const toggle = ui.querySelector<HTMLInputElement>("#tilt");
@@ -982,6 +998,7 @@ function tick() {
   if (g.outcome === "won") won = true;
   if (g.outcome || won) {
     if (ghost) won = g.score > ghost.race.score;
+    slow = 0;
     finish();
     return;
   }
@@ -1084,7 +1101,12 @@ function frame(now: number) {
     const time = Math.min(length - 1, position + acc * 60 * rate),
       i = Math.floor(time);
     const current = replay ? film.at(i) : film.highlight[i];
-    const next = replay ? film.at(i + 1) : film.highlight[i + 1];
+    const next =
+      i + 1 >= length
+        ? current
+        : replay
+          ? film.at(i + 1)
+          : film.highlight[i + 1];
     draw(pose.sample(current, time - i, next));
     if (replay) capture(gl.domElement);
   } else {
@@ -1098,7 +1120,9 @@ function frame(now: number) {
     draw(
       framePose,
       framePose.d,
-      state === "run" && ghost ? ghostPose.sample(ghost, alpha) : undefined,
+      state === "run" && ghost && !ghost.outcome
+        ? ghostPose.sample(ghost, alpha)
+        : undefined,
     );
   }
   frames++;
