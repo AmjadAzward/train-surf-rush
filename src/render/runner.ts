@@ -41,14 +41,14 @@ export function runner(
   const style = profile.gear[0];
   const phase = g.d * 0.86,
     beat = Math.sin(phase),
-    air = g.y > 0,
-    glide = g.power[1] > 0,
+    air = !cop && g.y > 0,
+    glide = !cop && g.power[1] > 0,
     slide = cop ? 0 : Math.min(1, (43 - g.slide) / 5, g.slide / 5),
     lean = cop ? 0 : g.lean,
-    bob = air || slide ? 0 : 0.085 * Math.abs(beat),
+    bob = air || slide ? 0 : 0.046 * beat * beat,
     stumble =
       !cop && g.chase > 567 ? Math.sin(((600 - g.chase) * Math.PI) / 33) : 0,
-    base = g.height + (cop ? 0 : g.y),
+    base = cop ? g.roofAt(g.d + s) : g.height + g.y,
     hip = base + 0.87 + bob - 0.59 * slide - 0.22 * stumble,
     chest = hip + 0.46 - 0.26 * slide,
     cx = x + lean * 0.19,
@@ -57,7 +57,7 @@ export function runner(
     hx = cx + lean * 0.08,
     hz = cz + 0.08 - 0.32 * slide,
     hat = cop ? ink : palette[profile.gear[1]];
-  if (cop) part(x, g.height + 0.055, s, 1.08, 0.026, 0.81, 0x73665b, 1);
+  if (cop) part(x, base + 0.055, s, 1.08, 0.026, 0.81, 0x73665b, 1);
   part(x, hip, s, 0.57, 0.36, 0.43, ink, 1);
   part(
     cx,
@@ -92,7 +92,7 @@ export function runner(
           ? 1.33
           : 0.15
         : 0.24 + 0.82 * stride;
-    const kneeY = hip - 0.39 * Math.cos(thigh),
+    let kneeY = hip - 0.39 * Math.cos(thigh),
       kneeZ = s + 0.39 * Math.sin(thigh);
     const shin = slide
       ? 1.25
@@ -101,8 +101,20 @@ export function runner(
           ? -0.23
           : -1.25
         : thigh - 0.37 - fold * 1.18;
-    const ankleY = Math.max(base + 0.135, kneeY - 0.4 * Math.cos(shin)),
+    let ankleY = Math.max(base + 0.135, kneeY - 0.4 * Math.cos(shin)),
       ankleZ = kneeZ + 0.4 * Math.sin(shin);
+    if (!air && !slide) {
+      // Solve both leg segments from the shoe position during stance and recovery.
+      ankleY = base + 0.135 + 0.36 * fold * fold;
+      ankleZ = s + 0.36 * stride - 0.22 * fold;
+      const dy = hip - ankleY,
+        dz = ankleZ - s;
+      const reach = Math.hypot(dy, dz);
+      const flex =
+        Math.sqrt(Math.max(0, 0.43 ** 2 - reach ** 2 * 0.25)) / reach;
+      kneeY = (hip + ankleY) * 0.5 + dz * flex;
+      kneeZ = (s + ankleZ) * 0.5 + dy * flex;
+    }
     limb(lx, hip, s, kneeY, kneeZ, 0.275, ink);
     limb(lx, kneeY, kneeZ, ankleY, ankleZ, 0.216, 0x233b60);
     part(lx, ankleY + 0.045, ankleZ, 0.2, 0.15, 0.22, white, 2);
@@ -217,12 +229,12 @@ export function inspector(g: Run) {
   if (g.chase)
     runner(g, g.x * 0.73, -1.54 - 1.97 * (1 - g.chase / 600), 0x254672, true);
   if (g.power[1]) {
-    part(g.x, g.y + 1.99, 0, 0.065, 1.53, 0.065, ink);
+    part(g.x, g.height + g.y + 1.99, 0, 0.065, 1.53, 0.065, ink);
     for (let j = 0; j < 8; j++) {
       const a = (j * Math.PI) / 4;
       part(
         g.x + 0.58 * Math.sin(a),
-        g.y + 2.64,
+        g.height + g.y + 2.64,
         0.58 * Math.cos(a),
         1.11,
         0.56,
@@ -234,6 +246,6 @@ export function inspector(g: Run) {
         -a,
       );
     }
-    part(g.x, g.y + 2.91, 0, 0.25, 0.29, 0.25, gold, 1);
+    part(g.x, g.height + g.y + 2.91, 0, 0.25, 0.29, 0.25, gold, 1);
   }
 }

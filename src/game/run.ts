@@ -46,6 +46,10 @@ export class Run {
   }
   last = 0;
   height = 0;
+  cameraHeight = 0;
+  roofAt(distance: number) {
+    return distance % 32 < 16 ? this.chunk(Math.floor(distance / 32)).high : 0;
+  }
 
   log: number[] = [];
   equip = -1;
@@ -162,13 +166,13 @@ export class Run {
 
     const c = this.chunk(Math.floor((this.d + 16) / 32)),
       s = c.at - this.d;
-    const floor = this.chunk(Math.floor(this.d / 32));
-    this.height =
-      floor.high *
-      Math.max(
-        0,
-        Math.min(1, (floor.at + 19 - this.d) / 3, (this.d - floor.at + 2) / 2),
-      );
+    this.height = this.roofAt(this.d);
+    // Ease only the camera over the edge. Foot contact follows the actual deck.
+    const offset = this.d % 32;
+    this.cameraHeight =
+      this.chunk(Math.floor(this.d / 32)).high *
+      Math.min(1, Math.max(0, (18 - offset) / 3), offset / 2);
+
     if (c.i > this.last && s <= 0) {
       this.last = c.i;
       const hit =

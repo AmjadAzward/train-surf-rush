@@ -1,3 +1,4 @@
+import { grain, surfaceLighting } from "./surfaces";
 import { track, passingTrain, chassis } from "../world/railway";
 import { dome, lights, glow } from "./light";
 import { sparks, pickups } from "../world/pickups";
@@ -38,6 +39,7 @@ export function initialize(canvas: HTMLCanvasElement | OffscreenCanvas) {
     powerPreference: "high-performance",
     antialias: quality.tier >= 3 && deviceScale() <= 1.5,
   });
+  gl.shadowMap.enabled = true;
   if (typeof window !== "undefined") {
     document.body.prepend(gl.domElement);
     window.onresize = () => resize();
@@ -69,34 +71,60 @@ export function resize(width = innerWidth, height = innerHeight) {
   cam.updateProjectionMatrix();
 }
 const sun = new DirectionalLight(0xffddaa, 2);
-sun.position.set(-5, 9, -4);
-scene.add(sun, new HemisphereLight(0xdfefff, 0xe5a17c, 1.92));
+sun.position.set(-9, 14, -18);
+sun.target.position.set(0, 0, -8);
+scene.add(sun.target);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, {
+  left: -14,
+  right: 14,
+  top: 14,
+  bottom: -14,
+  near: 0.5,
+  far: 46,
+});
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.normalBias = 0.026;
+sun.shadow.bias = -0.00032;
+sun.shadow.radius = 2;
+scene.add(sun, new HemisphereLight(0xdfefff, 0xb38772, 1.53));
 export const sky = new Color(0x73d7eb),
   fog = new Fog(0xffe3b6, 22, 107);
 const gradient = dome(sky, fog.color);
 scene.add(gradient, lights);
 scene.background = sky;
 scene.fog = fog;
-const mat = new MeshLambertMaterial({ flatShading: true }),
+const mat = new MeshLambertMaterial({ flatShading: false }),
   tmp = new Object3D(),
   color = new Color();
 // Soft contact shade on the roof, without per-frame shadow maps.
 const shade = { value: new Vector3() },
   tide = { value: 0 };
 mat.onBeforeCompile = (shader) => {
+  shader.uniforms.grain = { value: grain };
   shader.uniforms.foot = shade;
   shader.uniforms.tide = tide;
   shader.vertexShader =
-    "varying vec3 pos;\n" +
+    "varying vec3 pos,localPoint; varying vec2 panel; varying float leaf;\n" +
     shader.vertexShader.replace(
       "#include <project_vertex>",
-      "#include <project_vertex>\npos=(instanceMatrix*vec4(transformed,1.)).xyz;",
+      `#include <project_vertex>
+pos=(instanceMatrix*vec4(transformed,1.)).xyz;
+vec3 dimensions=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+localPoint=transformed*dimensions;
+panel=vec2(-1.);
+if(abs(dimensions.x-1.721)<.001 && dimensions.z>12. && normal.y>.9)
+ panel=(.5-abs(transformed.xz))*dimensions.xz;
+leaf=float(dimensions.x>1.8 && instanceColor.g>instanceColor.r*1.25 && instanceColor.g>instanceColor.b);
+`,
     );
   shader.fragmentShader =
-    "uniform float tide; uniform vec3 foot; varying vec3 pos;\n" +
+    "uniform sampler2D grain; varying vec3 localPoint; varying vec2 panel; varying float leaf; uniform float tide; uniform vec3 foot; varying vec3 pos;\n" +
     shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `
+${surfaceLighting}
 if(abs(pos.y-foot.y)<.065){
 vec2 delta=pos.xz-foot.xz;
 float contact=1.-smoothstep(.12,.79,length(delta*vec2(1.,1.22)));
@@ -111,12 +139,28 @@ outgoingLight=mix(outgoingLight*(1.+.08*crest),vec3(.84,.98,1.),glint*.66);
 #include <opaque_fragment>`,
     );
 };
+// A separate irregular canopy mesh keeps foliage detail out of the character rig.
+const crown = new SphereGeometry(0.5, 20, 14);
+const points = crown.getAttribute("position");
+for (let i = 0; i < points.count; i++) {
+  const x = points.getX(i),
+    y = points.getY(i),
+    z = points.getZ(i);
+  const scale =
+    1 +
+    0.17 * Math.sin(19 * x + 7 * y) * Math.cos(23 * z + 3 * x) +
+    0.09 * Math.sin(46 * y + 12 * z);
+  points.setXYZ(i, x * scale, y * scale, z * scale);
+}
+crown.computeVertexNormals();
 const batches = [
   new InstancedMesh(new BoxGeometry(), mat, 5000),
-  new InstancedMesh(new SphereGeometry(0.5, 8, 6), mat, 2000),
-  new InstancedMesh(new CylinderGeometry(0.5, 0.5, 1, 10), mat, 1000),
+  new InstancedMesh(new SphereGeometry(0.5, 16, 12), mat, 2000),
+  new InstancedMesh(new CylinderGeometry(0.5, 0.5, 1, 20), mat, 1000),
+  new InstancedMesh(crown, mat, 600),
 ];
 for (const b of batches) {
+  b.castShadow = b.receiveShadow = true;
   b.setColorAt(0, color);
   b.count = 0;
   b.boundingSphere = new Sphere(new Vector3(0, 0, -45), 155);
@@ -203,7 +247,16 @@ export function part(
       c === 0xffd345)
   )
     glow(x + curve(s), y, s - 0.35, 1.9, c);
-  const b = batches[k],
+  const b =
+      batches[
+        k === 1 &&
+        w >= 1.8 &&
+        h >= 1.4 &&
+        d >= 1.8 &&
+        ((c >> 8) & 255) > (c >> 16) * 1.25
+          ? 3
+          : k
+      ],
     i = b.count++;
   if (anchored) {
     tmp.position.set(
@@ -227,6 +280,7 @@ export function part(
 export const cameraMode = { photo: false, clip: false };
 export function draw(g: Run, dist = g.d, ghost?: Run) {
   bend = Math.sin(dist * 0.009 + 0.6) * 0.003;
+  gl.shadowMap.enabled = quality.tier >= 3;
   gradient.visible = quality.tier > 0;
   lights.count = 0;
   for (const b of batches) b.count = 0;
@@ -373,13 +427,6 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
         }
     }
   }
-  if (quality.tier >= 2) {
-    for (let i = 0; i < 6; i++) {
-      const s = (Math.floor(dist / 24) + i) * 24 - dist;
-      if (s < -6) continue;
-      part(0, 0.066, s, 5.42, 0.009, 0.122, 0x798e96, 0, 0, 0, 0.13);
-    }
-  }
   shade.value.set(g.x, g.height + 0.015, 0);
   sparks(g);
   runner(g);
@@ -391,7 +438,7 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
     ? 52
     : 55 + g.speed * 0.48 + (g.power[4] > 3 ? 4 : 0);
   cam.updateProjectionMatrix();
-  const lift = g.flight ? 0.74 * g.flight : g.height;
+  const lift = g.flight ? 0.74 * g.flight : g.cameraHeight;
   const drift = quality.reduced || cameraMode.clip ? 0 : 1;
   cam.position.set(
     g.x * 0.62 - g.lean * 0.21 * drift,
@@ -435,6 +482,8 @@ if (typeof window !== "undefined")
         b.geometry.dispose();
         b.dispose();
       }
+      sun.shadow.dispose();
+      grain.dispose();
       mat.dispose();
       gradient.geometry.dispose();
       gradient.material.dispose();

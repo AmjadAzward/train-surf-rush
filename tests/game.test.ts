@@ -134,3 +134,22 @@ test("a complete trail pays five extra coins only once", () => {
   while (miss.d < 26) miss.step();
   expect(miss.perfect).toBe(0);
 });
+
+test("raised carriage contact follows both roof edges", () => {
+  const g = new Run(334);
+  let i = 3;
+  while (i < 200 && !g.chunk(i).high) i++;
+  expect(i).toBeLessThan(200);
+  for (const [offset, expected] of [
+    [-0.01, 0],
+    [0, 0.85],
+    [15.99, 0.85],
+    [16, 0],
+    [17, 0],
+  ]) {
+    g.d = i * 32 + offset - 0.25;
+    g.speed = 15;
+    g.step();
+    expect(g.height).toBe(expected);
+  }
+});

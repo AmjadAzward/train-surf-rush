@@ -30,29 +30,6 @@ export function world(d: number, level: number) {
   if (level === 0) part(-14, 18, 79, 16, 16, 4, night ? 0xfffbd7 : 0xffd256, 1);
   for (let j = 0; j < 12; j++) {
     const x = j * 10 - 52;
-    part(
-      x,
-      1,
-      69,
-      28,
-      12 + 12 * Math.sin(j * 23.7) ** 2,
-      23,
-      night ? 0x212347 : 0x349192,
-      1,
-    );
-    if (level > 0 && j % 3 !== 0)
-      for (let k = -1; k <= 1; k++) {
-        part(
-          x + k * 3.4,
-          15 + 6 * Math.cos(j * 42) - Math.abs(k) * 1.3,
-          61,
-          9,
-          4.3 - Math.abs(k) * 1.8,
-          5,
-          night ? 0x554672 : 0xfff6e9,
-          1,
-        );
-      }
     if (z === 0 && j % 2 === 0 && (x < -18 || x > 12)) {
       part(x, -0.5, 47, 13, 5, 12, 0x287475, 1);
       part(x, -1.82, 47, 16, 3.2, 14, 0xfbc680, 1);
@@ -164,9 +141,43 @@ export function world(d: number, level: number) {
         );
       } else {
         part(x, -2 + h * 0.5, s, 0.5, h + 4, 0.5, 0x74402e, 2);
-        part(x, h, s, 6, 6, 6, night ? 0x162e41 : 0x126343, 1);
-        part(x - 1, h + 1, s, 4, 5, 4, night ? 0x26334b : 0x56ad32, 1);
-
+        // Overlapping crowns and branch forks break up the tree silhouette.
+        const clusters = level > 1 && s < 44 ? 10 : 4;
+        for (let n = 0; n < clusters; n++) {
+          const angle = j * 4.3 + n * 2.4;
+          const reach = n === 0 ? 0 : n < 4 ? 1.35 : 2.18;
+          const dx = reach * Math.cos(angle),
+            dz = reach * Math.sin(angle);
+          const spread = n === 0 ? 4.4 : n < 4 ? 3.6 : 2.2;
+          if (n > 0 && n < 4)
+            part(
+              x + dx * 0.5,
+              h - 1.7,
+              s + dz * 0.5,
+              0.2,
+              3,
+              0.2,
+              0x563728,
+              2,
+              -dx * 0.42,
+              -dz * 0.42,
+            );
+          part(
+            x + dx,
+            h + 1 - reach * 0.62 + Math.cos(angle * 3) * 0.58,
+            s + dz,
+            spread,
+            spread * 0.81,
+            spread * 0.95,
+            night
+              ? n % 2
+                ? 0x162e41
+                : 0x26334b
+              : [0x194630, 0x326533, 0x5b842e, 0x267344][n % 4],
+            1,
+            angle * 0.12,
+          );
+        }
         if (b === 5) {
           for (let l = 1; l <= 4; l++)
             lantern(
