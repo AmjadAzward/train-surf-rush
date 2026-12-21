@@ -52,6 +52,12 @@ float wear=texture(grain,plane*.37).r;
 float fleck=texture(grain,plane*2.35).r;
 outgoingLight*=.84+.21*wear+.11*fleck;
 if(panel.x>0.){
+ vec3 plate=texture(metalPhoto,localPoint.xz/3.45).rgb;
+ if(plate.g>0.){
+  float scuff=clamp((plate.g-.29)*2.8,-.45,.38);
+  outgoingLight*=.86+scuff;
+  outgoingLight+=max(0.,plate.r-plate.b-.04)*vec3(.42,.13,.025);
+ }
  float edge=min(panel.x,panel.y);
  float dirt=(1.-smoothstep(.0,.15,edge))*(1.1-wear);
  float scratch=texture(grain,plane*vec2(3.,.14)).r;
@@ -59,7 +65,19 @@ if(panel.x>0.){
  outgoingLight+=vec3(.12,.16,.2)*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.)*(.3+wear);
  outgoingLight=mix(outgoingLight,vec3(.19,.079,.029),smoothstep(.54,.85,dirt)*.75);
 }
+if(surfaceId==2.){
+ float stone=texture(gravelPhoto,localPoint.xz/2.).g;
+ if(stone>0.)outgoingLight*=clamp(stone*4.,.24,2.);
+}
+if(surfaceId==3.){
+ vec3 wall=texture(brickPhoto,vec2(localPoint.z,-localPoint.y)*.25).rgb;
+ if(wall.r>0.)outgoingLight*=wall*3.5;
+ float lamp=exp(-length(vec2(localPoint.z,localPoint.y-2.)*vec2(1.4,.72)));
+ outgoingLight+=vec3(.66,.24,.04)*lamp;
+}
 if(leaf>0.){
+ vec3 grass=texture(grassPhoto,plane*.29).rgb;
+ if(grass.g>0.)outgoingLight*=clamp(grass.g*2.3,.27,1.75);
  float patches=texture(grain,plane*.12).r;
  outgoingLight*=vec3(.37,.46,.37)+vec3(.95,.77,.62)*smoothstep(.15,.82,patches*.55+fleck*.45);
 }

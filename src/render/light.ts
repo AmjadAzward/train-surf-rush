@@ -1,3 +1,4 @@
+import { maps } from "./maps";
 import { grain } from "./surfaces";
 import {
   AdditiveBlending,
@@ -17,13 +18,14 @@ export function dome(sky: Color, haze: Color) {
     side: BackSide,
     depthWrite: false,
     uniforms: {
+      skyPhoto: maps.skyPhoto,
       grain: { value: grain },
       sky: { value: sky },
       haze: { value: haze },
     },
     vertexShader:
       "varying vec3 ray; varying float elevation;void main(){ray=position; elevation=normalize(position).y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-    fragmentShader: `uniform sampler2D grain; varying vec3 ray; varying float elevation;uniform vec3 sky;uniform vec3 haze;
+    fragmentShader: `uniform sampler2D grain,skyPhoto; varying vec3 ray; varying float elevation;uniform vec3 sky;uniform vec3 haze;
 void main(){
 gl_FragColor=vec4(mix(haze,sky,smoothstep(-.05,.32,elevation)),1.);
 float sun=distance(normalize(ray),normalize(vec3(-.152,.19,-1.)));
@@ -35,6 +37,9 @@ float clouds=texture(grain,uvSky*.13).r*.72+texture(grain,uvSky*.46).r*.28;
 float density=smoothstep(.45,.68,clouds)*smoothstep(.01,.17,dir.y);
 vec3 cloud=mix(haze*.72,vec3(1.,.97,.9),day*.87);
 gl_FragColor.rgb=mix(gl_FragColor.rgb,cloud,density*.86)+halo;
+vec2 photoUV=vec2(.61+atan(dir.x,-dir.z)/6.283185,.5-asin(dir.y)/3.141593);
+vec3 photo=texture(skyPhoto,photoUV).rgb;
+if(photo.b>0.)gl_FragColor.rgb=mix(gl_FragColor.rgb,photo*photo*vec3(1.12,1.1,1.04)+halo,day*.84*smoothstep(.0,.12,dir.y));
 gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(vec3(.89,.97,1.),vec3(1.,.94,.61),day),1.-smoothstep(.032,.035,sun));
 // Staggered ridgelines sit behind the railway at every bend.
 for(int i=0;i<3;i++){

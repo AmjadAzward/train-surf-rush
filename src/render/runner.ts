@@ -49,11 +49,11 @@ export function runner(
     stumble =
       !cop && g.chase > 567 ? Math.sin(((600 - g.chase) * Math.PI) / 33) : 0,
     base = cop ? g.roofAt(g.d + s) : g.height + g.y,
-    hip = base + 0.87 + bob - 0.59 * slide - 0.22 * stumble,
+    hip = base + 1.03 + bob - 0.75 * slide - 0.22 * stumble,
     chest = hip + 0.46 - 0.26 * slide,
     cx = x + lean * 0.19,
     cz = s + 0.11 - 0.55 * slide + 0.27 * stumble,
-    head = chest + 0.51 - 0.26 * slide,
+    head = chest + 0.495 - 0.245 * slide,
     hx = cx + lean * 0.08,
     hz = cz + 0.08 - 0.32 * slide,
     hat = cop ? ink : palette[profile.gear[1]];
@@ -92,8 +92,8 @@ export function runner(
           ? 1.33
           : 0.15
         : 0.24 + 0.82 * stride;
-    let kneeY = hip - 0.39 * Math.cos(thigh),
-      kneeZ = s + 0.39 * Math.sin(thigh);
+    let kneeY = hip - 0.49 * Math.cos(thigh),
+      kneeZ = s + 0.49 * Math.sin(thigh);
     const shin = slide
       ? 1.25
       : air
@@ -101,22 +101,22 @@ export function runner(
           ? -0.23
           : -1.25
         : thigh - 0.37 - fold * 1.18;
-    let ankleY = Math.max(base + 0.135, kneeY - 0.4 * Math.cos(shin)),
-      ankleZ = kneeZ + 0.4 * Math.sin(shin);
+    let ankleY = Math.max(base + 0.135, kneeY - 0.49 * Math.cos(shin)),
+      ankleZ = kneeZ + 0.49 * Math.sin(shin);
     if (!air && !slide) {
       // Solve both leg segments from the shoe position during stance and recovery.
-      ankleY = base + 0.135 + 0.36 * fold * fold;
-      ankleZ = s + 0.36 * stride - 0.22 * fold;
+      ankleY = base + 0.135 + 0.44 * fold * fold;
+      ankleZ = s + 0.415 * stride - 0.22 * fold;
       const dy = hip - ankleY,
         dz = ankleZ - s;
       const reach = Math.hypot(dy, dz);
       const flex =
-        Math.sqrt(Math.max(0, 0.43 ** 2 - reach ** 2 * 0.25)) / reach;
+        Math.sqrt(Math.max(0, 0.515 ** 2 - reach ** 2 * 0.25)) / reach;
       kneeY = (hip + ankleY) * 0.5 + dz * flex;
       kneeZ = (s + ankleZ) * 0.5 + dy * flex;
     }
-    limb(lx, hip, s, kneeY, kneeZ, 0.275, ink);
-    limb(lx, kneeY, kneeZ, ankleY, ankleZ, 0.216, 0x233b60);
+    limb(lx, hip, s, kneeY, kneeZ, 0.244, ink);
+    limb(lx, kneeY, kneeZ, ankleY, ankleZ, 0.19, 0x233b60);
     part(lx, ankleY + 0.045, ankleZ, 0.2, 0.15, 0.22, white, 2);
     part(
       lx,
@@ -152,13 +152,43 @@ export function runner(
     limb(ax, chest, cz, elbowY, elbowZ, 0.22, c);
     limb(ax, elbowY, elbowZ, handY, handZ, 0.164, skin);
     part(ax, handY, handZ, 0.177, 0.21, 0.21, ink, 1);
-    part(hx + i * 0.29, head, hz, 0.14, 0.205, 0.15, skin, 1);
-    part(hx + i * 0.115, head + 0.008, hz + 0.283, 0.058, 0.09, 0.045, ink, 1);
   }
-  part(hx, head, hz, 0.624, 0.655, 0.627, skin, 1);
-  part(hx, head + 0.105, hz - 0.096, 0.684, 0.59, 0.642, 0x241a30, 1);
-  for (let i = -2; i <= 2; i++)
+  part(
+    (cx + hx) / 2,
+    chest + 0.295,
+    (cz + hz) / 2,
+    0.224,
+    0.34,
+    0.23,
+    skin,
+    1,
+    0,
+    slide * 0.9,
+  );
+  // Keep hair, face and interchangeable headwear in the same local frame.
+  const face: typeof part = (px, py, pz, w, h, d, c, k, r, a, t) => {
     part(
+      hx + (px - hx) * 0.64,
+      head + (py - head) * 0.68,
+      hz + (pz - hz) * 0.68,
+      w * 0.64,
+      h * 0.68,
+      d * 0.68,
+      c,
+      k,
+      r,
+      a,
+      t,
+    );
+  };
+  for (const i of [-1, 1]) {
+    face(hx + i * 0.29, head, hz, 0.14, 0.205, 0.15, skin, 1);
+    face(hx + i * 0.115, head + 0.008, hz + 0.283, 0.046, 0.057, 0.045, ink, 1);
+  }
+  face(hx, head, hz, 0.624, 0.655, 0.627, skin, 1);
+  face(hx, head + 0.105, hz - 0.096, 0.684, 0.59, 0.642, 0x241a30, 1);
+  for (let i = -2; i <= 2; i++)
+    face(
       hx + i * 0.096,
       head - 0.005 + 0.04 * Math.abs(i),
       hz - 0.336,
@@ -168,14 +198,16 @@ export function runner(
       0x2d1d2c,
       1,
     );
+  face(hx, head - 0.045, hz + 0.304, 0.072, 0.105, 0.063, skin, 1);
+  face(hx, head - 0.145, hz + 0.277, 0.122, 0.023, 0.027, 0x703223, 1);
   if (cop) {
-    part(hx, head + 0.27, hz, 0.74, 0.26, 0.76, ink, 2);
-    part(hx, head + 0.162, hz, 0.752, 0.063, 0.778, gold, 2);
-    part(hx, head + 0.14, hz + 0.247, 0.71, 0.06, 0.72, ink, 1);
+    face(hx, head + 0.27, hz, 0.74, 0.26, 0.76, ink, 2);
+    face(hx, head + 0.162, hz, 0.752, 0.063, 0.778, gold, 2);
+    face(hx, head + 0.14, hz + 0.247, 0.71, 0.06, 0.72, ink, 1);
     part(cx, chest, cz - 0.26, 0.45, 0.13, 0.05, gold);
     return;
   }
-  headwear(hx, head, hz, g.tick, hat, style);
+  headwear(hx, head, hz, g.tick, hat, style, face);
   outfit(style, cx, chest, cz, x, hip, s, lean, beat);
   if (profile.gear[3] !== 9) {
     const scarf = palette[profile.gear[3]];

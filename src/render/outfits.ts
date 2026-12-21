@@ -10,11 +10,12 @@ export function headwear(
   t: number,
   hat: number,
   style: number,
+  place: typeof part,
 ) {
   if (style === 1) {
     for (let j = 0; j < 5; j++) {
       const wave = Math.sin(t * 0.175 - j * 0.45);
-      part(
+      place(
         x + 0.287 + 0.042 * wave,
         y + 0.06 - j * 0.099,
         s - 0.223 - j * 0.06,
@@ -27,22 +28,22 @@ export function headwear(
     }
   }
   if (style === 2) {
-    part(x, y + 0.281, s, 0.75, 0.291, 0.76, hat, 1);
-    part(x, y + 0.166, s, 0.91, 0.078, 0.914, hat, 2);
-    part(x, y + 0.22, s, 0.746, 0.083, 0.752, maroon, 2);
+    place(x, y + 0.281, s, 0.75, 0.291, 0.76, hat, 1);
+    place(x, y + 0.166, s, 0.91, 0.078, 0.914, hat, 2);
+    place(x, y + 0.22, s, 0.746, 0.083, 0.752, maroon, 2);
     return;
   }
-  part(x, y + 0.239, s, 0.714, 0.16, 0.765, hat, 2);
+  place(x, y + 0.239, s, 0.714, 0.16, 0.765, hat, 2);
   if (style === 0) {
-    part(x, y + 0.267, s, 0.73, 0.357, 0.761, hat, 1);
-    part(x, y + 0.18, s + 0.244, 0.75, 0.073, 0.647, hat, 1);
-    part(x, y + 0.25, s - 0.366, 0.284, 0.083, 0.046, ink);
-    part(x, y + 0.445, s, 0.103, 0.066, 0.102, white, 1);
+    place(x, y + 0.267, s, 0.73, 0.357, 0.761, hat, 1);
+    place(x, y + 0.18, s + 0.244, 0.75, 0.073, 0.647, hat, 1);
+    place(x, y + 0.25, s - 0.366, 0.284, 0.083, 0.046, ink);
+    place(x, y + 0.445, s, 0.103, 0.066, 0.102, white, 1);
   } else {
-    part(x, y + 0.314, s, 0.728, 0.042, 0.766, white, 2);
-    part(x - 0.254, y + 0.18, s - 0.317, 0.18, 0.185, 0.168, hat, 1);
+    place(x, y + 0.314, s, 0.728, 0.042, 0.766, white, 2);
+    place(x - 0.254, y + 0.18, s - 0.317, 0.18, 0.185, 0.168, hat, 1);
     for (let i = 0; i < 5; i++)
-      part(
+      place(
         x - 0.275 - i * 0.046,
         y + 0.147 - i * 0.024 + Math.sin(t * 0.22 - i * 0.65) * 0.062,
         s - 0.346 - i * 0.083,

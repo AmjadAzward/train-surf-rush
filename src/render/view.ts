@@ -1,3 +1,4 @@
+import { maps, loadMaps, disposeMaps } from "./maps";
 import { fleet, resetFleet, disposeFleet } from "../world/threeWheeler";
 import { grain, surfaceLighting } from "./surfaces";
 import { track, passingTrain, chassis } from "../world/railway";
@@ -13,6 +14,7 @@ import {
   PerspectiveCamera,
   WebGLRenderer,
   InstancedMesh,
+  InstancedBufferAttribute,
   BoxGeometry,
   SphereGeometry,
   CylinderGeometry,
@@ -35,6 +37,7 @@ function deviceScale() {
   return typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
 }
 export function initialize(canvas: HTMLCanvasElement | OffscreenCanvas) {
+  loadMaps();
   gl = new WebGLRenderer({
     canvas,
     powerPreference: "high-performance",
@@ -103,25 +106,27 @@ const mat = new MeshLambertMaterial({ flatShading: false }),
 const shade = { value: new Vector3() },
   tide = { value: 0 };
 mat.onBeforeCompile = (shader) => {
+  Object.assign(shader.uniforms, maps);
   shader.uniforms.grain = { value: grain };
   shader.uniforms.foot = shade;
   shader.uniforms.tide = tide;
   shader.vertexShader =
-    "varying vec3 pos,localPoint; varying vec2 panel; varying float leaf;\n" +
+    "attribute float finishId; flat varying float surfaceId; varying vec3 pos,localPoint; varying vec2 panel; varying float leaf;\n" +
     shader.vertexShader.replace(
       "#include <project_vertex>",
       `#include <project_vertex>
+surfaceId=finishId;
 pos=(instanceMatrix*vec4(transformed,1.)).xyz;
 vec3 dimensions=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
 localPoint=transformed*dimensions;
 panel=vec2(-1.);
-if(abs(dimensions.x-1.721)<.001 && dimensions.z>12. && normal.y>.9)
+if(finishId==1. && normal.y>.9)
  panel=(.5-abs(transformed.xz))*dimensions.xz;
 leaf=float(dimensions.x>1.8 && instanceColor.g>instanceColor.r*1.25 && instanceColor.g>instanceColor.b);
 `,
     );
   shader.fragmentShader =
-    "uniform sampler2D grain; varying vec3 localPoint; varying vec2 panel; varying float leaf; uniform float tide; uniform vec3 foot; varying vec3 pos;\n" +
+    "flat varying float surfaceId; uniform sampler2D metalPhoto,gravelPhoto,grassPhoto,brickPhoto; uniform sampler2D grain; varying vec3 localPoint; varying vec2 panel; varying float leaf; uniform float tide; uniform vec3 foot; varying vec3 pos;\n" +
     shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `
@@ -133,9 +138,13 @@ float footprint=1.-smoothstep(.06,.5,length(vec2(delta.x-.38*delta.y,delta.y*.36
 outgoingLight*=1.-.49*contact-.27*footprint;
 }
 if(abs(pos.y+4.5)<.01 && tide>0.){
-float crest=sin(pos.z*4.+tide*.79+sin(pos.x*1.1))+sin(pos.z*8.7+tide*1.66+pos.x*.64);
-float glint=smoothstep(1.44,2.,crest)*smoothstep(-42.,-6.,pos.z);
-outgoingLight=mix(outgoingLight*(1.+.08*crest),vec3(.84,.98,1.),glint*.66);
+vec2 waterUV=vec2(pos.x, pos.z-tide);
+float wave=texture(grain,waterUV*vec2(.05,.28)+tide*.0015).r;
+float swell=texture(grain,waterUV*vec2(.013,.055)-tide*.002).r;
+float sparkle=smoothstep(.64,.79,wave*.68+swell*.32);
+float reflection=pow(1.-abs(normalize(vViewPosition).y),3.);
+outgoingLight=mix(outgoingLight*(.38+wave*.9),vec3(.64,.79,.84),reflection*.69);
+outgoingLight+=vec3(1.,.87,.54)*sparkle;
 }
 #include <opaque_fragment>`,
     );
@@ -160,6 +169,14 @@ const batches = [
   new InstancedMesh(new CylinderGeometry(0.5, 0.5, 1, 20), mat, 1000),
   new InstancedMesh(crown, mat, 600),
 ];
+const finishes = batches.map((b) => {
+  const attr = new InstancedBufferAttribute(
+    new Uint8Array(b.instanceMatrix.count),
+    1,
+  );
+  b.geometry.setAttribute("finishId", attr);
+  return attr;
+});
 for (const b of batches) {
   b.castShadow = b.receiveShadow = true;
   b.setColorAt(0, color);
@@ -197,9 +214,11 @@ export function railBox(
   c: number,
   center = s,
   span = len,
+  finish = 0,
 ) {
   const b = batches[0],
     i = b.count++;
+  finishes[0].setX(i, finish);
   // Child parts use their parent carriage's chord, not independent tangents.
   const slope = 2 * bend * center;
   const offset = curve(center) + curve(span * 0.5) + (s - center) * slope;
@@ -259,6 +278,7 @@ export function part(
           : k
       ],
     i = b.count++;
+  if (k === 0) finishes[0].setX(i, 0);
   if (anchored) {
     tmp.position.set(
       curve(anchor) + x * cos + (s - anchor) * sin,
@@ -338,7 +358,25 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
         0.061,
         len - 0.15,
         lane === 0 ? 0xc0c8c5 : 0xaebcbf,
+        s,
+        len - 0.15,
+        1,
       );
+      if (s < 34 && quality.tier >= 2) {
+        for (const side of [-1, 1]) {
+          const rib = x + side * 0.58;
+          railBox(rib, y + 0.018, s, 0.069, 0.024, len - 0.26, 0x859293);
+          railBox(
+            rib + 0.012,
+            y + 0.032,
+            s,
+            0.038,
+            0.008,
+            len - 0.26,
+            0xc9d2cf,
+          );
+        }
+      }
       for (let j = -1; j <= 1; j += 2) {
         railBox(
           x + j * 0.754,
@@ -472,6 +510,7 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
       b.instanceColor.needsUpdate = true;
     }
   }
+  finishes[0].needsUpdate = true;
   lights.instanceMatrix.needsUpdate = true;
   lights.instanceColor!.needsUpdate = true;
   gl.render(scene, cam);
@@ -484,6 +523,7 @@ if (typeof window !== "undefined")
         b.geometry.dispose();
         b.dispose();
       }
+      disposeMaps();
       disposeFleet();
       sun.shadow.dispose();
       grain.dispose();

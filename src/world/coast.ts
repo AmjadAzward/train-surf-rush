@@ -116,7 +116,7 @@ export function coast(j: number, s: number, d: number) {
 export function village(j: number, s: number, d: number) {
   const i = j % 48;
   railBox(7.17, -2.52, s, 7.26, 4.99, 8.27, 0xc99969);
-  railBox(5.38, -0.06, s, 3.51, 0.08, 8.24, 0x575963);
+  railBox(5.38, -0.06, s, 3.51, 0.08, 8.24, 0x575963, s, 8.24, 2);
   for (let k = -1; k <= 1; k += 2)
     railBox(5.38 + 1.63 * k, 0, s, 0.087, 0.064, 8.12, 0xffdd9b);
   railBox(8.95, 0.03, s, 3.53, 0.11, 8, 0xd8be9e);

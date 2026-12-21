@@ -17,6 +17,14 @@ try {
         .getEntriesByType("resource")
         .find((r) => r.name.includes("/src/render/view.ts")).name
     );
+    const { mapsLoaded, maps } = await import(
+      performance
+        .getEntriesByType("resource")
+        .find((r) => r.name.includes("/src/render/maps.ts")).name
+    );
+    await mapsLoaded;
+    for (const [name, texture] of Object.entries(maps))
+      if (!texture.value.image?.width) throw Error("Missing texture " + name);
     const { Run } = await import("/src/game/run.ts");
     const c = document.createElement("canvas");
     c.width = 810;

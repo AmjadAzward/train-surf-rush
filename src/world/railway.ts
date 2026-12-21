@@ -16,7 +16,7 @@ export function track(d: number, level: number) {
     railBox(expressX / 2, bedTop - 0.46, s, 12.46, 0.92, 4.01, 0x53565a);
     for (let line = 0; line < 2; line++) {
       const x = line * expressX;
-      railBox(x, bedTop + 0.035, s, 4.95, 0.07, 4.01, 0x756e65);
+      railBox(x, bedTop + 0.035, s, 4.95, 0.07, 4.01, 0x756e65, s, 4.01, 2);
       const stride = s < 36 + level * 5 ? 1 : 2;
       for (let j = 0; j < 4; j += stride) {
         railBox(x, bedTop + 0.135, s + j - 1.5, 4.02, 0.13, 0.324, 0x4d392c);

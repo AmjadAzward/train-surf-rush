@@ -79,3 +79,7 @@ POST /api/player registers or renames the browser's random device ID. POST /api/
 - [ ] Install the PWA, reload offline and test an update during a run.
 - [ ] Record landscape and portrait clips, verify the watermark and inspect downloaded PNGs.
 - [ ] Run Lighthouse on the deployed origin and check accessibility with keyboard and screen readers.
+
+### Scene textures
+
+The game bundles resized JPEGs from [Poly Haven](https://polyhaven.com/license) under CC0. The sky uses [Kloofendal 48d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky). The surface shaders use [Metal Plate 02](https://polyhaven.com/a/metal_plate_02), [Gravel Stones](https://polyhaven.com/a/gravel_stones), [Leafy Grass](https://polyhaven.com/a/leafy_grass) and [Brick Wall 001](https://polyhaven.com/a/brick_wall_001). The region preview checks that each texture decodes before capturing the six scenes.

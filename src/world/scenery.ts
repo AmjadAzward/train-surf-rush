@@ -51,11 +51,30 @@ export function world(d: number, level: number) {
       station = j % 48 >= 32 && j % 48 < 39;
 
     if (b === 3) {
+      railBox(expressX / 2, 5.92, s, 15, 0.17, 0.42, 0x46546a);
       railBox(expressX / 2, 7, s, 18, 2, 8.1, 0x192032);
       for (let k = -1; k <= 1; k += 2) {
         const wall = expressX / 2 + k * 8.14;
-        railBox(wall, 1, s, 1.65, 12, 8.1, 0x1f2532);
-        part(wall - k * 0.94, 3, s, 0.4, 1.8, 0.6, 0xffb228);
+        railBox(wall, 1, s, 1.65, 12, 8.1, 0x4c5062, s, 8.1, 3);
+        const face = wall - k * 0.825;
+        railBox(face - k * 0.09, 1, s + 3.66, 0.21, 10, 0.46, 0x384153, s, 8.1);
+        railBox(face - k * 0.13, 3, s, 0.26, 1.5, 0.72, 0x131c29);
+        railBox(face - k * 0.17, 1.22, s, 0.09, 0.13, 8.1, 0x9e7143);
+        railBox(face - k * 0.17, 1.48, s, 0.09, 0.1, 8.1, 0x20202a);
+        part(face - k * 0.26, 3, s, 0.19, 1.19, 0.46, 0xffb228);
+        for (let r = -1; r <= 1; r++)
+          railBox(face - k * 0.37, 3 + r * 0.41, s, 0.07, 0.045, 0.5, 0x283447);
+        part(
+          face - k * 0.66,
+          5.32,
+          s,
+          0.35,
+          1.96,
+          0.49,
+          0x354255,
+          0,
+          -k * 0.79,
+        );
       }
       continue;
     }
