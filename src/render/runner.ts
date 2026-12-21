@@ -2,7 +2,6 @@ import { headwear, outfit } from "./outfits";
 import { profile, palette } from "../game/progress";
 import { Run } from "../game/run";
 import { part } from "./view";
-import { quality } from "./quality";
 
 const ink = 0x162340,
   white = 0xfff9e7,
@@ -227,35 +226,6 @@ export function runner(
         0.4,
       );
   }
-  if (g.power[3] || g.power[4] > 5 || g.power[0]) {
-    const color = g.power[3] ? 0x38ffff : g.power[0] ? 0xff3965 : 0xadff34;
-    for (let i = 0; i < 16; i++) {
-      const a = i * 0.3927 + g.tick * 0.075;
-      part(
-        x + 0.76 * Math.cos(a),
-        base + 0.25 + (1.64 * ((i + g.tick * 0.17) % 16)) / 16,
-        s + 0.68 * Math.sin(a),
-        0.095,
-        0.12,
-        0.09,
-        color,
-        1,
-      );
-    }
-  }
-  if (!quality.reduced && (g.slide || g.power[4] > 5))
-    for (let i = 0; i < 12; i++) {
-      const f = (i / 12 + g.tick * 0.059) % 1;
-      part(
-        x + (i % 2 ? 1 : -1) * (0.23 + f * 0.35),
-        base + 0.14 + 0.18 * Math.sin(f * 3),
-        s - f * 2,
-        0.046,
-        0.047,
-        0.21,
-        0xffc444,
-      );
-    }
 }
 export function inspector(g: Run) {
   if (g.chase)

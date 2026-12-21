@@ -3,7 +3,7 @@ import { fleet, resetFleet, disposeFleet } from "../world/threeWheeler";
 import { grain, surfaceLighting } from "./surfaces";
 import { track, passingTrain, chassis } from "../world/railway";
 import { dome, lights, glow } from "./light";
-import { sparks, pickups } from "../world/pickups";
+import { pickups } from "../world/pickups";
 import { profile, palette } from "../game/progress";
 import { quality } from "./quality";
 import { world } from "../world/scenery";
@@ -468,7 +468,6 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
     }
   }
   shade.value.set(g.x, g.height + 0.015, 0);
-  sparks(g);
   runner(g);
   inspector(g);
   if (ghost && !ghost.dead)

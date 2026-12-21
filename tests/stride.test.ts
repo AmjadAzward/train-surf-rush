@@ -24,3 +24,21 @@ test("one shoe stays on the deck through each grounded stride", () => {
     }
   }
 });
+
+test("magnet, shield and boost add no particles around the runner", () => {
+  const g = new Run(12);
+  for (const slide of [0, 20]) {
+    g.slide = slide;
+    g.power.fill(0);
+    vi.mocked(part).mockClear();
+    runner(g);
+    const pose = vi.mocked(part).mock.calls.slice();
+    for (const power of [0, 3, 4]) {
+      g.power[power] = 120;
+      vi.mocked(part).mockClear();
+      runner(g);
+      expect(vi.mocked(part).mock.calls).toEqual(pose);
+      g.power[power] = 0;
+    }
+  }
+});
