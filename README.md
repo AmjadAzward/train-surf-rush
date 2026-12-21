@@ -17,6 +17,10 @@
 
 Run across moving train roofs on the **Island Line**, a fictional railway inspired by Sri Lanka. Follow coin trails past coastal villages and tea estates, jump between carriages, and duck under signals. A first hit puts the inspector on your heels. Stay clear for ten seconds to escape.
 
+A full day lasts **72 seconds** of running time. Watch the coastal lighthouse sweep across the water as sailboats drift past the palms. At dusk the trackside lamps come on, then the stars fade as morning returns. Pausing the run also pauses the cycle.
+
+![Sunrise Coast in daylight, at sunset and under the moon with trackside lamps](docs/assets/daylight.png)
+
 ## Interface
 
 <p align="center">

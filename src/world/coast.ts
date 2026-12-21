@@ -1,11 +1,12 @@
 import { street } from "./street";
-import { part, railBox } from "../render/view";
-export function coast(j: number, s: number, d: number) {
+import { beacon, glow } from "../render/light";
+import { part, railBox, curve } from "../render/view";
+export function coast(j: number, s: number, time: number, dark: number) {
   for (let k = 0; k < 8; k++) {
     const x = -6 - ((j * 17 + k * 13) ** 2 % 43);
     part(
       x,
-      -4.39 + 0.08 * Math.cos(j + d * 0.063 + k),
+      -4.39 + 0.08 * Math.cos(j + time * 1.4 + k),
       s + k - 4,
       1 + (k % 4),
       0.04,
@@ -13,21 +14,45 @@ export function coast(j: number, s: number, d: number) {
       k % 3 === 0 ? 0xffe7ae : 0x73ebec,
     );
   }
-  if (j % 5 === 1 && j % 48 !== 6 && j % 48 !== 41) {
-    const y = -4.05 + 0.13 * Math.sin(d * 0.07);
-    part(-14, y, s, 5.96, 1.2, 2.2, 0xa54227, 1);
-    part(-14, y + 0.3, s, 5.68, 0.7, 2.17, 0xffce4e, 1);
-    part(-14, y + 2.48, s, 0.102, 5, 0.126, 0x51302a);
-    for (let i = 0; i < 9; i++)
+  if (j % 5 === 1 && j % 8 !== 3 && ![6, 22, 41].includes(j % 48)) {
+    const phase = time * 0.19 + j * 1.7;
+    const x = -20 + Math.sin(phase) * 6;
+    const y = -4.04 + 0.14 * Math.sin(time * 2.1 + j);
+    const roll = 0.055 * Math.sin(time * 1.8 + j);
+    part(x, y, s, 5.96, 1.2, 2.2, 0xa54227, 1, roll);
+    part(x, y + 0.3, s, 5.68, 0.7, 2.17, 0xffce4e, 1, roll);
+    part(x - 2.48 * roll, y + 2.48, s, 0.102, 5, 0.126, 0x51302a, 0, roll);
+    for (let i = 0; i < 9; i++) {
+      const height = 0.76 + i * 0.464;
+      const offset = -0.17 - (8 - i) * 0.13;
       part(
-        -14.17 - (8 - i) * 0.13,
-        y + 0.76 + i * 0.464,
+        x + offset - height * roll,
+        y + height + offset * roll,
         s,
         0.35 + (8 - i) * 0.26,
         0.483,
         0.102,
         i === 5 ? 0xf54426 : 0xfff1cc,
+        0,
+        roll,
       );
+    }
+    const velocity = Math.cos(phase);
+    for (const side of [-1, 1])
+      part(
+        x - velocity * 3,
+        -4.43,
+        s + side * 1.22,
+        Math.max(0.01, 4.8 * Math.abs(velocity)),
+        0.045,
+        0.16,
+        0xb9f5eb,
+        0,
+        0,
+        0,
+        side * 0.19 * velocity,
+      );
+    if (dark > 0.1) glow(x + curve(s) - 5 * roll, y + 5, s, 2 * dark, 0xffb654);
   }
   if (j % 3 === 0) {
     const x = 12.3 + Math.sin(j) * 0.4;
@@ -35,7 +60,15 @@ export function coast(j: number, s: number, d: number) {
     for (let i = -1; i <= 1; i += 2) {
       part(x + i * 1.66, 4, s, 3.91, 0.256, 6.7, 0xb83a24, 0, -i * 0.366);
       for (let n = 0; n < 2; n++) {
-        part(x + i * 1.47, 0.61 + 1.81 * n, s - 3, 0.91, 1.23, 0.23, 0x185863);
+        part(
+          x + i * 1.47,
+          0.61 + 1.81 * n,
+          s - 3,
+          0.91,
+          1.23,
+          0.23,
+          dark > 0.24 ? 0xffdb87 : 0x185863,
+        );
         part(
           x + i * 1.47,
           0.61 + 1.81 * n,
@@ -62,7 +95,15 @@ export function coast(j: number, s: number, d: number) {
       for (let k = -1; k <= 1; k++) {
         const along = s + k * 1.84;
         part(wall - 0.04, 2.57, along, 0.13, 1.37, 1.23, 0xf9e8bb);
-        part(wall - 0.12, 2.57, along, 0.08, 1.13, 1.03, 0x173e50);
+        part(
+          wall - 0.12,
+          2.57,
+          along,
+          0.08,
+          1.13,
+          1.03,
+          dark > 0.24 ? 0xffdb87 : 0x173e50,
+        );
         part(wall - 0.18, 2.57, along, 0.07, 1.15, 0.055, 0xf9ddaa);
         part(wall - 0.2, 1.94, along, 0.34, 0.13, 1.34, 0xf9ddaa);
         part(wall - 0.08, 0.92, along, 0.16, 1.74, 1.21, 0x4d3023);
@@ -111,7 +152,13 @@ export function coast(j: number, s: number, d: number) {
   }
 }
 
-export function village(j: number, s: number, d: number) {
+export function village(
+  j: number,
+  s: number,
+  d: number,
+  time: number,
+  dark: number,
+) {
   const i = j % 48;
   railBox(7.17, -2.52, s, 7.26, 4.99, 8.27, 0xc99969);
   railBox(5.38, -0.06, s, 3.51, 0.08, 8.24, 0x575963, s, 8.24, 2);
@@ -148,6 +195,24 @@ export function village(j: number, s: number, d: number) {
       );
     part(-15.1, 9.72, s, 3.44, 0.3, 3.44, 0x242931, 2);
     part(-15.1, 10.53, s, 1.76, 1.52, 1.76, 0xffcd4b, 2);
+    const angle = time * 1.13 + i;
+    const dx = Math.cos(angle),
+      forward = Math.sin(angle);
+    part(
+      -15.1 + 0.92 * dx,
+      10.53,
+      s - 0.92 * forward,
+      0.48,
+      0.88,
+      0.48,
+      0xfff6c4,
+      1,
+    );
+    if (s > 0 && s < 85) {
+      const center = -15.1 + curve(s);
+      glow(center + dx, 10.53, s - forward, 2.6 + dark * 3, 0xffdf90);
+      beacon(center, 10.53, s, angle, dark);
+    }
     part(-15.1, 11.327, s, 2.55, 0.486, 2.55, 0xbe2632, 2);
     part(-15.1, 11.806, s, 1.816, 0.918, 1.816, 0xa52426, 1);
     for (let i = -1; i <= 1; i += 2)
@@ -160,10 +225,14 @@ export function palm(
   x: number,
   s: number,
   h: number,
-  d: number,
+  time: number,
   detail: boolean,
 ) {
-  const tilt = x < 0 ? -0.92 : 0.84;
+  const phase = time * 1.7 + h * 3.7;
+  const tilt =
+    (x < 0 ? -0.92 : 0.84) +
+    0.24 * Math.sin(phase) +
+    0.06 * Math.sin(phase * 2.6);
   for (let i = 0; i < 5; i++) {
     const f = (i + 0.5) / 5;
     part(
@@ -181,14 +250,14 @@ export function palm(
   x += tilt;
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4 + 0.34;
-    const sway = 0.098 * Math.sin(d * 0.06 + s * 0.02 + i);
+    const sway = 0.32 * Math.sin(phase * 1.47 + i);
     const count = detail ? 3 : 1;
     for (let k = 0; k < count; k++) {
       const u = (k + 0.5) / count;
       const span = 3.08 * u;
       part(
         x + Math.sin(a) * span,
-        h + 0.65 * Math.sin(u * 3.74) + sway,
+        h + 0.65 * Math.sin(u * 3.74) + sway * u,
         s + Math.cos(a) * span,
         0.89 - u * 0.35,
         0.238,

@@ -1,3 +1,4 @@
+import { daylight } from "./daylight";
 import { signs, resetSigns, disposeSigns } from "../world/street";
 import { maps, loadMaps, disposeMaps } from "./maps";
 import { fleet, resetFleet, disposeFleet } from "../world/threeWheeler";
@@ -107,7 +108,10 @@ sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.normalBias = 0.026;
 sun.shadow.bias = -0.00032;
 sun.shadow.radius = 2;
-scene.add(sun, new HemisphereLight(0xdfefff, 0xb38772, 1.53));
+const fill = new HemisphereLight(0xdfefff, 0xb38772, 1.53);
+const sunsetLight = new Color(0xff9951),
+  moonlight = new Color(0x97caff);
+scene.add(sun, fill);
 export const sky = new Color(0x73d7eb),
   fog = new Fog(0xffe3b6, 22, 107);
 const gradient = dome(sky, fog.color);
@@ -121,12 +125,16 @@ const mat = new MeshLambertMaterial({ flatShading: false }),
   color = new Color();
 // Soft contact shade on the roof, without per-frame shadow maps.
 const shade = { value: new Vector3() },
+  lamps = { value: new Vector3() },
+  darkness = { value: 0 },
   tide = { value: 0 };
 mat.onBeforeCompile = (shader) => {
   Object.assign(shader.uniforms, maps);
   shader.uniforms.grain = { value: grain };
   shader.uniforms.foot = shade;
   shader.uniforms.tide = tide;
+  shader.uniforms.darkness = darkness;
+  shader.uniforms.lamps = lamps;
   shader.vertexShader =
     "attribute float finishId; flat varying float surfaceId; varying vec3 pos,localPoint; varying vec2 panel; varying float leaf;\n" +
     shader.vertexShader.replace(
@@ -143,11 +151,17 @@ leaf=float(dimensions.x>1.8 && instanceColor.g>instanceColor.r*1.25 && instanceC
 `,
     );
   shader.fragmentShader =
-    "flat varying float surfaceId; uniform sampler2D metalPhoto,gravelPhoto,grassPhoto,brickPhoto; uniform sampler2D grain; varying vec3 localPoint; varying vec2 panel; varying float leaf; uniform float tide; uniform vec3 foot; varying vec3 pos;\n" +
+    "flat varying float surfaceId; uniform sampler2D metalPhoto,gravelPhoto,grassPhoto,brickPhoto; uniform sampler2D grain; varying vec3 localPoint; varying vec2 panel; varying float leaf; uniform float tide,darkness; uniform vec3 lamps; uniform vec3 foot; varying vec3 pos;\n" +
     shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `
 ${surfaceLighting}
+// One repeating pool per trackside light, without a point light per post.
+if(darkness>0. && pos.y<3.9 && pos.y>-.5 && pos.z>-65. && lamps.z>0.){
+ vec2 offset=vec2(pos.x-lamps.y*pos.z*pos.z-2.75,mod(lamps.x-pos.z+8.,16.)-8.);
+ float falloff=1.-smoothstep(0.,23.,dot(offset,offset));
+ outgoingLight+=(outgoingLight+.06)*vec3(1.8,.88,.21)*falloff*darkness;
+}
 if(abs(pos.y-foot.y)<.065){
 vec2 delta=pos.xz-foot.xz;
 float contact=1.-smoothstep(.12,.79,length(delta*vec2(1.,1.22)));
@@ -160,7 +174,7 @@ float wave=texture(grain,waterUV*vec2(.05,.28)+tide*.0015).r;
 float swell=texture(grain,waterUV*vec2(.013,.055)-tide*.002).r;
 float sparkle=smoothstep(.64,.79,wave*.68+swell*.32);
 float reflection=pow(1.-abs(normalize(vViewPosition).y),3.);
-outgoingLight=mix(outgoingLight*(.38+wave*.9),vec3(.64,.79,.84),reflection*.69);
+outgoingLight=mix(outgoingLight*(.38+wave*.9),mix(vec3(.64,.79,.84),vec3(.055,.106,.21),darkness),reflection*.69);
 outgoingLight+=vec3(1.,.87,.54)*sparkle;
 }
 #include <opaque_fragment>`,
@@ -173,9 +187,11 @@ const simple = new ShaderMaterial({
     haze: { value: fog.color },
     range: { value: new Vector3() },
     sunlight: { value: 1 },
+    night: { value: 0 },
+    sunTint: { value: new Color() },
   },
   vertexShader: `
- uniform float sunlight;
+ uniform float sunlight,night; uniform vec3 sunTint;
  uniform vec3 range,haze;
  varying vec3 tint,point;
  void main(){
@@ -183,7 +199,7 @@ const simple = new ShaderMaterial({
   vec3 n=normalize(basis*(normal/vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]))));
   float direct=max(0.,dot(n,normalize(vec3(-9.,14.,-10.))));
   vec3 ambient=mix(vec3(.45,.24,.17),vec3(.74,.86,1.),n.y*.5+.5);
-  vec3 lit=instanceColor*(ambient*1.53+vec3(1.,.72,.4)*sunlight*direct)*.31831;
+  vec3 lit=instanceColor*(ambient*mix(vec3(1.53),vec3(.55,.76,1.),night)+sunTint*sunlight*direct)*.31831;
   vec4 world=instanceMatrix*vec4(position,1.);
   point=world.xyz;
   vec4 mv=modelViewMatrix*world;
@@ -412,16 +428,20 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   resetFleet();
   resetSigns();
 
-  sun.intensity =
-    2.28 -
-    1.49 *
-      Math.min(
-        1,
-        Math.max(0, ((dist % 2304) - 1100) / 52),
-        Math.max(0, (2304 - (dist % 2304)) / 52),
-      );
-  if (!quality.reduced && Math.floor(dist / 384) % 6 === 4 && dist % 96 < 1)
-    sun.intensity = 5;
+  const seconds = g.tick / 60;
+  const { night, warmth, height } = daylight(seconds);
+  const motion = quality.reduced ? 0 : seconds;
+  sun.intensity = 2.28 - 1.28 * night - 0.35 * warmth;
+  sun.color.setHex(0xffddaa).lerp(sunsetLight, warmth).lerp(moonlight, night);
+  sun.position.y = 8 + 6 * height + 5 * night;
+  fill.intensity = 1.53 - 0.54 * night - 0.18 * warmth;
+  fill.color.setHex(0xdfefff).lerp(moonlight, night * 0.78);
+  gradient.material.uniforms.night.value = night;
+  gradient.material.uniforms.solarHeight.value = height;
+  simple.uniforms.night.value = night;
+  simple.uniforms.sunTint.value.copy(sun.color);
+  darkness.value = night;
+  lamps.value.set(dist % 16, bend, Math.floor(dist / 384) % 6 === 3 ? 0 : 1);
   for (
     let i = 2 * Math.floor((dist - 16) / 32);
     i * 16 < dist + 68 + quality.tier * 8;
@@ -578,7 +598,7 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   // Submit near roofs before the ground and scenery for early depth rejection.
   track(dist, quality.tier);
   passingTrain(dist);
-  world(dist, quality.tier);
+  world(dist, quality.tier, motion, night, warmth);
   cam.fov = cameraMode.clip
     ? 52
     : 55 + g.speed * 0.48 + (g.power[4] > 3 ? 4 : 0);

@@ -61,7 +61,7 @@ export class Run {
   pickupTick = -100;
   pickupType = -1;
   lane = 0;
-  private steering: number | null = null;
+  steering: number | null = null;
   // Negative entries encode a tick and a target from -31 to 31. Existing
   // nonnegative swipe, jump and slide recordings keep their original format.
   steer(target: number, record = true) {

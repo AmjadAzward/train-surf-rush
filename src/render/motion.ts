@@ -18,6 +18,7 @@ export class MotionFrame extends Run {
     this.x = g.x;
     this.lean = g.lean;
     this.lane = g.lane;
+    this.steering = g.steering;
     this.jump = g.jump;
     this.drop = g.drop;
     this.dropHeight = g.dropHeight;

@@ -2,7 +2,8 @@ import { expressX } from "./railway";
 import { local, platform, lantern } from "./island";
 import { coast, village, palm } from "./coast";
 import { Color } from "three";
-import { sky, fog, part, railBox } from "../render/view";
+import { glow } from "../render/light";
+import { sky, fog, part, railBox, curve } from "../render/view";
 import { zone } from "../game/track";
 export const regions = [
   "Sunrise Coast",
@@ -12,19 +13,37 @@ export const regions = [
   "Midnight Line",
   "Lantern Festival",
 ];
-const skies = [0x49c3fa, 0x98cec6, 0x89c9eb, 0x26344c, 0x141940, 0x49234f].map(
+const skies = [0x49c3fa, 0x98cec6, 0x89c9eb, 0x7084a1, 0x6297ce, 0x8ab5de].map(
   (c) => new Color(c),
 );
-const haze = [0xffd499, 0xbadec6, 0xe2f7fc, 0x32244a, 0x352d67, 0xff9565].map(
+const haze = [0xffd499, 0xbadec6, 0xe2f7fc, 0x8393a9, 0xacc3de, 0xffd39f].map(
   (c) => new Color(c),
 );
-export function world(d: number, level: number) {
+const amber = new Color(0xff9251),
+  violet = new Color(0x955582),
+  midnight = new Color(0x091438),
+  blueHaze = new Color(0x384574);
+export function world(
+  d: number,
+  level: number,
+  time: number,
+  dark: number,
+  warm: number,
+) {
   const z = zone(d),
     next = (z + 1) % 6,
     m = Math.max(0, ((d % 384) - 330) / 54),
-    night = z >= 3;
-  sky.copy(skies[z]).lerp(skies[next], m);
-  fog.color.copy(haze[z]).lerp(haze[next], m);
+    night = dark > 0.5;
+  sky
+    .copy(skies[z])
+    .lerp(skies[next], m)
+    .lerp(violet, warm)
+    .lerp(midnight, dark);
+  fog.color
+    .copy(haze[z])
+    .lerp(haze[next], m)
+    .lerp(amber, warm)
+    .lerp(blueHaze, dark);
   fog.far = z === 3 ? 45 : 65 + level * 11;
   fog.near = z === 3 ? 6 : 24;
   if (level === 0) part(-14, 18, 79, 16, 16, 4, night ? 0xfffbd7 : 0xffd256, 1);
@@ -35,21 +54,33 @@ export function world(d: number, level: number) {
       part(x, -1.82, 47, 16, 3.2, 14, 0xfbc680, 1);
     }
   }
-  part(
-    0,
-    -5,
-    40,
-    240,
-    1,
-    145,
-    z === 0 ? 0x0494b3 : night ? 0x192237 : 0x478e58,
-  );
+  part(0, -5, 40, 240, 1, 145, z === 0 ? 0x0494b3 : 0x478e58);
   const first = Math.floor(d / 8) - 2;
   for (let j = first; j < first + 11 + level; j++) {
     const s = j * 8 - d,
       b = zone(j * 8),
       station = j % 48 >= 32 && j % 48 < 39;
 
+    if (b !== 3 && j % 2 === 0 && s > -5 && s < 68) {
+      const x = 3.45;
+      part(x, -0.3, s, 0.12, 8.8, 0.12, 0x344052, 2);
+      part(x - 0.34, 4.06, s, 0.82, 0.11, 0.12, 0x364155);
+      part(x - 0.7, 3.96, s, 0.62, 0.18, 0.55, 0x15273c);
+      part(
+        x - 0.7,
+        3.83,
+        s,
+        0.49,
+        0.12,
+        0.42,
+        dark > 0.12 ? 0xffed98 : 0xb4bfca,
+        1,
+      );
+      if (dark > 0.01) {
+        glow(x - 0.7 + curve(s), 3.81, s - 0.26, 4.6 * dark, 0xffbf59);
+        glow(x - 0.7 + curve(s), 3.81, s - 0.27, 1.55 * dark, 0xfff5c9);
+      }
+    }
     if (b === 3) {
       railBox(expressX / 2, 5.92, s, 15, 0.17, 0.42, 0x46546a);
       railBox(expressX / 2, 7, s, 18, 2, 8.1, 0x192032);
@@ -62,6 +93,8 @@ export function world(d: number, level: number) {
         railBox(face - k * 0.17, 1.22, s, 0.09, 0.13, 8.1, 0x9e7143);
         railBox(face - k * 0.17, 1.48, s, 0.09, 0.1, 8.1, 0x20202a);
         part(face - k * 0.26, 3, s, 0.19, 1.19, 0.46, 0xffb228);
+        if (level < 2 && s > 0 && s < 48)
+          glow(face - k * 0.26 + curve(s), 3, s - 0.35, 2.4, 0xffb228);
         for (let r = -1; r <= 1; r++)
           railBox(face - k * 0.37, 3 + r * 0.41, s, 0.07, 0.045, 0.5, 0x283447);
         part(
@@ -79,12 +112,12 @@ export function world(d: number, level: number) {
       continue;
     }
     if (b === 0) {
-      coast(j, s, d);
-      if (!station) village(j, s, d);
+      coast(j, s, time, dark);
+      if (!station) village(j, s, d, time, dark);
       part(-11, -4.44, s, 4, 0.08, 0.22, 0x94f7ed);
       if (j % 8 === 3) {
         part(-14.46, -4.54, s, 7.75, 3.28, 7.36, 0xe5b672, 1);
-        palm(-13.21, s, 4.25 + Math.sin(j), d, level > 1 && s < 42);
+        palm(-13.21, s, 4.25 + Math.sin(j), time, level > 1 && s < 42);
       }
       if (j % 4 === 0 && j % 48 !== 0 && j % 48 !== 40) {
         part(-11.3, -3, s, 0.16, 4, 0.16, 0x603627);
@@ -117,17 +150,8 @@ export function world(d: number, level: number) {
       if (b === 0 && k < 0) continue;
       const offset = k < 0 ? expressX : 0;
       const x = offset + k * ((b === 0 ? 9.6 : 8) + Math.sin(j * 74) * 2);
-      part(offset + k * 17, -4, s, 24, 7, 13, night ? 0x14263c : 0x498d41, 1);
-      part(
-        offset + k * 26,
-        0,
-        s,
-        25,
-        14 + Math.sin(j) * 5,
-        22,
-        night ? 0x212842 : 0x277651,
-        1,
-      );
+      part(offset + k * 17, -4, s, 24, 7, 13, 0x498d41, 1);
+      part(offset + k * 26, 0, s, 25, 14 + Math.sin(j) * 5, 22, 0x277651, 1);
       if (station && k === 1) {
         platform(j, s, d);
         continue;
@@ -151,10 +175,13 @@ export function world(d: number, level: number) {
       const h = 5 + Math.sin(j * 13) * 2;
       if (b === 0) {
         if (j % 3 === 0 || j % 6 === 2) continue;
-        palm(9.48, s, 4.43 + 1.11 * Math.sin(j), d, level > 1 && s < 40);
+        palm(9.48, s, 4.43 + 1.11 * Math.sin(j), time, level > 1 && s < 40);
       } else {
         part(x, -2 + h * 0.5, s, 0.5, h + 4, 0.5, 0x74402e, 2);
         // Overlapping crowns and branch forks break up the tree silhouette.
+        const wind =
+          0.21 * Math.sin(time * 1.65 + j * 0.64) +
+          0.08 * Math.sin(time * 3.3 + j);
         const clusters = level > 1 && s < 44 ? 10 : 4;
         for (let n = 0; n < clusters; n++) {
           const angle = j * 4.3 + n * 2.4;
@@ -176,17 +203,17 @@ export function world(d: number, level: number) {
               -dz * 0.42,
             );
           part(
-            x + dx,
-            h + 1 - reach * 0.62 + Math.cos(angle * 3) * 0.58,
+            x + dx + wind * (1 + reach * 0.35),
+            h +
+              1 +
+              wind * dx * 0.25 -
+              reach * 0.62 +
+              Math.cos(angle * 3) * 0.58,
             s + dz,
             spread,
             spread * 0.81,
             spread * 0.95,
-            night
-              ? n % 2
-                ? 0x162e41
-                : 0x26334b
-              : [0x194630, 0x326533, 0x5b842e, 0x267344][n % 4],
+            [0x194630, 0x326533, 0x5b842e, 0x267344][n % 4],
             1,
             angle * 0.12,
           );
