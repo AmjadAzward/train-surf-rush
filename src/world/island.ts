@@ -135,33 +135,6 @@ export function stall(x: number, s: number, y: number, d: number) {
       1,
     );
 }
-export function lantern(
-  x: number,
-  s: number,
-  y: number,
-  d: number,
-  bright: boolean,
-) {
-  const c = bright ? 0xff4578 : 0xffbd11;
-  part(x, y, s, 0.81, 0.81, 0.81, c, 0, 0.785);
-  part(x, y, s - 0.422, 0.59, 0.59, 0.047, cream, 0, 0.785);
-  part(x, y, s - 0.46, 0.345, 0.345, 0.05, c, 0, 0.785);
-  part(x, y + 0.784, s, 0.031, 0.623, 0.031, ink);
-  for (let k = -2; k <= 2; k++) {
-    const a = 0.16 * Math.sin(k + 0.21 * d);
-    part(
-      x + k * 0.136 + a,
-      y - 0.763 + 0.06 * Math.abs(k),
-      s,
-      0.103,
-      0.82 - 0.132 * Math.abs(k),
-      0.069,
-      k % 2 ? cream : c,
-      0,
-      a * 2,
-    );
-  }
-}
 export function platform(j: number, s: number, d: number) {
   const i = (j % 48) - 32;
   part(6, -2, s, 6, 3, 8.12, 0xc09b78);

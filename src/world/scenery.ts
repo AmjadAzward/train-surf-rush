@@ -1,5 +1,5 @@
 import { expressX } from "./railway";
-import { local, platform, lantern } from "./island";
+import { local, platform } from "./island";
 import { coast, village, palm } from "./coast";
 import { Color } from "three";
 import { glow } from "../render/light";
@@ -219,14 +219,6 @@ export function world(
           );
         }
         if (b === 5) {
-          for (let l = 1; l <= 4; l++)
-            lantern(
-              k * l * 1.26,
-              s,
-              5.34 + 0.105 * l * l,
-              d,
-              (l + j) % 2 === 0,
-            );
           for (let l = 0; l < 12; l++)
             part(
               x + Math.sin(l) * (d % 6),

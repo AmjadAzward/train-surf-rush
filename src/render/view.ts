@@ -347,11 +347,7 @@ export function part(
     quality.tier >= 2 &&
     s > 0 &&
     s < 50 &&
-    (c === 0xffab00 ||
-      c === 0xffb228 ||
-      c === 0xff4578 ||
-      c === 0xffbd11 ||
-      c === 0xffd345)
+    (c === 0xffab00 || c === 0xffb228 || c === 0xffd345)
   )
     glow(x + curve(s), y, s - 0.35, 1.9, c);
   // Keep the runner and near props smooth. Distant details share simpler meshes.
