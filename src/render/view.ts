@@ -454,10 +454,15 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   const { night, warmth, height } = daylight(seconds);
   const motion = quality.reduced ? 0 : seconds;
   const wet = rainAt(g.seed, dist);
+  const lightning =
+    !quality.reduced && wet > 0.8
+      ? Math.max(0, 1 - Math.abs((seconds % 11) - 4) * 3)
+      : 0;
   gradient.material.uniforms.wind.value = motion;
   gradient.material.uniforms.rain.value = wet;
   wetness.value = wet;
-  sun.intensity = 2.28 - 0.46 * wet - 1.28 * night - 0.35 * warmth;
+  sun.intensity =
+    2.28 + lightning * 0.85 - 0.46 * wet - 1.28 * night - 0.35 * warmth;
   sun.color.setHex(0xffddaa).lerp(sunsetLight, warmth).lerp(moonlight, night);
   sun.position.y = 8 + 6 * height + 5 * night;
   fill.intensity = 1.53 - 0.54 * night - 0.18 * warmth;
@@ -679,9 +684,24 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   // Submit near roofs before the ground and scenery for early depth rejection.
   track(dist, quality.tier);
   passingTrain(dist);
-  express(dist);
+  express(dist, g.adventure);
   world(dist, quality.tier, motion, night, warmth, g.seed, wet, opening >= 0);
   if (opening >= 0) boarding(opening, dist);
+  if (quality.tier >= 2 && wet > 0.2) {
+    for (let j = 0; j < 5; j++) {
+      const s = 8 * j + 6 - (dist % 8);
+      part(
+        j % 2 ? 1.21 : -1.21,
+        g.roofAt(dist + s) + 0.019,
+        s,
+        wet * 0.72,
+        0.012,
+        wet * 1.52,
+        0x7891a1,
+        1,
+      );
+    }
+  }
   if (!quality.reduced) rain(motion, wet, quality.tier, offset);
   cam.fov = cameraMode.clip
     ? 52

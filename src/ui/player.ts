@@ -9,6 +9,7 @@ export function playerPanel(online: boolean) {
   return `<div class="player-profile">
  <div class="avatar-row">${icons.map((glyph, i) => `<button aria-label="${t(glyph)}" data-id="avatar${i}" aria-pressed="${profile.avatar === i}">${icon(glyph)}</button>`).join("")}</div>
  <div><b id="profile-name"></b> · ${t("Level")} ${level()}</div>
+ <button data-id="Champion" ${level() < 5 ? "disabled" : ""} aria-pressed="${profile.champion}">${t("Champion")} · ${t("Level")} 5 ${profile.champion ? "✓" : ""}</button>
  <div class="awards"><span>${icon("Scores")}${t("Weekly trophy")} ×${profile.trophies}</span>${[1, 5, 10].map((km, i) => `<span class="${profile.medalMask & (1 << i) ? "won" : ""}">${icon(profile.medalMask & (1 << i) ? "Highlight" : "Lock")}${km} km</span>`).join("")}</div>
  <small>${t("milestoneHelp")}</small>
  <label>${t("Decal")}<select id="decal">${["None", "Gold", "Ocean"].map((n, i) => `<option value="${i}" ${profile.decal === i ? "selected" : ""}>${t(n)}</option>`).join("")}</select></label>

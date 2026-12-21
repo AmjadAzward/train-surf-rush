@@ -164,10 +164,19 @@ export function sceneEvents(
     part(10, -2.55, s, 14, 5, 7, 0x956744);
     for (const side of [-1, 1])
       part(13, -3, s + side * 6.5, 17, 5.75, 7, 0x519543, 1);
-    elephant(10 + Math.sin(time * 0.68) * 2.2, s, 0, time, false);
+    const herd = 10 + Math.sin(time * 0.68) * 2.2;
+    elephant(herd, s, 0, time, false);
+    elephant(herd + 4.6, s + 2.6, 0, time + 0.64, false);
   }
   if (b === 2 && i >= 26 && i <= 30) {
     part(8, -2.54, s, 9, 5, 8.1, 0x885840);
+    for (const side of [-1, 1]) {
+      const x = 8 + side * 2.43;
+      part(x, 1.39, s - 2, 0.09, 2.78, 0.09, 0x69311f);
+      part(x, 2.9, s - 2, 0.19, 0.6, 0.19, 0xffb337, 1);
+      if (night > 0.1)
+        glow(x + curve(s - 2), 2.9, s - 2, night * 2.2, 0xffac35);
+    }
     if (i === 28) elephant(8, s, 0, time, true);
     else
       for (let k = 0; k < 3; k++) {

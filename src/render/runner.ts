@@ -34,11 +34,14 @@ export function runner(
   g: Run,
   x = g.x,
   s = 0,
-  c = palette[profile.gear[0]],
+  c = profile.champion
+    ? 0x008882
+    : palette[g.rider >= 0 ? g.rider : profile.gear[0]],
   cop = false,
 ) {
-  const style = profile.gear[0];
-  const phase = g.d * 0.86,
+  const style = g.rider >= 0 ? g.rider : profile.gear[0];
+  // Longer strides as speed builds, with continuous phase at every boost.
+  const phase = g.metres * 0.74 + g.tick * 0.03,
     beat = Math.sin(phase),
     air = !cop && g.y > 0,
     glide = !cop && g.power[1] > 0,
@@ -123,6 +126,7 @@ export function runner(
     }
     limb(lx, hip, s, kneeY, kneeZ, 0.244, ink);
     limb(lx, kneeY, kneeZ, ankleY, ankleZ, 0.19, 0x233b60);
+    part(lx, kneeY, kneeZ, 0.217, 0.215, 0.222, ink, 1);
     part(lx, ankleY + 0.045, ankleZ, 0.2, 0.15, 0.22, white, 2);
     part(
       lx,
@@ -150,7 +154,12 @@ export function runner(
     );
     part(lx, ankleY, ankleZ - 0.123, 0.185, 0.075, 0.055, gold);
     const ax = cx + i * (0.363 + slide * 0.12),
-      swing = air ? -i * (0.62 + 0.28 * g.y) : -stride * 0.98,
+      swing =
+        profile.champion && !cop && g.onBranch && air
+          ? 0.9
+          : air
+            ? -i * (0.62 + 0.28 * g.y)
+            : -stride * 0.98,
       elbowY = chest + (glide ? 0.18 : slide ? -0.12 : -0.28 * Math.cos(swing)),
       elbowZ = cz + 0.325 * Math.sin(swing) - 0.12,
       handY = elbowY + (glide ? 0.29 : slide ? 0.08 : 0.03 + 0.18 * swing),
@@ -284,6 +293,22 @@ export function runner(
   part(cx, chest + 0.16, cz - 0.183, 0.39, 0.09, 0.17, white, 1, -lean * 0.24);
   headwear(hx, head, hz, g.tick, hat, style, face);
   outfit(style, cx, chest, cz, x, hip, s, lean, beat);
+  if (profile.champion && !cop) {
+    for (const side of [-1, 1]) {
+      part(
+        cx + side * 0.133,
+        chest,
+        cz - 0.246,
+        0.328,
+        0.07,
+        0.039,
+        gold,
+        0,
+        side * 0.52,
+      );
+      part(cx + side * 0.32, chest + 0.16, cz, 0.19, 0.075, 0.38, gold, 1);
+    }
+  }
   if (profile.gear[3] !== 9) {
     const scarf = palette[profile.gear[3]];
     part(cx, chest + 0.158, cz, 0.7, 0.15, 0.59, scarf, 1);
@@ -303,8 +328,61 @@ export function runner(
       );
   }
 }
+// Short wheelbase patrol bike, trailing the player during the timed escape.
+function patrol(g: Run) {
+  const approach = Math.max(0, 1 - Math.min(480 - g.pursuit, g.pursuit) / 46);
+  const x = g.x * 0.48 + 1.04 * Math.sin(g.tick * 0.029),
+    s = -2.86 + 0.44 * Math.sin(g.tick * 0.035) - approach * 3,
+    y = g.roofAt(g.d + s);
+  for (const side of [-1, 1]) {
+    const z = s + side * 0.68;
+    part(x, y + 0.34, z, 0.69, 0.22, 0.69, 0x111723, 2, Math.PI / 2);
+    part(x, y + 0.34, z, 0.42, 0.25, 0.42, 0x8398a9, 2, Math.PI / 2);
+    part(
+      x + side * 0.25,
+      y + 0.78,
+      s + 0.04,
+      0.17,
+      0.72,
+      0.24,
+      ink,
+      1,
+      0,
+      0.42,
+    );
+    part(x + side * 0.26, y + 0.49, s + 0.15, 0.2, 0.16, 0.42, ink, 1);
+    limb(
+      x + side * 0.28,
+      y + 1.42,
+      s + 0.12,
+      y + 1.14,
+      s + 0.59,
+      0.16,
+      0x294a78,
+    );
+    part(
+      x + side * 0.26,
+      y + 0.94,
+      s - 0.42,
+      0.19,
+      0.13,
+      0.18,
+      side < 0 ? 0x399cff : 0xf64438,
+      1,
+    );
+  }
+  part(x, y + 0.64, s, 0.53, 0.52, 1.26, 0x294975, 1);
+  part(x, y + 0.91, s - 0.14, 0.5, 0.17, 0.91, ink, 1);
+  part(x, y + 0.73, s - 0.68, 0.38, 0.14, 0.12, 0xff3823);
+  part(x, y + 1.12, s + 0.59, 0.82, 0.08, 0.11, ink);
+  part(x, y + 1.26, s + 0.05, 0.69, 0.79, 0.48, 0x264776, 1, 0, 0.26);
+  part(x, y + 1.36, s - 0.16, 0.56, 0.09, 0.05, 0xffd752);
+  part(x, y + 1.8, s + 0.19, 0.55, 0.54, 0.56, ink, 1);
+  part(x, y + 1.86, s + 0.18, 0.57, 0.09, 0.58, white, 1);
+}
 export function inspector(g: Run) {
-  if ((g.chase || g.pursuit) && !g.onBranch)
+  if (g.pursuit && g.adventure && !g.onBranch) patrol(g);
+  else if ((g.chase || g.pursuit) && !g.onBranch)
     runner(
       g,
       g.routeX + g.x * 0.73,

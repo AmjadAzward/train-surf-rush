@@ -21,6 +21,26 @@ export function bankExtras(
   previous?: ReturnType<typeof receipt>,
 ) {
   const prizes: string[] = [];
+  const event = festival();
+  if (
+    g.adventure &&
+    event.name &&
+    g.metres >= 500 &&
+    profile.season !== event.id
+  ) {
+    profile.season = event.id;
+    profile.coins += 100;
+    prizes.push(t(event.name) + " +100");
+  }
+  const treasures = g.treasures - (previous?.treasures ?? 0);
+  if (treasures) {
+    profile.boxes += treasures;
+    prizes.push(t("Treasure") + " ×" + treasures);
+  }
+  if (g.souvenirs & ~profile.souvenirs) {
+    profile.souvenirs |= g.souvenirs;
+    prizes.push(t("Souvenir"));
+  }
   const week = weekNumber();
   if (profile.week !== week) {
     profile.week = week;
@@ -82,5 +102,35 @@ export function passport() {
  <button class="box-action" data-id="Box" ${profile.boxes ? "" : "disabled"}>${icon("coin")}${t("Mystery box")} ×${profile.boxes}</button>
  <small>${t("boxHelp")}</small>
  <div class="earned-count">${icon("Scores")}${t("Weekly trophy")} <b>${profile.week === weekNumber() ? profile.weekDistance : 0} / ${weeklyGoal()} m</b></div>
- <progress class="badge-progress" max="${weeklyGoal()}" value="${profile.week === weekNumber() ? profile.weekDistance : 0}"></progress>`;
+ <progress class="badge-progress" max="${weeklyGoal()}" value="${profile.week === weekNumber() ? profile.weekDistance : 0}"></progress>${collection()}`;
+}
+const prizes = [10, 25, 50, 15, 75, 30];
+export function spin(today = day()) {
+  if (profile.spinDate >= today) return;
+  const index = Math.floor(Math.random() * prizes.length);
+  profile.spinDate = today;
+  profile.coins += prizes[index];
+  return { index, amount: prizes[index] };
+}
+export function festival(now = new Date()) {
+  const month = now.getUTCMonth() + 1;
+  const name =
+    month === 4
+      ? "Avurudu"
+      : month === 5
+        ? "Vesak"
+        : month === 12
+          ? "Christmas"
+          : "";
+  return { name, id: now.getUTCFullYear() * 100 + month };
+}
+function collection() {
+  const event = festival();
+  return `<div class="collection">
+ <strong>${t("Souvenirs")} · ${profile.souvenirs.toString(2).split("1").length - 1}/6</strong>
+ <small>${t("Route hints")}</small>
+ <div class="relics">${["Shell", "Cinnamon", "Drum", "Lamp", "Tea", "Lotus"].map((s, i) => `<span class="${profile.souvenirs & (1 << i) ? "found" : ""}">${icon(profile.souvenirs & (1 << i) ? "Highlight" : "Lock")}${t(s)}</span>`).join("")}</div>
+ ${event.name ? `<strong>${t(event.name)} · 500 m · ${profile.season === event.id ? "✓" : "+100"}</strong>` : ""}
+ <div class="daily-wheel"><div id="wheel">${prizes.map((p, i) => `<b style="--turn:${i * 60}deg">${p}</b>`).join("")}</div></div>
+ <button data-id="Spin" ${profile.spinDate >= day() ? "disabled" : ""}>${t("Free spin")}${profile.spinDate >= day() ? " ✓" : ""}</button></div>`;
 }

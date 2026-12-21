@@ -1,6 +1,6 @@
 import { transfer } from "./ui/player";
 import { routeMap, unlocked } from "./ui/map";
-import { bankExtras, openBox, dailyGoal } from "./ui/passport";
+import { spin, bankExtras, openBox, dailyGoal } from "./ui/passport";
 import { settings, scores, rangeLabel } from "./ui/preferences";
 import { missionBoard, showBoardTab } from "./ui/missions";
 import { MotionFrame } from "./render/motion";
@@ -19,8 +19,9 @@ import {
   download,
 } from "./ui/share";
 import { locationName } from "./ui/stations";
-import { zone } from "./game/track";
+import { powers, zone } from "./game/track";
 import {
+  cupSeed,
   day,
   daily,
   countdown,
@@ -64,7 +65,10 @@ let slow = 0,
   paid = false;
 const params = new URLSearchParams(location.search);
 cameraMode.clip = params.get("clip") === "1";
-const challenge = decode(params.get("challenge"));
+const challenge = decode(
+  params.get("challenge") ??
+    new URLSearchParams(location.hash.slice(1)).get("challenge"),
+);
 let ghost: Ghost | undefined,
   stage = 1,
   date = day(),
@@ -168,42 +172,44 @@ function prepare() {
     return;
   }
   const desc =
-    mode === "Tour"
-      ? locationName(departure * 384) +
-        " → " +
-        locationName(departure * 384 + tripLength) +
-        " · " +
-        tripLength +
-        " m"
-      : mode === "Daily"
-        ? daily() +
+    mode === "Cup"
+      ? t("Cup rules")
+      : mode === "Tour"
+        ? locationName(departure * 384) +
+          " → " +
+          locationName(departure * 384 + tripLength) +
           " · " +
-          dailyGoal(day()).label +
-          " · " +
-          profile.streak +
-          ' 🔥 <span id="reset">' +
-          countdown() +
-          "</span>"
-        : mode === "Journey"
-          ? t("Stage") +
-            " " +
-            stage +
+          tripLength +
+          " m"
+        : mode === "Daily"
+          ? daily() +
             " · " +
-            stages[stage - 1]
-              .join(" m / ")
-              .replace(/ m \/ (\d+) m \/ /, " m / $1 coins / ") +
-            " slides"
-          : mode === "Ghost"
-            ? personal
-              ? t("Personal best") +
-                " · " +
-                decode(localStorage.personalBest)?.score
-              : "Best Daily · " +
-                (decode(localStorage["ghost" + day()])?.score ||
-                  "Set a Daily score first")
-            : mode === "Challenge"
-              ? "Beat " + challenge?.score
-              : t("Endless");
+            dailyGoal(day()).label +
+            " · " +
+            profile.streak +
+            ' 🔥 <span id="reset">' +
+            countdown() +
+            "</span>"
+          : mode === "Journey"
+            ? t("Stage") +
+              " " +
+              stage +
+              " · " +
+              stages[stage - 1]
+                .join(" m / ")
+                .replace(/ m \/ (\d+) m \/ /, " m / $1 coins / ") +
+              " slides"
+            : mode === "Ghost"
+              ? personal
+                ? t("Personal best") +
+                  " · " +
+                  decode(localStorage.personalBest)?.score
+                : "Best Daily · " +
+                  (decode(localStorage["ghost" + day()])?.score ||
+                    "Set a Daily score first")
+              : mode === "Challenge"
+                ? "Beat " + challenge?.score
+                : t("Endless");
   state = mode;
   document.body.classList.remove("streak");
   ui.innerHTML =
@@ -212,7 +218,9 @@ function prepare() {
     "</h2><p>" +
     desc +
     '</p></header><div class="equipment">' +
-    choices(icon) +
+    (mode === "Cup"
+      ? "<strong>Ravi · " + t("Tea Boost") + "</strong>"
+      : choices(icon)) +
     "</div><footer>" +
     menuButton("Home") +
     b("Start", "Start", true).replace(">", ">" + icon("Play")) +
@@ -321,6 +329,14 @@ function resume() {
       (prefs.tilt
         ? `<button id="recenter" aria-label="${t("Recenter")}" data-id="Recenter">◎</button>`
         : "") +
+      (g.adventure && g.rider >= 0 && g.specialTick < 0
+        ? '<button id="special" ' +
+          (g.tick < 240 ? "disabled" : "") +
+          ' data-id="Special">' +
+          t(powers[g.skill]) +
+          (g.tick < 240 ? " · " + Math.ceil((240 - g.tick) / 60) : "") +
+          "</button>"
+        : "") +
       (training
         ? '<div class="note"><span></span> ' + iconButton("Skip") + "</div>"
         : "");
@@ -350,11 +366,13 @@ function start(fromTutorial = false) {
   ghost = race ? new Ghost(race) : undefined;
   g = new Run(
     race?.seed ??
-      (mode === "Journey"
-        ? stage * 137
-        : mode === "Daily" || mode === "Ghost"
-          ? date
-          : undefined),
+      (mode === "Cup"
+        ? cupSeed(date)
+        : mode === "Journey"
+          ? stage * 137
+          : mode === "Daily" || mode === "Ghost"
+            ? date
+            : undefined),
   );
   if (race) g.expanded = race.expanded === true;
   if (training) g.expanded = false;
@@ -362,7 +380,16 @@ function start(fromTutorial = false) {
     g.rider = race ? (race.rider ?? -1) : profile.gear[0];
     g.depart(race?.departure ?? (mode === "Tour" ? departure : 0));
   }
-  loadout(g);
+  g.adventure = !training && (!race || !!race.adventure);
+  if (
+    !training &&
+    (mode === "Cup" ||
+      (mode === "Challenge" &&
+        race?.seed === cupSeed(date) &&
+        race.rider === 0))
+  ) {
+    g.rider = 0;
+  } else loadout(g);
   if (!training && mode === "Daily" && profile.day !== date) {
     profile.streak = profile.day === date - 1 ? profile.streak + 1 : 1;
     profile.day = date;
@@ -402,7 +429,7 @@ function bank() {
   if (
     !revived &&
     !cameraMode.clip &&
-    ["Play", "Daily", "Journey"].includes(mode)
+    ["Play", "Daily", "Journey", "Cup"].includes(mode)
   )
     enqueue(g, mode, date, stage);
   if (
@@ -415,6 +442,13 @@ function bank() {
   }
   if (won && mode === "Tour")
     profile.routes |= 1 << ((departure + tripLength / 384) % 6);
+  if (mode === "Cup" && !revived && !training) {
+    profile.cupBest = Math.max(
+      profile.cup === g.seed ? profile.cupBest : 0,
+      g.score,
+    );
+    profile.cup = g.seed;
+  }
   extras = bankExtras(g, mode === "Daily" ? date : null, previous);
   reward(g, previous);
   save();
@@ -440,7 +474,7 @@ function card() {
       <h2>${won ? "Victory!" : t("Finish")}</h2>
       <p>${title()} · ${locationName(g.d)}</p>
       <h1>${g.score.toLocaleString()} <small>pts</small></h1>
-      <div id="rank">${icon("Scores")}${t("Best")} ${profile.best.toLocaleString()}</div>
+      <div id="rank">${icon("Scores")}${t("Best")} ${(mode === "Cup" ? profile.cupBest : profile.best).toLocaleString()}</div>
       ${extras ? `<div class="prizes">${extras}</div>` : ""}
       <div class="run-stats">
         <span>${Math.floor(g.metres)} m</span>
@@ -566,6 +600,32 @@ function choose(id: string) {
       );
       ui.querySelector(".panel")!.scrollTop = scroll;
       break;
+    case "Special":
+      if (state === "run" && !cameraMode.clip && g.activate()) {
+        document.getElementById("special")?.remove();
+        note(t(powers[g.skill]));
+      }
+      break;
+    case "Champion":
+      if (level() >= 5) {
+        profile.champion = !profile.champion;
+        save();
+        choose("Scores");
+        showBoardTab(ui, "Profile");
+      }
+      break;
+    case "Spin": {
+      const result = spin();
+      if (!result) break;
+      save();
+      const wheel = document.getElementById("wheel")!;
+      const button =
+        document.querySelector<HTMLButtonElement>('[data-id="Spin"]')!;
+      button.disabled = true;
+      wheel.style.transform = "rotate(" + (1440 - result.index * 60) + "deg)";
+      button.textContent = "+" + result.amount + " " + t("Coins");
+      break;
+    }
     case "Box":
       note(openBox());
       save();
@@ -598,6 +658,7 @@ function choose(id: string) {
     case "Stages":
       showBoardTab(ui, id);
       break;
+    case "Cup":
     case "Play":
     case "Daily":
     case "Challenge":
@@ -758,6 +819,9 @@ function action(a: string) {
   }
 }
 input(action);
+addEventListener("keydown", (e) => {
+  if (state === "run" && e.code === "KeyE" && !e.repeat) choose("Special");
+});
 onblur = () => {
   if (state === "run") choose("Pause");
 };
@@ -815,7 +879,20 @@ function tick() {
   )
     announce(g.d);
   audio(g);
-  if (!training)
+  if (g.tick <= 240 && (g.tick % 60 === 0 || g.tick === 1)) {
+    const button = document.querySelector<HTMLButtonElement>("#special");
+    if (button) {
+      button.disabled = g.tick < 240;
+      button.textContent =
+        t(powers[g.skill]) +
+        (button.disabled ? " · " + Math.ceil((240 - g.tick) / 60) : "");
+    }
+  }
+  if (
+    !training &&
+    mode !== "Cup" &&
+    !(challenge?.seed === cupSeed(date) && mode === "Challenge")
+  )
     for (let i = 0; i < 3; i++)
       if (!g.flags[i] && mission(g, i)) {
         g.flags[i] = true;
@@ -835,6 +912,7 @@ function tick() {
       (!!g.power[4] && !training) || (g.d % 384 < 48 && g.d % 384 > 16),
     );
     if (g.event === "Close call!") slow = 12;
+    if (g.hopAt === before && g.onBranch) slow = 16;
     if (
       g.event === "Crash" ||
       g.event === "Inspector!" ||

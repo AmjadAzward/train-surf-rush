@@ -1,3 +1,4 @@
+import { quality } from "../render/quality";
 import { part, railBox } from "../render/view";
 
 // Both lines share the same rail height and gauge, including taller coaches.
@@ -43,7 +44,8 @@ export function track(d: number, level: number) {
 export function chassis(x: number, s: number, length: number) {
   railBox(x, -3.195, s, 3.74, 0.215, length - 0.1, dark);
   railBox(x, -3.376, s, 1.5, 0.28, length + 0.25, beam);
-  if (s > 52) return;
+  // Distant bogies are hidden below the carriage sill in the chase view.
+  if (s > (quality.tier < 2 ? 21 : 42)) return;
   for (let end = -1; end <= 1; end += 2) {
     const pivot = s + end * (length / 2 - 2.32);
     railBox(x, -3.38, pivot, 3.46, 0.29, 2.61, dark);

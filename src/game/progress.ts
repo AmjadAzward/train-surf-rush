@@ -1,7 +1,16 @@
 import { t } from "../ui/menu";
 import { Run } from "./run";
 import { powers } from "./track";
+export const adventureDefaults = {
+  spinDate: 0,
+  souvenirs: 0,
+  cup: 0,
+  cupBest: 0,
+  season: 0,
+  champion: false,
+};
 export const profile = {
+  ...adventureDefaults,
   routes: 1,
   avatar: 0,
   decal: 0,
@@ -79,6 +88,7 @@ export function unlockItem(i: number) {
 }
 export function receipt(g: Run) {
   return {
+    treasures: g.treasures,
     coins: g.coins,
     slides: g.slides,
     words: g.completed,

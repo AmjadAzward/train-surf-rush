@@ -18,6 +18,45 @@ export class Run {
   }
   // Original saved ghosts retain their pre-expansion pickup and obstacle rules.
   expanded = true;
+  adventure = false;
+  specialTick = -1;
+  treasures = 0;
+  souvenirs = 0;
+  get skill() {
+    return this.rider === 0
+      ? 4
+      : this.rider === 1
+        ? 0
+        : this.rider === 2
+          ? 3
+          : 2;
+  }
+  activate() {
+    if (
+      !this.adventure ||
+      this.rider < 0 ||
+      this.specialTick >= 0 ||
+      this.tick < 240 ||
+      this.dead
+    )
+      return false;
+    this.specialTick = this.tick;
+    this.power[this.skill] += this.skill === 4 ? 240 : 420;
+    return true;
+  }
+  collectible(distance: number) {
+    if (!this.adventure) return "";
+    const at = distance % 384;
+    if (
+      (at === 178 || at === 106) &&
+      this.onBranch &&
+      distance < this.branchEnd
+    )
+      return "Treasure";
+    if (at === 276 && ((this.onBranch && this.rooftop) || zone(distance) === 3))
+      return "Souvenir";
+    return "";
+  }
   origin = 0;
   get metres() {
     return this.d - this.origin;
@@ -46,8 +85,13 @@ export class Run {
   get rooftop() {
     return this.hopAt - this.branchStart > 220;
   }
+  get shortcut() {
+    return (
+      this.adventure && this.hopAt >= 0 && this.hopAt - this.branchStart < 100
+    );
+  }
   get branchEnd() {
-    return this.branchStart + (this.rooftop ? 311 : 214);
+    return this.branchStart + (this.rooftop ? 311 : this.shortcut ? 119 : 214);
   }
   get onBranch() {
     return this.d >= this.hopAt && this.d < this.branchEnd;
@@ -245,6 +289,7 @@ export class Run {
       }
     }
     const gate =
+      (this.adventure && at >= 72 && at <= 80 && this.x < -0.95) ||
       (at >= 136 && at <= 148 && this.x < -0.95) ||
       (at >= 238 && at <= 246 && this.x > 0.95);
     if (
@@ -259,7 +304,11 @@ export class Run {
       this.hopAt = this.d;
       this.jump = 0;
       this.hops++;
-      this.event = this.rooftop ? "Station roof" : "Hidden express";
+      this.event = this.rooftop
+        ? "Station roof"
+        : this.shortcut
+          ? "Secret local"
+          : "Hidden express";
     }
 
     if (this.power[2]) this.extraDistance += this.speed / 60;
@@ -303,7 +352,15 @@ export class Run {
           this.trail++;
           this.pickupTick = this.tick;
           this.pickupType = -1;
-          if (boostAt(i, j)) {
+          const item = this.collectible(n * 2);
+          if (item === "Treasure") {
+            this.treasures++;
+            this.event = item;
+          } else if (item === "Souvenir") {
+            this.souvenirs |= 1 << z;
+            this.coins += 15;
+            this.event = item;
+          } else if (boostAt(i, j)) {
             const k = boostType(i, this.seed);
             this.pickupType = k;
             this.power[k] = 480 + this.duration * 60;

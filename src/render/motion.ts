@@ -22,6 +22,7 @@ export class MotionFrame extends Run {
     this.pursuit = g.pursuit;
     this.origin = g.origin;
     this.rider = g.rider;
+    this.adventure = g.adventure;
     this.branchStart = g.branchStart;
     this.landed = g.landed;
     this.fever = g.fever;

@@ -23,6 +23,8 @@ try {
     const { Run } = await mod("game/run");
     const { quality } = await mod("render/quality");
     const g = new Run(12);
+    g.adventure = true;
+    g.rider = 0;
     await (
       await mod("render/maps")
     ).mapsLoaded;
@@ -39,6 +41,7 @@ try {
         2115, 2190,
       ]) {
         g.d = d;
+        g.pursuit = d % 384 > 130 ? 270 : 0;
         g.lastCoin = Math.floor(d / 2);
         const start = performance.now();
         draw(g);

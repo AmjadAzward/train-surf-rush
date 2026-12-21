@@ -52,10 +52,11 @@ You can steer between lanes in portrait or landscape. Tap to jump and swipe down
 
 ### Shortcuts and Gold rush
 
-Watch for mint arrows on the roof. After the tutorial, a prompt tells you which lane to take and when to jump. Both routes return you to the train automatically. Follow the center coin trail once you land.
+Watch for gold and mint arrows on the roof. After the tutorial, a prompt tells you which lane to take and when to jump. All three routes return you to the train automatically. Follow the center coin trail once you land.
 
 | Route | Jump window within each outdoor area | Coin value |
 | --- | --- | --- |
+| Secret local | Left lane, 72–80 m | Double |
 | Hidden express | Left lane, 136–148 m | Double |
 | Station roof | Right lane, 238–246 m | Triple |
 
@@ -90,7 +91,18 @@ Jump from an outer lane inside the Hatton tunnel to run along the wall. Land nea
 
 Ravi builds Fever faster on coin streaks. Maya earns 40 coins for a completed word. Kavi earns two extra coins for sliding under obstacles. Nila earns six coins for a perfect landing.
 
+After four seconds, tap the ability button or press **E** once per run. Ravi activates Tea Boost for four seconds. Maya gets Magnet, Kavi gets Shield and Nila gets Double Score for seven seconds. A hit consumes the shield.
+
+### Weekly Cup
+
+Open **Scores → Weekly Cup**. Everyone starts as Ravi on the same course with no upgrades or mission bonuses. The first finish counts before any revive. The course and local best reset on Monday at 00:00 UTC. Use **Share** after your run to challenge a friend by link. Hosted rankings require the optional database setup.
+
 ## Passport and rewards
+
+**Missions → Passport** has a free coin wheel each UTC day. On either left shortcut, return to the middle lane for a treasure chest. Take the right shortcut to collect a regional souvenir worth 15 coins. In Hatton, follow the tunnel trail instead. The six keepsakes are a shell, cinnamon, drum, lamp, tea and lotus.
+
+Run 500 m in one go during April, May or December for a seasonal bonus of 100 coins once that month. These are month-long Avurudu, Vesak and Christmas challenges. At level 5, unlock the Champion kit under **Scores → Profile**.
+
 
 Open **Scores → Profile** to choose an avatar and train decal, see your awards or transfer progress. Export a JSON file on one device and import it on another. Confirming replaces the current save.
 

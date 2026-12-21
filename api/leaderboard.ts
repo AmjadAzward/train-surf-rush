@@ -3,7 +3,7 @@ export default endpoint("GET", async (db, p) => {
   const { mode, scope } = p;
   if (
     typeof mode !== "string" ||
-    !["daily", "journey", "endless"].includes(mode) ||
+    !["daily", "journey", "endless", "cup"].includes(mode) ||
     typeof scope !== "string" ||
     !["today", "week", "alltime"].includes(scope)
   )
@@ -13,6 +13,13 @@ export default endpoint("GET", async (db, p) => {
       .from("scores")
       .select("id,score,nickname", { count: "exact" })
       .eq("mode", mode);
+    if (mode === "cup")
+      q = q.gte(
+        "created_at",
+        new Date(
+          (Math.floor((Date.now() / 86400000 + 3) / 7) * 7 - 3) * 86400000,
+        ).toISOString(),
+      );
     if (p.country === "LK") q = q.eq("sri_lanka", true);
     if (scope === "today")
       q = q.gte("created_at", new Date().toISOString().slice(0, 10));

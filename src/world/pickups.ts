@@ -120,7 +120,16 @@ export function pickups(c: Chunk, g: Run, d: number) {
         ? (g.rooftop ? 4.23 : 0) * mix + 4 * mix * (1 - mix)
         : (j < 8 ? c.high : 0) + arc) +
       0.09 * Math.sin(t * 0.09 + j * 0.45);
-    if (j === 6) {
+    const item = g.collectible(n * 2);
+    if (item) {
+      const chest = item === "Treasure";
+      part(x, y, s, 0.88, 0.59, 0.57, chest ? 0x93401d : 0x027980);
+      part(x, y + 0.27, s, 0.93, 0.23, 0.62, chest ? 0xe67628 : 0x31cabb, 1);
+      for (const side of [-1, 1])
+        part(x + 0.29 * side, y, s, 0.085, 0.68, 0.61, gold);
+      part(x, y, s - 0.32, 0.23, 0.24, 0.09, cream);
+      part(x, y + 0.51, s, 0.33, 0.33, 0.11, gold, 0, 0.785);
+    } else if (j === 6) {
       part(x, y, s, 0.78, 0.88, 0.16, 0x7a1944);
       part(x, y, s - 0.08, 0.69, 0.79, 0.092, 0xfe296d);
       const word = words[zone(n * 2)],

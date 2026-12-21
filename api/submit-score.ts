@@ -39,6 +39,13 @@ export default endpoint("POST", async (db, p, token) => {
     .select("id", { head: true, count: "exact" })
     .eq("mode", p.mode)
     .gt("score", g.score);
+  if (p.mode === "cup")
+    q = q.gte(
+      "created_at",
+      new Date(
+        (Math.floor((Date.now() / 86400000 + 3) / 7) * 7 - 3) * 86400000,
+      ).toISOString(),
+    );
   if (daily_date) q = q.eq("daily_date", daily_date);
   const { count } = await q.throwOnError();
   return { player: user.id, rank: (count ?? 0) + 1 };

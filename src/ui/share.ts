@@ -65,7 +65,7 @@ export async function share(g: Run, mode: string) {
     locationName(g.d) +
     " 🚂 Beat me: " +
     url +
-    "/?challenge=" +
+    "/#challenge=" +
     encode(g);
   const files = [await poster(g)];
   if (navigator.canShare?.({ files })) {

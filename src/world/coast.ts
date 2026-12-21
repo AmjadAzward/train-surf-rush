@@ -14,6 +14,22 @@ export function coast(j: number, s: number, time: number, dark: number) {
       k % 3 === 0 ? 0xffe7ae : 0x73ebec,
     );
   }
+  if (s < 40 && s > 0) {
+    const tide = time * 1.6 + j * 0.8;
+    for (let n = 0; n < 3; n++) {
+      const crest = Math.max(0, Math.sin(tide + n * 0.45));
+      part(
+        -10.6 - n * 0.3,
+        -4.39 + crest * 0.28,
+        s + n * 1.5 - 2,
+        0.33 + crest * 0.5,
+        0.06 + crest * 0.5,
+        2.1,
+        0xc5f7ed,
+        1,
+      );
+    }
+  }
   if (j % 6 === 2 && s > 3) {
     for (let n = 0; n < 3; n++)
       for (const side of [-1, 1]) {

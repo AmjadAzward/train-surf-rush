@@ -1,4 +1,4 @@
-import { gear, profile, slot } from "../game/progress";
+import { adventureDefaults, gear, profile, slot } from "../game/progress";
 import { decode, day } from "../replay/race";
 import { save } from "./storage";
 export function snapshot() {
@@ -11,7 +11,7 @@ export function snapshot() {
   };
 }
 export function parseSave(data: ReturnType<typeof snapshot>) {
-  const p = data?.profile;
+  const p = { ...adventureDefaults, ...data?.profile };
   if (
     data?.format !== "island-1" ||
     !p ||
@@ -38,6 +38,7 @@ export function parseSave(data: ReturnType<typeof snapshot>) {
       throw Error();
   }
   if (
+    p.souvenirs > 63 ||
     p.name.length > 16 ||
     p.gear.length !== 4 ||
     p.missions.length !== 3 ||

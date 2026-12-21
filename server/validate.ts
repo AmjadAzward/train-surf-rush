@@ -1,4 +1,11 @@
-import { Ghost, day, goal, inputTick, validRoute } from "../src/replay/race.js";
+import {
+  Ghost,
+  cupSeed,
+  day,
+  goal,
+  inputTick,
+  validRoute,
+} from "../src/replay/race.js";
 export function validate(body: Record<string, unknown>) {
   const { race, mode, date, ticks, coins, distance, targets, stage } = body;
   if (
@@ -49,7 +56,18 @@ export function validate(body: Record<string, unknown>) {
     r.boost > 10
   )
     return null;
-  if (mode === "daily") {
+  if (mode === "cup") {
+    if (
+      r.seed !== cupSeed() ||
+      r.rider !== 0 ||
+      !r.adventure ||
+      !r.expanded ||
+      r.equip !== -1 ||
+      r.radius ||
+      r.duration
+    )
+      return null;
+  } else if (mode === "daily") {
     if (date !== day() || r.seed !== date) return null;
   } else if (mode === "journey") {
     if (r.seed !== stage * 137) return null;
@@ -69,6 +87,7 @@ export function validate(body: Record<string, unknown>) {
   const g = new Ghost(r);
   while (g.tick < ticks && !g.dead) {
     g.advance();
+    if (mode === "cup") continue;
     for (let i = 0; i < 3; i++)
       if (
         !g.flags[i] &&
@@ -79,6 +98,7 @@ export function validate(body: Record<string, unknown>) {
       }
   }
   if (
+    g.specialTick !== (r.specialTick ?? -1) ||
     g.tick !== ticks ||
     (!g.dead && !(mode === "journey" && goal(g, stage))) ||
     Math.floor(g.d) !== distance ||

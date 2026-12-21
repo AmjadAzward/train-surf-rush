@@ -14,7 +14,7 @@ create table public.scores (
   survival_ms integer not null check (survival_ms > 0),
   coins integer not null default 0,
   max_multiplier integer not null default 1,
-  mode text not null check (mode in ('daily','endless','journey')),
+  mode text not null check (mode in ('daily','endless','journey','cup')),
   daily_date date,
   region_reached smallint not null default 1,
   input_log jsonb,            -- compact action log for plausibility/replay checks

@@ -43,6 +43,14 @@ export function world(
   fog.far = z === 3 ? 45 : 65 + level * 11;
   fog.far -= wet * 15;
   fog.near = z === 3 ? 6 : 24;
+  // Ease into the tea valley mist without changing obstacle sightlines nearby.
+  if (z === 4) {
+    const fogBank = Math.max(
+      0,
+      Math.min(1, ((d % 384) - 14) / 48, (372 - (d % 384)) / 65),
+    );
+    fog.far -= fogBank * (9 + level * 4);
+  }
   if (level === 0) part(-14, 18, 79, 16, 16, 4, night ? 0xfffbd7 : 0xffd256, 1);
   for (let j = 0; j < 12; j++) {
     const x = j * 10 - 52;

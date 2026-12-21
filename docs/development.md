@@ -71,3 +71,7 @@ POST /api/player registers or renames the browser's random device ID. POST /api/
 With the dev server running, use `node tests/journey.mjs` to check the station map, trip setup, profile export and import, and controls across three viewport sizes and languages.
 
 For an existing Supabase installation, apply `supabase/expansion.sql` before deploying the new endpoints. Fresh installs use the complete schema. The Sri Lanka board uses voluntary profile selection. Cloud uploads create separate snapshots. Keep the recovery code private because anyone with it can retrieve that snapshot. The server stores a hash of the code. File transfers work offline without an account.
+
+### Weekly Cup
+
+Existing databases also need `supabase/cup.sql` to allow Cup scores. New installations can use `supabase/schema.sql` directly. Cup courses use the UTC Monday week. The server replays the same fixed runner, loadout and activation tick and rejects older courses. Test the wheel and Cup controls with `node tests/cup.mjs` while the development server is running.

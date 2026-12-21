@@ -1,5 +1,6 @@
 import { achievementCollection, tabBoard, type BoardTab } from "./missions";
 import { playerPanel } from "./player";
+import { cupSeed } from "../replay/race";
 import { profile } from "../game/progress";
 import { icon } from "./hud";
 import { prefs, t } from "./menu";
@@ -17,9 +18,10 @@ export function scores(online: boolean, mode: string, scope: string) {
   ] as const;
   const content = `<div class="records">
  <div class="personal-best">${icon("Scores")}<div>${t("Local best")}<strong>${profile.best.toLocaleString()}</strong></div></div>
+ <button class="cup" data-id="Cup">${icon("Scores")} ${t("Cup")} · ${profile.cup === cupSeed() ? profile.cupBest : 0} pts</button>
  <label class="control">${t("Nickname")}<input id="nickname" maxlength="16" autocomplete="off" spellcheck="false"></label>
  <div class="records-grid">${stats.map(([tone, glyph, label, n]) => `<div class="${tone}"><span class="mini-badge">${icon(glyph)}</span><b>${n.toLocaleString()}</b><span>${t(label)}</span></div>`).join("")}</div>
- ${online ? `${select("country", ["world", "LK"], "world", ["Global", "Sri Lanka"])}<div class="filters">${select("boardMode", ["daily", "endless", "journey"], mode, ["Daily", "Endless", "Journey"])}${select("scope", ["today", "week", "alltime"], scope, ["Today", "This week", "All time"])}</div><div id="board" aria-live="polite"></div>` : `<small>${t("Scores are saved on this device.")}</small>`}
+ ${online ? `${select("country", ["world", "LK"], "world", ["Global", "Sri Lanka"])}<div class="filters">${select("boardMode", ["daily", "endless", "journey", "cup"], mode, ["Daily", "Endless", "Journey", "Cup"])}${select("scope", ["today", "week", "alltime"], scope, ["Today", "This week", "All time"])}</div><div id="board" aria-live="polite"></div>` : `<small>${t("Scores are saved on this device.")}</small>`}
  </div>`;
   return tabBoard(
     [
