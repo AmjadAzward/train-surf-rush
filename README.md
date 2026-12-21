@@ -31,10 +31,12 @@ Select **Play**, choose your gear, then press **Start**. The first run includes 
 
 | Action | Touch | Keyboard | Gamepad |
 | --- | --- | --- | --- |
-| Change lanes | Swipe left or right | A / D or left / right arrows | D-pad left / right |
+| Change lanes | Swipe left or right, or enable tilt | A / D or left / right arrows | D-pad left / right |
 | Jump | Tap or swipe up | W, up arrow or Space | A |
 | Slide or dive mid-jump | Swipe down | S or down arrow | B |
 | Pause or resume | Pause or Resume button | P or Escape | Start |
+
+On a phone, turn on **Settings → Controls → Tilt steering** and allow motion access if prompted. Hold your phone comfortably when starting or resuming a run. Lean left or right to move one lane, then return to center before leaning again. Swipes stay available.
 
 Collect eight coins in a row to raise your score multiplier. A close dodge can also raise it, up to **×10**. Collect the letters of the region’s word for 30 bonus coins.
 

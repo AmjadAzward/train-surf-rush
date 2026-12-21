@@ -34,7 +34,7 @@ self.onmessage = ({ data }) => {
     profile.gear = data.gear;
     quality.reduced = data.reduced;
     quality.colorblind = data.colorblind;
-    resize(data.width, data.height);
+    resize(data.width, data.height, data.dpr);
     if (data.canvas) requestAnimationFrame(frame);
   } catch {
     globalThis.postMessage("fallback");

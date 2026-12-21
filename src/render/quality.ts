@@ -35,7 +35,16 @@ export function renderScale(
 ) {
   const tier = quality.tier;
   if (playing && quality.mode === "High") return Math.min(2, dpr);
-  const maxScale = playing ? [0.75, 0.9, 1, 1, 1.5][tier] : 1;
+  const dense = dpr > 1.5 && Math.min(width, height) <= 600;
+  const maxScale = dense
+    ? playing
+      ? [0.9, 1.15, 1.5, 1.75, 2][tier]
+      : tier === 0
+        ? 1
+        : 1.5
+    : playing
+      ? [0.75, 0.9, 1, 1, 1.5][tier]
+      : 1;
   const budget = playing
     ? [360000, 540000, 920000, 1400000, 2100000][tier]
     : 950000;

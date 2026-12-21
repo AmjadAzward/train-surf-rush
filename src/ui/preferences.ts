@@ -60,6 +60,7 @@ const controlIcons: Record<string, [string, string]> = {
   contrast: ["Photo", "streak"],
   colorblind: ["Story", "distance"],
   left: ["Runner", "runs"],
+  tilt: ["Journey", "streak"],
   haptics: ["Boost", "near"],
   sensitivity: ["Slide", "slides"],
   tutorial: ["Missions", "distance"],
@@ -69,13 +70,13 @@ const controlIcons: Record<string, [string, string]> = {
 export function settings() {
   const groups: [string, string[]][] = [
     ["Display", ["language", "quality", "reduced", "contrast", "colorblind"]],
-    ["Controls", ["left", "haptics", "sensitivity", "tutorial"]],
+    ["Controls", ["tilt", "left", "haptics", "sensitivity", "tutorial"]],
     ["Audio", ["music", "sfx"]],
   ];
   const tabs = groups.map(([name, keys]): BoardTab => [
     name,
     name,
-    `<div class="preferences">${keys.map(control).join("")}</div>${name === "Display" ? `<small>${t("Progress stays on this device. Submitted scores and nicknames are public.")}</small>` : ""}`,
+    `<div class="preferences">${keys.map(control).join("")}</div>${name === "Display" ? `<small>${t("Progress stays on this device. Submitted scores and nicknames are public.")}</small>` : name === "Controls" ? `<small role="status" id="tiltHelp">${t("tiltHelp")}</small>` : ""}`,
   ]);
   return tabBoard(tabs, "menu-page settings-board");
 }

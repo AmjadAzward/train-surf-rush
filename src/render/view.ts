@@ -73,9 +73,13 @@ export function gameplay(active: boolean) {
     resize();
   }
 }
-export function resize(width = innerWidth, height = innerHeight) {
+export function resize(
+  width = innerWidth,
+  height = innerHeight,
+  dpr = deviceScale(),
+) {
   if (!gl) return;
-  const scale = renderScale(width, height, deviceScale(), playing);
+  const scale = renderScale(width, height, dpr, playing);
   if (
     gl.getPixelRatio() !== scale ||
     gl.domElement.width !== Math.floor(width * scale) ||

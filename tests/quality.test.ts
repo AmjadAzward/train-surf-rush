@@ -30,3 +30,14 @@ test("Auto caps large displays and respects explicit high resolution", () => {
   quality.mode = "High";
   expect(renderScale(390, 780, 3, true)).toBe(2);
 });
+test("dense phones use sharper Auto rendering within the existing pixel budgets", () => {
+  quality.tier = 2;
+  expect(renderScale(390, 844, 3, true)).toBe(1.5);
+  expect(renderScale(844, 390, 3, false)).toBe(1.5);
+  quality.tier = 4;
+  expect(renderScale(390, 844, 3, true)).toBe(2);
+  quality.tier = 0;
+  expect(renderScale(430, 932, 3, true) ** 2 * 430 * 932).toBeLessThanOrEqual(
+    360001,
+  );
+});

@@ -44,6 +44,7 @@ import { restore, save } from "./core/storage";
 import "./ui/style.css";
 import { initialize, gameplay, draw, gl, resize } from "./render/view";
 import { adapt, quality } from "./render/quality";
+import { listenTilt, stopTilt, requestTilt } from "./core/tilt";
 import { input, pad } from "./core/input";
 import { Run, bot } from "./game/run";
 
@@ -102,6 +103,7 @@ let g = new Run(12),
   mode = "Play",
   training = false;
 function panel(title: string, html: string) {
+  stopTilt();
   state = title;
   if (preview) refreshPreview();
   document.body.classList.remove("streak");
@@ -206,6 +208,7 @@ function refreshPreview() {
   if (gl) resize();
   preview?.postMessage({
     animate: state === "Home",
+    dpr: devicePixelRatio,
     width: innerWidth,
     height: innerHeight,
     gear: profile.gear,
@@ -242,6 +245,7 @@ function attract() {
     preview.postMessage(
       {
         canvas,
+        dpr: devicePixelRatio,
         width: innerWidth,
         height: innerHeight,
         gear: profile.gear,
@@ -261,6 +265,7 @@ function resume() {
   if (!interactive()) return;
   gameplay(true);
   state = "run";
+  if (prefs.tilt && !cameraMode.clip) listenTilt(action, tiltFailed);
   frames = 0;
   startTime = last = performance.now();
   acc = 0;
@@ -311,6 +316,7 @@ function finish() {
     card();
     return;
   }
+  stopTilt();
   state = "replay";
   position = 0;
   ui.innerHTML =
@@ -354,6 +360,7 @@ function card() {
   stopClip();
   cameraMode.photo = false;
   bank();
+  stopTilt();
   state = "Finish";
   document.body.classList.remove("streak");
   ui.innerHTML = `<section class="panel finish">
@@ -533,7 +540,16 @@ ui.oninput = (e) => {
       value.value = rangeLabel(el.id, el.valueAsNumber);
   }
 };
-ui.onchange = (e) => {
+function tiltFailed() {
+  prefs.tilt = false;
+  apply();
+  const toggle = ui.querySelector<HTMLInputElement>("#tilt");
+  if (toggle) toggle.checked = false;
+  const help = ui.querySelector("#tiltHelp");
+  if (help) help.textContent = t("tiltError");
+  else note(t("tiltError"));
+}
+ui.onchange = async (e) => {
   const el = e.target as HTMLInputElement;
   if (el.id === "nickname") {
     profile.name = el.value.trim() || "Rider";
@@ -555,6 +571,19 @@ ui.onchange = (e) => {
     else profile.gear[i] = +el.value;
     refreshPreview();
     save();
+  }
+  if (el.id === "tilt") {
+    const help = ui.querySelector("#tiltHelp")!;
+    help.textContent = t("tiltHelp");
+    stopTilt();
+    if (el.checked) {
+      el.disabled = true;
+      const granted = await requestTilt();
+      el.disabled = false;
+      if (!el.isConnected) return;
+      if (!granted) return tiltFailed();
+      listenTilt(null, tiltFailed);
+    }
   }
   if (el.id in prefs) {
     prefs[el.id] =
