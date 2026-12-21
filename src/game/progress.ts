@@ -2,6 +2,9 @@ import { t } from "../ui/menu";
 import { Run } from "./run";
 import { powers } from "./track";
 export const profile = {
+  stamps: 0,
+  boxes: 0,
+  dailyClaim: -1,
   coins: 0,
   xp: 0,
   best: 0,
@@ -36,11 +39,17 @@ export const gear = [
   "No scarf",
   "Gold scarf",
   "Jade scarf",
+  "Nila · Surf",
+  "Ceylon Blue",
+  "Royal Gold",
 ];
 export const palette = [
   0x1154c1, 0xac2298, 0x00bbb5, 0xffba15, 0xfe3362, 0x38edba, 0x007c85,
-  0xcf2646, 0x7436ad, 0, 0xffc521, 0x00ffad,
+  0xcf2646, 0x7436ad, 0, 0xffc521, 0x00ffad, 0xff6047, 0x19509d, 0x502050,
 ];
+function slot(i: number) {
+  return i === 12 ? 0 : i >= 13 ? 2 : Math.floor(i / 3);
+}
 export const upgrades = ["duration", "radius", "boost"] as const;
 export function level() {
   return 1 + Math.floor(profile.xp / 250);
@@ -113,7 +122,7 @@ export function shopping(i: number) {
       profile.coins -= price;
       unlockItem(i);
     }
-    profile.gear[Math.floor(i / 3)] = i;
+    profile.gear[slot(i)] = i;
   } else {
     const key = upgrades[i - gear.length],
       price = (profile[key] + 1) * 75;
@@ -124,7 +133,14 @@ export function shopping(i: number) {
   }
 }
 export function shop() {
-  const groups = ["Runner", "Hat", "Train", "Scarf", "Upgrades"];
+  const groups = [
+    "Runner",
+    "Hat",
+    "Train",
+    "Scarf",
+    "Island collection",
+    "Upgrades",
+  ];
   const upgradeNames = ["Power duration", "Magnet reach", "Starting boost"];
   return groups
     .map((name, i) => {
@@ -132,7 +148,7 @@ export function shop() {
         const n = i * 3 + j,
           key = upgrades[j],
           v = profile[key],
-          upgrade = i === 4;
+          upgrade = i === 5;
         const equipped = profile.gear.includes(n),
           owned = profile.owned.includes(n);
         const price = upgrade ? (v + 1) * 75 : 25 + j * 25;
@@ -190,7 +206,7 @@ export function choices(icon: (id: string) => string) {
         '">' +
         (i === 4 ? ["None", ...powers].slice(0, profile.boost ? 6 : 1) : gear)
           .map((n, j) =>
-            i < 4 && (Math.floor(j / 3) !== i || !profile.owned.includes(j))
+            i < 4 && (slot(j) !== i || !profile.owned.includes(j))
               ? ""
               : '<option value="' +
                 (i === 4 ? j - 1 : j) +

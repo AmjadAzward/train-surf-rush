@@ -64,6 +64,7 @@ const controlIcons: Record<string, [string, string]> = {
   haptics: ["Boost", "near"],
   sensitivity: ["Slide", "slides"],
   tutorial: ["Missions", "distance"],
+  announcements: ["Train", "total"],
   music: ["Audio", "slides"],
   sfx: ["Boost", "near"],
 };
@@ -71,7 +72,7 @@ export function settings() {
   const groups: [string, string[]][] = [
     ["Display", ["language", "quality", "reduced", "contrast", "colorblind"]],
     ["Controls", ["left", "haptics", "sensitivity", "tutorial"]],
-    ["Audio", ["music", "sfx"]],
+    ["Audio", ["music", "sfx", "announcements"]],
   ];
   const tabs = groups.map(([name, keys]): BoardTab => [
     name,

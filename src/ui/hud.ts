@@ -126,5 +126,16 @@ export function updateHud(
       " " +
       Math.ceil(g.chase / 60) +
       "s</div>";
+  if (!training && g.expanded) {
+    const at = g.d % 384;
+    if (zone(g.d) !== 3 && at >= 113 && at <= 148 && !g.onBranch && !g.flight)
+      html += `<div style="--accent:#44edcf;--remaining:100%">${t(at < 136 || g.x >= -0.95 ? "Left lane" : "Jump now")}</div>`;
+    if (zone(g.d) !== 3 && at >= 226 && at <= 246 && !g.onBranch && !g.flight)
+      html += `<div style="--accent:#44edcf;--remaining:100%">${t(at < 238 || g.x <= 0.95 ? "Right lane" : "Jump now")}</div>`;
+    if (g.onBranch)
+      html += `<div style="--accent:#44edcf;--remaining:100%">${t(g.rooftop ? "Station roof" : "Hidden express")} ×${g.rooftop ? 3 : 2}</div>`;
+    const percent = g.fever ? g.fever / 3.6 : (g.charge * 100) / 32;
+    html += `<div style="--accent:#ffcb34;--remaining:${percent}%">${t(g.fever ? "Gold rush" : "Fever")} ${g.fever ? "×2 · " + Math.ceil(g.fever / 60) + "s" : Math.floor(percent) + "%"}${g.combo ? " · " + t("Combo") + " ×" + g.combo : ""}</div>`;
+  }
   markup(element("timers"), html);
 }

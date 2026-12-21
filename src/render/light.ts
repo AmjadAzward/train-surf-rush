@@ -19,6 +19,7 @@ export function dome(sky: Color, haze: Color) {
     side: BackSide,
     depthWrite: false,
     uniforms: {
+      rain: { value: 0 },
       night: { value: 0 },
       solarHeight: { value: 1 },
       skyPhoto: maps.skyPhoto,
@@ -28,7 +29,7 @@ export function dome(sky: Color, haze: Color) {
     },
     vertexShader:
       "varying vec3 ray; varying float elevation;void main(){ray=position; elevation=normalize(position).y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-    fragmentShader: `uniform float night,solarHeight;uniform sampler2D grain,skyPhoto; varying vec3 ray; varying float elevation;uniform vec3 sky;uniform vec3 haze;
+    fragmentShader: `uniform float night,solarHeight,rain;uniform sampler2D grain,skyPhoto; varying vec3 ray; varying float elevation;uniform vec3 sky;uniform vec3 haze;
 void main(){
 gl_FragColor=vec4(mix(haze,sky,smoothstep(-.05,.32,elevation)),1.);
 float sun=distance(normalize(ray),normalize(vec3(-.152,.106+.084*solarHeight+.14*night,-1.)));
@@ -51,6 +52,7 @@ if(night>.01){
  float stars=step(.982,seed)*(1.-smoothstep(.025,.18,length(fract(cell)-.5)));
  gl_FragColor.rgb+=night*(stars*.72+vec3(.24,.38,.62)*exp(-sun*14.));
 }
+gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(vec3(.21,.29,.37),vec3(.016,.026,.06),night)*(.65+.65*clouds),rain*.79);
 // Staggered ridgelines sit behind the railway at every bend.
 for(int i=0;i<3;i++){
  float layer=float(i);

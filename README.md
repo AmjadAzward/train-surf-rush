@@ -2,7 +2,7 @@
 
 <a href="https://train-surf-rush.vercel.app/"><img src="docs/assets/banner.svg" alt="Train Surf Rush on the Island Line in Sri Lanka" width="100%" /></a>
 
-[**Play now**](https://train-surf-rush.vercel.app/) · [How to play](#how-to-play) · [Tilt steering](#tilt-steering) · [Interface](#interface) · [Modes](#modes) · [Power-ups](#power-ups) · [Local setup](#local-setup) · [Deployment](#leaderboard-and-deployment)
+[**Play now**](https://train-surf-rush.vercel.app/) · [How to play](#how-to-play) · [Tilt steering](#tilt-steering) · [Interface](#interface) · [Shortcuts](#shortcuts-and-gold-rush) · [Passport](#passport-and-rewards) · [Modes](#modes) · [Power-ups](#power-ups) · [Local setup](#local-setup) · [Deployment](#leaderboard-and-deployment)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-WebGL_2-6741BD?style=for-the-badge&logo=threedotjs&logoColor=white)
@@ -50,11 +50,26 @@ Collect eight coins in a row to raise your score multiplier. A close dodge can a
 
 You can steer between lanes in portrait or landscape. Tap to jump and swipe down to slide while steering. If the runner drifts, pause and resume with your phone centered. If motion access is unavailable, swipe left or right to change lanes.
 
+### Shortcuts and Gold rush
+
+Watch for mint arrows on the roof. After the tutorial, a prompt tells you which lane to take and when to jump. Both routes return you to the train automatically. Follow the center coin trail once you land.
+
+| Route | Jump window within each outdoor area | Coin value |
+| --- | --- | --- |
+| Hidden express | Left lane, 136–148 m | Double |
+| Station roof | Right lane, 238–246 m | Triple |
+
+Each regular coin pickup adds one Fever point. A close call adds eight. At 32 points, **Gold rush** pulls in pickups from every lane and doubles regular coin payouts for six seconds. Chain close calls within seven seconds for extra coins. A collision breaks the chain.
+
 ## Island Line locations
 
 **Galle → Rambukkana → Kandy → Hatton → Ella → Badulla**
 
 The game links these Sri Lankan places on a fictional route. Each area opens with a sign in Sinhala, Tamil and English. The name stays beside your distance in your selected language. The smaller stops along the way are fictional.
+
+Look out for the fort ramparts and the Colombo skyline on the coast, an elephant crossing near Rambukkana, a Perahera-inspired procession in Kandy and the nine arches at Ella. Monsoon showers vary by route. The loading screen features a different area each day.
+
+**Settings → Audio → Station announcements** uses an available local speech voice. Devices without a suitable voice play a chime. Reduced motion hides the rain streaks.
 
 ## Modes
 
@@ -63,9 +78,23 @@ The game links these Sri Lankan places on a fictional route. Each area opens wit
 | **Endless** | Set a personal best along the Island Line from Galle to Badulla. |
 | **Daily** | Race the same route as other players until midnight UTC. |
 | **Journey** | Meet each stage’s distance, coin and slide targets in a single run across 12 stages. |
-| **Ghost** | Finish a Daily run, then race your saved recording on that route. |
+| **Ghost** | Race your best saved Endless run or today’s best Daily run. Each ghost follows its original route. |
 
 After a run, select **Retry** for another attempt or **Share** to send a score challenge. **Story** and **Photo** export images. **Save clip** records the replay on supported browsers.
+
+## Passport and rewards
+
+<p align="center">
+  <a href="docs/assets/passport.png"><img src="docs/assets/passport.png" width="240" alt="Passport example with three earned stamps and one unopened box" /></a>
+</p>
+
+Open **Missions → Passport** to see your travel stamps, Daily objective and unopened boxes.
+
+- Travel 55 m into a new area to collect its stamp and 25 coins once.
+- Earn a mystery box every 300 m in a run. Open it for 15, 25, 40 or 60 coins.
+- Complete the rotating objective in Daily mode for 75 coins once per UTC day.
+
+Rewards are saved at the finish. Reviving keeps your progress and pays only newly earned rewards.
 
 ## Power-ups
 
@@ -79,7 +108,7 @@ After a run, select **Retry** for another attempt or **Share** to send a score c
 
 ## Gear and settings
 
-Spend coins in the **Shop** to unlock runners, hats, train colors and scarves. Choose Ravi’s cricket kit, Maya’s batik-inspired outfit or Kavi’s checked sarong before a run.
+Spend coins in the **Shop** to unlock runners, hats, train colors and scarves. Choose Ravi’s cricket kit, Maya’s batik-inspired outfit or Kavi’s checked sarong before a run. The **Island collection** adds Nila’s surf outfit and the Ceylon Blue and Royal Gold train liveries.
 
 <p align="center">
   <a href="docs/assets/settings.png"><img src="docs/assets/settings.png" width="32%" alt="Settings with Tilt steering pinned above the Display, Controls and Audio tabs" /></a>

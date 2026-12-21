@@ -12,6 +12,7 @@ export const prefs = {
   colorblind: false,
   haptics: true,
   tilt: false,
+  announcements: true,
   sensitivity: 26,
   music: 0.38,
   sfx: 0.6,

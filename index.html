@@ -9,7 +9,7 @@
     <title>Train Surf Rush • Island Line</title>
     <meta
       name="description"
-      content="Race the roofs of Island Line through Sri Lankan tea hills, coastal villages and lantern festivals. Play the free 3D daily challenge."
+      content="Race the roofs of Island Line through Sri Lankan tea hills, coastal villages and mountain tunnels. Play the free 3D daily challenge."
     />
     <meta name="theme-color" content="#0c2a43" />
     <link rel="icon" href="/icon-192.png" />
@@ -62,19 +62,34 @@
         background: #123;
       }
       .loader {
-        margin: 40vh auto;
-        text-align: center;
-        animation: pulse 1s alternate infinite;
+        position: fixed;
+        inset: 0;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        background:
+          linear-gradient(#071e3690, #071e36f0),
+          var(--scene) center/cover;
+        gap: 12px;
+        color: #fff4dc;
       }
-      @keyframes pulse {
-        to {
-          opacity: 0.45;
-        }
+      .loader strong {
+        font: italic 1000 clamp(28px, 8vw, 54px) system-ui;
+        color: #ffdf56;
+        text-shadow: 0 4px #101e34;
+      }
+      .loader progress {
+        accent-color: #49e5c4;
       }
     </style>
   </head>
   <body>
-    <main><div class="loader">Boarding Island Line…</div></main>
+    <main>
+      <div class="loader" role="status">
+        <strong>Island Line</strong><span>Boarding…</span
+        ><progress aria-label="Loading"></progress>
+      </div>
+    </main>
     <pre id="debug"></pre>
     <script type="module" src="/src/boot.ts"></script>
   </body>

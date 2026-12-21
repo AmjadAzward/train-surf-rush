@@ -106,14 +106,20 @@ export function pickups(c: Chunk, g: Run, d: number) {
       s = n * 2 - d;
     if (n <= g.lastCoin || s > 62) continue;
     const station = c.i % 12 === 8 || c.i % 12 === 9;
-    const x = trailX(c, next, j),
+    const branch = g.onBranch && n * 2 < g.branchEnd;
+    const mix = branch ? g.routeMixAt(n * 2) : 0;
+    const x = branch ? (g.rooftop ? 6 : -6.4) * mix : trailX(c, next, j),
       t = g.tick;
     const arc =
       next.kind === "gap" || next.kind === "step"
         ? Math.max(0, (j - 10) * 0.32)
         : 0;
     const y =
-      1.02 + (j < 8 ? c.high : 0) + arc + 0.09 * Math.sin(t * 0.09 + j * 0.45);
+      1.02 +
+      (branch
+        ? (g.rooftop ? 4.23 : 0) * mix + 4 * mix * (1 - mix)
+        : (j < 8 ? c.high : 0) + arc) +
+      0.09 * Math.sin(t * 0.09 + j * 0.45);
     if (j === 6) {
       part(x, y, s, 0.78, 0.88, 0.16, 0x7a1944);
       part(x, y, s - 0.08, 0.69, 0.79, 0.092, 0xfe296d);
@@ -142,10 +148,10 @@ export function pickups(c: Chunk, g: Run, d: number) {
       boost(boostType(c.i, g.seed), x, y + 0.25, s, t);
     else {
       const pull =
-        g.power[0] && Math.abs(g.x - x) < 2.1 + g.radius
+        g.fever || (g.power[0] && Math.abs(g.x + g.routeX - x) < 2.1 + g.radius)
           ? Math.max(0, 1 - s / 11) ** 2
           : 0;
-      const px = x + (g.x - x) * pull,
+      const px = x + (g.x + g.routeX - x) * pull,
         py = y + pull * g.y + Math.sin(pull * Math.PI) * 0.72;
       const a = 0.98 * Math.sin(t * 0.087 + n * 0.51),
         sn = Math.sin(a),
@@ -173,7 +179,10 @@ export function pickups(c: Chunk, g: Run, d: number) {
         }
         if (quality.tier > 1) glow(px + curve(s), py, s - 0.24, 0.98, gold);
       }
-      if (station) part(2.43, y, s, 0.49, 0.115, 0.49, gold, 2, a, 1.57);
+      if (g.fever)
+        part(px, py + 0.48, s, 0.41, 0.095, 0.41, 0xffdf16, 2, a, 1.57);
+      if (station && !branch)
+        part(2.43, y, s, 0.49, 0.115, 0.49, gold, 2, a, 1.57);
     }
   }
 }

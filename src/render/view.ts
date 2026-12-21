@@ -1,3 +1,6 @@
+import { express } from "../world/express";
+import { rainAt } from "../game/weather";
+import { rain } from "../world/festivities";
 import { daylight } from "./daylight";
 import { signs, resetSigns, disposeSigns } from "../world/street";
 import { maps, loadMaps, disposeMaps } from "./maps";
@@ -125,6 +128,7 @@ const mat = new MeshLambertMaterial({ flatShading: false }),
   color = new Color();
 // Soft contact shade on the roof, without per-frame shadow maps.
 const shade = { value: new Vector3() },
+  wetness = { value: 0 },
   lamps = { value: new Vector3() },
   darkness = { value: 0 },
   tide = { value: 0 };
@@ -134,6 +138,8 @@ mat.onBeforeCompile = (shader) => {
   shader.uniforms.foot = shade;
   shader.uniforms.tide = tide;
   shader.uniforms.darkness = darkness;
+  shader.uniforms.reflectedSky = { value: sky };
+  shader.uniforms.wetness = wetness;
   shader.uniforms.lamps = lamps;
   shader.vertexShader =
     "attribute float finishId; flat varying float surfaceId; varying vec3 pos,localPoint; varying vec2 panel; varying float leaf;\n" +
@@ -151,7 +157,7 @@ leaf=float(dimensions.x>1.8 && instanceColor.g>instanceColor.r*1.25 && instanceC
 `,
     );
   shader.fragmentShader =
-    "flat varying float surfaceId; uniform sampler2D metalPhoto,gravelPhoto,grassPhoto,brickPhoto; uniform sampler2D grain; varying vec3 localPoint; varying vec2 panel; varying float leaf; uniform float tide,darkness; uniform vec3 lamps; uniform vec3 foot; varying vec3 pos;\n" +
+    "flat varying float surfaceId; uniform sampler2D metalPhoto,gravelPhoto,grassPhoto,brickPhoto; uniform sampler2D grain; varying vec3 localPoint; varying vec2 panel; varying float leaf; uniform float wetness,tide,darkness; uniform vec3 lamps,reflectedSky; uniform vec3 foot; varying vec3 pos;\n" +
     shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `
@@ -161,6 +167,15 @@ if(darkness>0. && pos.y<3.9 && pos.y>-.5 && pos.z>-65. && lamps.z>0.){
  vec2 offset=vec2(pos.x-lamps.y*pos.z*pos.z-2.75,mod(lamps.x-pos.z+8.,16.)-8.);
  float falloff=1.-smoothstep(0.,23.,dot(offset,offset));
  outgoingLight+=(outgoingLight+.06)*vec3(1.8,.88,.21)*falloff*darkness;
+}
+if(wetness>0. && abs(pos.y)<.18 && abs(normal.y)>.4){
+ float ripple=texture(grain,pos.xz*vec2(1.1,.17)).r;
+ float sheen=pow(1.-abs(normalize(vViewPosition).y),2.);
+ vec3 reflected=mix(reflectedSky,vec3(.45,.5,.55),.38);
+ vec2 lightUV=vec2(pos.x-lamps.y*pos.z*pos.z-2.75+(ripple-.5)*.48,mod(lamps.x-pos.z+8.,16.)-8.);
+ float streak=1.-smoothstep(.0,1.,dot(lightUV*lightUV,vec2(1.7,.045)));
+ reflected+=vec3(2.4,1.2,.29)*streak*darkness*lamps.z;
+ outgoingLight=mix(outgoingLight,outgoingLight*.68+reflected*sheen*ripple,wetness);
 }
 if(abs(pos.y-foot.y)<.065){
 vec2 delta=pos.xz-foot.xz;
@@ -427,7 +442,10 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   const seconds = g.tick / 60;
   const { night, warmth, height } = daylight(seconds);
   const motion = quality.reduced ? 0 : seconds;
-  sun.intensity = 2.28 - 1.28 * night - 0.35 * warmth;
+  const wet = rainAt(g.seed, dist);
+  gradient.material.uniforms.rain.value = wet;
+  wetness.value = wet;
+  sun.intensity = 2.28 - 0.46 * wet - 1.28 * night - 0.35 * warmth;
   sun.color.setHex(0xffddaa).lerp(sunsetLight, warmth).lerp(moonlight, night);
   sun.position.y = 8 + 6 * height + 5 * night;
   fill.intensity = 1.53 - 0.54 * night - 0.18 * warmth;
@@ -466,6 +484,19 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
       palette[profile.gear[2]],
     );
     railBox(0, y - 0.126, s, 5.6, 0.248, len - 0.046, 0x344c5a);
+    if (profile.gear[2] >= 13)
+      for (const k of [-1, 1]) {
+        railBox(
+          k * 2.59,
+          y + 0.008,
+          s,
+          0.22,
+          0.035,
+          len - 0.17,
+          profile.gear[2] === 14 ? 0xffcb60 : 0x297ddd,
+        );
+        railBox(k * 2.711, -0.8, s, 0.06, 0.25, len - 0.21, 0xffda83);
+      }
     for (let lane = -1; lane <= 1; lane++) {
       const x = lane * 1.75;
       railBox(
@@ -585,16 +616,19 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
         }
     }
   }
-  shade.value.set(g.x, g.height + 0.015, 0);
-  runner(g);
+  const offset = g.routeX;
+  shade.value.set(g.x + offset, g.height + 0.015, 0);
+  runner(g, g.x + offset);
   inspector(g);
   if (ghost && !ghost.dead)
-    runner(ghost, ghost.x, ghost.d - g.d + 1.25, 0x00ffff);
+    runner(ghost, ghost.x + ghost.routeX, ghost.d - g.d + 1.25, 0x00ffff);
 
   // Submit near roofs before the ground and scenery for early depth rejection.
   track(dist, quality.tier);
   passingTrain(dist);
-  world(dist, quality.tier, motion, night, warmth);
+  express(dist);
+  world(dist, quality.tier, motion, night, warmth, g.seed, wet);
+  if (!quality.reduced) rain(motion, wet, quality.tier, offset);
   cam.fov = cameraMode.clip
     ? 52
     : 55 + g.speed * 0.48 + (g.power[4] > 3 ? 4 : 0);
@@ -602,21 +636,21 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   const lift = g.flight ? 0.74 * g.flight : g.cameraHeight;
   const drift = quality.reduced || cameraMode.clip ? 0 : 1;
   cam.position.set(
-    g.x * 0.62 - g.lean * 0.21 * drift,
+    offset + g.x * 0.62 - g.lean * 0.21 * drift,
     3.68 +
       lift +
       drift *
         (0.018 * Math.sin(g.d * 1.72) +
           0.19 * (g.power[1] ? 0 : g.y) -
           0.32 * Math.min(1, g.slide / 8, (43 - g.slide) / 8)),
-    6.16,
+    6.16 + drift * (0.24 * Math.sin(seconds * 0.85) + 0.16 * g.y),
   );
   const menuDrop =
     !playing && cam.aspect < 1 ? (cam.aspect > 0.55 ? 1.65 : 0.92) : 0;
-  cam.lookAt(g.x * 0.35, 1 + lift - menuDrop, -5);
+  cam.lookAt(offset + g.x * 0.35, 1 + lift - menuDrop, -5);
   if (cameraMode.photo) {
-    cam.position.set(3.8, 2.45, -3.6);
-    cam.lookAt(g.x, 1, 0);
+    cam.position.set(offset + 3.8, 2.45, -3.6);
+    cam.lookAt(offset + g.x, 1, 0);
   } else if (!quality.reduced && !cameraMode.clip) {
     cam.rotation.z += bend * 10 - g.lean * 0.017;
     if (g.chase > 575) cam.position.x += 0.048 * Math.sin(g.tick * 0.9);

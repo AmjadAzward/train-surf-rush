@@ -16,6 +16,55 @@ export class Run {
     if (c.i !== i) c.set(i, this.seed);
     return c;
   }
+  // Original saved ghosts retain their pre-expansion pickup and obstacle rules.
+  expanded = true;
+  charge = 0;
+  fever = 0;
+  combo = 0;
+  comboUntil = 0;
+  hops = 0;
+  hopAt = -1000;
+  branchStart = -1000;
+  landed = -100;
+  get rooftop() {
+    return this.hopAt - this.branchStart > 220;
+  }
+  get branchEnd() {
+    return this.branchStart + (this.rooftop ? 311 : 214);
+  }
+  get onBranch() {
+    return this.d >= this.hopAt && this.d < this.branchEnd;
+  }
+  get crossing() {
+    return this.crossingAt(this.d);
+  }
+  crossingAt(distance: number) {
+    if (!this.onBranch) return 0;
+    const enter =
+      (distance - this.hopAt) /
+      (this.rooftop ? 254 - (this.hopAt - this.branchStart) : 11);
+    return Math.max(0, Math.min(1, enter, (this.branchEnd - distance) / 14));
+  }
+  routeMixAt(distance: number) {
+    const u = this.crossingAt(distance);
+    return u * u * (3 - 2 * u);
+  }
+  get routeX() {
+    if (!this.onBranch) return 0;
+    return (this.rooftop ? 6 : -6.4) * this.routeMixAt(this.d);
+  }
+  get routeHeight() {
+    return this.rooftop ? 4.23 * this.routeMixAt(this.d) : 0;
+  }
+  private energize(amount: number) {
+    if (!this.expanded || this.fever) return;
+    this.charge += amount;
+    if (this.charge >= 32) {
+      this.charge = 0;
+      this.fever = 360;
+      this.event = "Gold rush";
+    }
+  }
   reviveTick = 0;
   missions = 0;
   flags = [false, false, false];
@@ -81,6 +130,10 @@ export class Run {
   pending = "";
   until = 0;
   get y() {
+    if (this.onBranch && !this.flight) {
+      const u = this.crossing;
+      if (u < 1) return (this.rooftop ? 10 : 7) * u * (1 - u);
+    }
     return (
       this.flight ||
       this.dropHeight * (this.drop / 6) ** 2 ||
@@ -142,9 +195,32 @@ export class Run {
     if (this.chase) this.chase--;
     for (let j = 0; j < 5; j++) if (this.power[j]) this.power[j]--;
 
+    if (this.fever) this.fever--;
+    if (this.tick > this.comboUntil) this.combo = 0;
+    const airborne = this.y > 0;
     this.move();
+    const at = this.d % 384;
+    const gate =
+      (at >= 136 && at <= 148 && this.x < -0.95) ||
+      (at >= 238 && at <= 246 && this.x > 0.95);
+    if (
+      this.expanded &&
+      !this.onBranch &&
+      zone(this.d) !== 3 &&
+      gate &&
+      this.jump === 48 &&
+      !this.flight
+    ) {
+      this.branchStart = Math.floor(this.d / 384) * 384;
+      this.hopAt = this.d;
+      this.jump = 0;
+      this.hops++;
+      this.event = this.rooftop ? "Station roof" : "Hidden express";
+    }
+
     if (this.power[2]) this.extraDistance += this.speed / 60;
     this.d += this.speed / 60;
+    if (airborne && !this.y) this.landed = this.tick;
 
     this.speed = Math.min(26, 15 + this.d * 0.006) + (this.power[4] ? 4 : 0);
     const n = Math.floor(this.d / 2);
@@ -155,11 +231,12 @@ export class Run {
         z = zone(this.d),
         word = words[z],
         station = i % 12 === 8 || i % 12 === 9,
-        x = trailX(this.chunk(i), this.chunk(i + 1), j);
+        x = this.onBranch ? 0 : trailX(this.chunk(i), this.chunk(i + 1), j);
       if (n % 192 === 0) this.letters = "";
       if (j === 3) this.trail = 0;
       if (j >= 3 && j <= 13) {
         if (
+          this.fever ||
           Math.abs(x - this.x) < 1 ||
           (this.power[0] && Math.abs(x - this.x) < 2.1 + this.radius)
         ) {
@@ -182,8 +259,14 @@ export class Run {
               this.bonus();
             }
           } else {
-            this.coins += station ? 2 : 1;
+            this.coins +=
+              (this.onBranch && this.rooftop
+                ? 3
+                : station || this.onBranch
+                  ? 2
+                  : 1) * (this.fever ? 2 : 1);
             this.event = "coin";
+            this.energize(1);
             if (++this.streak % 8 === 0) this.bonus();
           }
           if (j === 13 && this.trail === 11) {
@@ -197,11 +280,12 @@ export class Run {
 
     const c = this.chunk(Math.floor((this.d + 16) / 32)),
       s = c.at - this.d;
-    this.height = this.roofAt(this.d);
+    this.height = this.onBranch ? this.routeHeight : this.roofAt(this.d);
     // Ease only the camera over the edge. Foot contact follows the actual deck.
-    this.cameraHeight = this.cameraLift();
+    this.cameraHeight = this.onBranch ? this.routeHeight : this.cameraLift();
     if (c.i > this.last && s <= 0) {
       this.last = c.i;
+      if (this.onBranch) return;
       const hit =
         c.kind === "gap" || c.kind === "step"
           ? this.y < 0.69
@@ -210,6 +294,7 @@ export class Run {
               (c.kind === "rock" ? this.y < 1.65 : !this.slide));
       if (hit && !this.power[1] && !this.power[4]) {
         this.impact = this.tick;
+        this.combo = 0;
         this.streak = 0;
         if (this.power[3]) {
           this.power[3] = 0;
@@ -233,6 +318,12 @@ export class Run {
           this.near++;
           this.bonus();
           this.event = "Close call!";
+          if (this.expanded) {
+            this.combo++;
+            this.comboUntil = this.tick + 420;
+            this.coins += 2 * (Math.min(this.combo, 5) - 1);
+            this.energize(8);
+          }
         }
       }
     }

@@ -69,6 +69,22 @@ export function outfit(
   lean: number,
   beat: number,
 ) {
+  if (style === 12) {
+    part(x, y - 0.12, s - 0.22, 0.57, 0.55, 0.125, 0x093654, 1);
+    for (let i = -2; i <= 2; i++)
+      part(
+        x + i * 0.095,
+        y - 0.13 + Math.sin(i * 1.7 + beat * 0.15) * 0.065,
+        s - 0.297,
+        0.134,
+        0.072,
+        0.04,
+        0x4bffeb,
+        1,
+      );
+    part(hipX, hip, z - 0.19, 0.51, 0.19, 0.13, 0xff7248, 1);
+    return;
+  }
   if (style === 0) {
     // A fictional club jersey. The seven is built into the mesh.
     part(

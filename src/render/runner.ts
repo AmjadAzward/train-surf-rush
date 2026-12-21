@@ -48,10 +48,13 @@ export function runner(
     stumble =
       !cop && g.chase > 567 ? Math.sin(((600 - g.chase) * Math.PI) / 33) : 0,
     base = cop ? g.roofAt(g.d + s) : g.height + g.y,
-    hip = base + 1.03 + bob - 0.75 * slide - 0.22 * stumble,
+    landing = cop
+      ? 0
+      : Math.sin(Math.min(1, Math.max(0, (g.tick - g.landed) / 10)) * Math.PI),
+    hip = base + 1.03 - 0.13 * landing + bob - 0.75 * slide - 0.22 * stumble,
     chest = hip + 0.46 - 0.26 * slide,
-    cx = x + lean * 0.19,
-    cz = s + 0.11 - 0.55 * slide + 0.27 * stumble,
+    cx = x + lean * 0.19 + 0.023 * beat,
+    cz = s + 0.11 + 0.08 * landing - 0.55 * slide + 0.27 * stumble,
     head = chest + 0.495 - 0.245 * slide,
     hx = cx + lean * 0.08,
     hz = cz + 0.08 - 0.32 * slide,
@@ -143,7 +146,7 @@ export function runner(
     );
     part(lx, ankleY, ankleZ - 0.123, 0.185, 0.075, 0.055, gold);
     const ax = cx + i * (0.363 + slide * 0.12),
-      swing = air ? -i * 0.92 : -stride * 0.98,
+      swing = air ? -i * (0.62 + 0.28 * g.y) : -stride * 0.98,
       elbowY = chest + (glide ? 0.18 : slide ? -0.12 : -0.28 * Math.cos(swing)),
       elbowZ = cz + 0.325 * Math.sin(swing) - 0.12,
       handY = elbowY + (glide ? 0.29 : slide ? 0.08 : 0.03 + 0.18 * swing),
@@ -182,7 +185,40 @@ export function runner(
   };
   for (const i of [-1, 1]) {
     face(hx + i * 0.29, head, hz, 0.14, 0.205, 0.15, skin, 1);
-    face(hx + i * 0.115, head + 0.008, hz + 0.283, 0.046, 0.057, 0.045, ink, 1);
+  }
+  for (const side of [-1, 1]) {
+    const blink = g.tick % 212 < 5;
+    face(
+      hx + side * 0.113,
+      head + 0.009,
+      hz + 0.279,
+      0.095,
+      blink ? 0.013 : 0.063,
+      0.044,
+      white,
+      1,
+    );
+    face(
+      hx + side * 0.113,
+      head + 0.009,
+      hz + 0.302,
+      0.047,
+      blink ? 0.013 : 0.051,
+      0.025,
+      ink,
+      1,
+    );
+    face(
+      hx + side * 0.115,
+      head + 0.077,
+      hz + 0.286,
+      0.122,
+      0.023,
+      0.024,
+      0x331b18,
+      1,
+      side * 0.1,
+    );
   }
   face(hx, head, hz, 0.624, 0.655, 0.627, skin, 1);
   face(hx, head + 0.105, hz - 0.096, 0.684, 0.59, 0.642, 0x241a30, 1);
@@ -229,13 +265,19 @@ export function runner(
 }
 export function inspector(g: Run) {
   if (g.chase)
-    runner(g, g.x * 0.73, -1.54 - 1.97 * (1 - g.chase / 600), 0x254672, true);
+    runner(
+      g,
+      g.routeX + g.x * 0.73,
+      -1.54 - 1.97 * (1 - g.chase / 600),
+      0x254672,
+      true,
+    );
   if (g.power[1]) {
-    part(g.x, g.height + g.y + 1.99, 0, 0.065, 1.53, 0.065, ink);
+    part(g.x + g.routeX, g.height + g.y + 1.99, 0, 0.065, 1.53, 0.065, ink);
     for (let j = 0; j < 8; j++) {
       const a = (j * Math.PI) / 4;
       part(
-        g.x + 0.58 * Math.sin(a),
+        g.x + g.routeX + 0.58 * Math.sin(a),
         g.height + g.y + 2.64,
         0.58 * Math.cos(a),
         1.11,
@@ -248,6 +290,6 @@ export function inspector(g: Run) {
         -a,
       );
     }
-    part(g.x, g.height + g.y + 2.91, 0, 0.25, 0.29, 0.25, gold, 1);
+    part(g.x + g.routeX, g.height + g.y + 2.91, 0, 0.25, 0.29, 0.25, gold, 1);
   }
 }

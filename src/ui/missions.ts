@@ -1,4 +1,5 @@
 import { level, milestones, profile, target, tasks } from "../game/progress";
+import { passport } from "./passport";
 import { icon } from "./hud";
 import { t } from "./menu";
 
@@ -33,6 +34,7 @@ export function missionBoard() {
 `,
     ],
     ["Badges", "Achievements", badges],
+    ["Passport", "Passport", passport()],
   ]);
 }
 

@@ -1,4 +1,10 @@
 const ui = document.querySelector("main")!;
+const loader = ui.querySelector<HTMLElement>(".loader")!;
+const place = Math.floor(Date.now() / 86400000) % 6;
+loader.style.setProperty("--scene", `url('/line-${place}.webp')`);
+loader.querySelector("span")!.textContent =
+  ["Galle", "Rambukkana", "Kandy", "Hatton", "Ella", "Badulla"][place] +
+  " · Sri Lanka";
 void import("./main").catch(() => {
   ui.textContent =
     "Train Surf Rush needs WebGL 2. Check your connection, enable hardware acceleration and reload.";

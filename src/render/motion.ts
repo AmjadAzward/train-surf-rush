@@ -14,6 +14,12 @@ export class MotionFrame extends Run {
       for (const c of this.chunks) c.i = -999;
     }
     this.elevation = undefined;
+    this.d = g.d;
+    this.expanded = g.expanded;
+    this.hopAt = g.hopAt;
+    this.branchStart = g.branchStart;
+    this.landed = g.landed;
+    this.fever = g.fever;
     this.tick = g.tick + 1;
     this.x = g.x;
     this.lean = g.lean;
@@ -29,6 +35,7 @@ export class MotionFrame extends Run {
     this.power[1] = Math.max(0, g.power[1] - 1);
     if (!next) this.move();
     const end = next ?? this;
+    if (!next) this.d = g.d + g.speed / 60;
     this.elevation = g.y + alpha * (end.y - g.y);
     this.x = g.x + alpha * (end.x - g.x);
     this.lean = g.lean + alpha * (end.lean - g.lean);
@@ -41,10 +48,12 @@ export class MotionFrame extends Run {
     this.tick = g.tick + alpha;
     this.speed = g.speed;
     this.d = g.d + alpha * (next ? next.d - g.d : g.speed / 60);
-    this.height = this.roofAt(this.d);
+    this.height = this.onBranch ? this.routeHeight : this.roofAt(this.d);
     this.cameraHeight = next
       ? g.cameraHeight + alpha * (next.cameraHeight - g.cameraHeight)
-      : this.cameraLift();
+      : this.onBranch
+        ? this.routeHeight
+        : this.cameraLift();
     this.chase = g.chase;
     this.lastCoin = g.lastCoin;
     this.letters = g.letters;

@@ -1,3 +1,4 @@
+import { bankExtras, openBox, dailyGoal } from "./ui/passport";
 import { settings, scores, rangeLabel } from "./ui/preferences";
 import { missionBoard, showBoardTab } from "./ui/missions";
 import { MotionFrame } from "./render/motion";
@@ -48,6 +49,7 @@ import { listenTilt, stopTilt, requestTilt } from "./core/tilt";
 import { input, pad } from "./core/input";
 import { Run, bot } from "./game/run";
 
+import { quiet, announce } from "./audio/announcements";
 import { audio, unlock, sound, tone } from "./audio/synth";
 import { button as b, t, prefs } from "./ui/menu";
 
@@ -89,6 +91,7 @@ function apply() {
   document.body.classList.toggle("contrast", !!prefs.contrast);
   document.body.classList.toggle("left", !!prefs.left);
   document.documentElement.lang = String(prefs.language);
+  if (prefs.mute) quiet();
   mute.textContent = sound.mute ? "×" : "♫";
 }
 apply();
@@ -103,6 +106,7 @@ let g = new Run(12),
   mode = "Play",
   training = false;
 function panel(title: string, html: string) {
+  quiet();
   stopTilt();
   state = title;
   if (preview) refreshPreview();
@@ -146,14 +150,21 @@ function home() {
     menuButton("Settings") +
     "</div></div>";
 }
+let personal = false;
 function prepare() {
-  if (mode === "Ghost" && !decode(localStorage["ghost" + day()])) {
-    panel("Ghost", "Set a Daily score first" + b("Daily", "Daily", true));
+  if (
+    mode === "Ghost" &&
+    !decode(localStorage["ghost" + day()]) &&
+    !decode(localStorage.personalBest)
+  ) {
+    panel("Ghost", t("ghostHelp") + b("Play", "Endless", true) + b("Daily"));
     return;
   }
   const desc =
     mode === "Daily"
       ? daily() +
+        " · " +
+        dailyGoal(day()).label +
         " · " +
         profile.streak +
         ' 🔥 <span id="reset">' +
@@ -169,9 +180,13 @@ function prepare() {
             .replace(/ m \/ (\d+) m \/ /, " m / $1 coins / ") +
           " slides"
         : mode === "Ghost"
-          ? "Best Daily · " +
-            (decode(localStorage["ghost" + day()])?.score ||
-              "Set a Daily score first")
+          ? personal
+            ? t("Personal best") +
+              " · " +
+              decode(localStorage.personalBest)?.score
+            : "Best Daily · " +
+              (decode(localStorage["ghost" + day()])?.score ||
+                "Set a Daily score first")
           : mode === "Challenge"
             ? "Beat " + challenge?.score
             : t("Endless");
@@ -284,6 +299,7 @@ function resume() {
 }
 let previous: ReturnType<typeof receipt> | undefined;
 function start() {
+  extras = "";
   previous = undefined;
   film.count = film.length = 0;
   film.highlight[119].multi = 1;
@@ -297,7 +313,9 @@ function start() {
     mode === "Challenge"
       ? challenge
       : mode === "Ghost"
-        ? decode(localStorage["ghost" + date])
+        ? decode(
+            personal ? localStorage.personalBest : localStorage["ghost" + date],
+          )
         : null;
   ghost = race ? new Ghost(race) : undefined;
   g = new Run(
@@ -308,6 +326,8 @@ function start() {
           ? date
           : undefined),
   );
+  if (race) g.expanded = race.expanded === true;
+  if (training) g.expanded = false;
   loadout(g);
   if (!training && mode === "Daily" && profile.day !== date) {
     profile.streak = profile.day === date - 1 ? profile.streak + 1 : 1;
@@ -317,6 +337,7 @@ function start() {
   resume();
 }
 function finish() {
+  quiet();
   if (!g.dead) {
     card();
     return;
@@ -330,6 +351,7 @@ function finish() {
     "</div>";
   recordClip(gl.domElement);
 }
+let extras = "";
 function bank() {
   if (paid || cameraMode.clip) return;
   paid = true;
@@ -349,6 +371,15 @@ function bank() {
     ["Play", "Daily", "Journey"].includes(mode)
   )
     enqueue(g, mode, date, stage);
+  if (
+    !revived &&
+    mode === "Play" &&
+    g.score > (decode(localStorage.personalBest)?.score ?? -1)
+  ) {
+    const code = encode(g);
+    if (code.length <= 100000) localStorage.personalBest = code;
+  }
+  extras = bankExtras(g, mode === "Daily" ? date : null, previous);
   reward(g, previous);
   save();
 }
@@ -374,6 +405,7 @@ function card() {
       <p>${title()} · ${locationName(g.d)}</p>
       <h1>${g.score.toLocaleString()} <small>pts</small></h1>
       <div id="rank">${icon("Scores")}${t("Best")} ${profile.best.toLocaleString()}</div>
+      ${extras ? `<div class="prizes">${extras}</div>` : ""}
       <div class="run-stats">
         <span>${Math.floor(g.d)} m</span>
         <span>${icon("coin")}${g.coins}</span>
@@ -472,6 +504,13 @@ function choose(id: string) {
       );
       ui.querySelector(".panel")!.scrollTop = scroll;
       break;
+    case "Box":
+      note(openBox());
+      save();
+      panel("Missions", missionBoard());
+      showBoardTab(ui, "Passport");
+      break;
+    case "Passport":
     case "Records":
     case "Display":
     case "Controls":
@@ -503,8 +542,28 @@ function choose(id: string) {
     case "Play":
     case "Daily":
     case "Challenge":
-    case "Ghost":
       mode = id;
+      prepare();
+      break;
+    case "Ghost":
+      if (decode(localStorage.personalBest)) {
+        panel(
+          "Ghost",
+          b("BestRace", "Personal best", true) +
+            (decode(localStorage["ghost" + day()])
+              ? b("DailyRace", "Daily")
+              : b("Daily")),
+        );
+        break;
+      }
+      personal = false;
+      mode = id;
+      prepare();
+      break;
+    case "BestRace":
+    case "DailyRace":
+      personal = id === "BestRace";
+      mode = "Ghost";
       prepare();
       break;
     case "Start":
@@ -653,7 +712,16 @@ function tick() {
     tiltTarget = undefined;
   }
   ghost?.advance();
+  const before = g.d;
   g.step();
+  if (
+    !training &&
+    !cameraMode.clip &&
+    before % 384 < 226 &&
+    g.d % 384 >= 226 &&
+    zone(g.d) !== 3
+  )
+    announce(g.d);
   audio(g);
   if (!training)
     for (let i = 0; i < 3; i++)
@@ -663,6 +731,12 @@ function tick() {
         g.bonus();
         if (!cameraMode.clip) note(tasks[i] + " ✓ +50 🟡");
       }
+  if (
+    !training &&
+    !cameraMode.clip &&
+    Math.floor(before / 300) < Math.floor(g.d / 300)
+  )
+    note(t("Mystery box") + " +1");
   if (!quality.reduced && !cameraMode.clip) {
     document.body.classList.toggle(
       "streak",
@@ -682,7 +756,11 @@ function tick() {
   }
   if (slow) slow--;
   if (g.event && g.event !== "coin" && g.event !== g.letters) {
-    if (!cameraMode.clip) note(t(g.event));
+    if (!cameraMode.clip)
+      note(
+        t(g.event) +
+          (g.event === "Close call!" && g.combo > 1 ? " ×" + g.combo : ""),
+      );
     if (prefs.haptics) navigator.vibrate?.(30);
   }
   film.push(g);

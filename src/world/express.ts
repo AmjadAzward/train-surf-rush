@@ -1,0 +1,60 @@
+import { zone } from "../game/track";
+import { railBox, part } from "../render/view";
+import { chassis, expressX as x } from "./railway";
+
+// A local moving alongside the runner between the passing train and station.
+export function express(d: number) {
+  const at = d % 384;
+  if (zone(d) === 3 || at < 49 || at > 270) return;
+  if (at > 182)
+    for (let n = 238; n <= 246; n += 4) {
+      for (const side of [-1, 1])
+        part(
+          1.75 + side * 0.25,
+          0.08,
+          n - at,
+          0.69,
+          0.06,
+          0.14,
+          0x47ffcc,
+          0,
+          0,
+          0,
+          -side * 0.63,
+        );
+    }
+  // The preceding express ends at 2*at-112. Keep a minimum 8 m gap.
+  const center = Math.min(2 * at - 176, (180 - at) * 0.84);
+  for (let i = -3; i <= 3; i++) {
+    const s = center + i * 16;
+    if (s < -17 || s > 84) continue;
+    chassis(x, s, 15.8);
+    railBox(x, -1.74, s, 5.14, 3.32, 15.87, 0x125694);
+    railBox(x, -0.12, s, 5.24, 0.24, 15.98, 0x457b87);
+    railBox(x, -0.76, s, 5.19, 0.16, 15.91, 0xffc044);
+    for (const offset of [-1.75, 0, 1.75]) {
+      railBox(x + offset, 0.012, s, 0.065, 0.026, 15.96, 0x9fd4d0);
+    }
+    if (s < 48)
+      for (let n = -3; n <= 3; n++) {
+        railBox(x + 2.58, -1.46, s + n * 2, 0.08, 1.11, 1.52, 0x142c49, s, 16);
+        railBox(x + 2.63, -1.22, s + n * 2, 0.06, 0.42, 1.35, 0xffdea2, s, 16);
+      }
+  }
+  for (let n = 136; n <= 148; n += 4) {
+    for (const side of [-1, 1])
+      part(
+        -1.75 + side * 0.25,
+        0.08,
+        n - at,
+        0.69,
+        0.06,
+        0.14,
+        0x47ffcc,
+        0,
+        0,
+        0,
+        side * 0.63,
+      );
+  }
+}

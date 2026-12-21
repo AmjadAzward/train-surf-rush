@@ -22,6 +22,7 @@ export function goal(g: Run, n: number) {
   return g.d >= d && g.coins >= c && g.slides >= s;
 }
 export type Race = {
+  expanded?: boolean;
   reviveTick?: number;
   seed: number;
   score: number;
@@ -33,6 +34,7 @@ export type Race = {
 };
 export function record(g: Run) {
   return {
+    expanded: g.expanded,
     reviveTick: g.reviveTick,
     seed: g.seed,
     score: g.score,
@@ -85,6 +87,7 @@ export class Ghost extends Run {
   cursor = 0;
   constructor(public race: Race) {
     super(race.seed);
+    this.expanded = race.expanded === true;
     this.duration = race.duration;
     this.radius = race.radius;
     if (race.equip >= 0) this.power[race.equip] = race.boost * 60;

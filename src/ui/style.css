@@ -1913,3 +1913,61 @@ main:has(.mission-board) {
     padding-inline: 6px;
   }
 }
+.mission-switch:has([data-id="Passport"]) {
+  grid-template-columns: 0.93fr 1.27fr 1fr;
+}
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.stamps > div {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-height: 86px;
+  background:
+    linear-gradient(#06132f50, #06132fe6 67%),
+    var(--scene) center/cover;
+  text-shadow: 0 1px 4px #04162c;
+  border: 1px dashed #7196bb;
+  border-radius: 16px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  color: #c8d2e4;
+}
+.stamps .stamped {
+  background:
+    linear-gradient(#06445230, #07363ed9 67%),
+    var(--scene) center/cover;
+  border: 2px solid #5ee3bc;
+  color: white;
+}
+.stamps small,
+.prizes {
+  color: #ffdb71;
+  font-size: 12px;
+}
+.stamps svg,
+.box-action svg {
+  width: 25px;
+  height: 25px;
+}
+.stamps > div:not(.stamped) svg {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.box-action {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+#passport > small {
+  color: #b9daf9;
+  font-size: 12px;
+}

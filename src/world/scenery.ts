@@ -1,3 +1,4 @@
+import { sceneEvents } from "./festivities";
 import { expressX } from "./railway";
 import { local, platform } from "./island";
 import { coast, village, palm } from "./coast";
@@ -21,6 +22,8 @@ export function world(
   time: number,
   dark: number,
   warm: number,
+  seed: number,
+  wet: number,
 ) {
   const z = zone(d),
     next = (z + 1) % 6,
@@ -37,6 +40,7 @@ export function world(
     .lerp(amber, warm)
     .lerp(blueHaze, dark);
   fog.far = z === 3 ? 45 : 65 + level * 11;
+  fog.far -= wet * 15;
   fog.near = z === 3 ? 6 : 24;
   if (level === 0) part(-14, 18, 79, 16, 16, 4, night ? 0xfffbd7 : 0xffd256, 1);
   for (let j = 0; j < 12; j++) {
@@ -53,7 +57,8 @@ export function world(
       b = zone(j * 8),
       station = j % 48 >= 32 && j % 48 < 39;
 
-    if (b !== 3 && j % 2 === 0 && s > -5 && s < 68) {
+    sceneEvents(j, s, b, time, seed, dark);
+    if (b !== 3 && !station && j % 2 === 0 && s > -5 && s < 68) {
       const x = 3.45;
       part(x, -0.3, s, 0.12, 8.8, 0.12, 0x344052, 2);
       part(x - 0.34, 4.06, s, 0.82, 0.11, 0.12, 0x364155);
@@ -118,7 +123,7 @@ export function world(
         part(-12.3, -1, s, 0.05, 3, 0.05, 0x463134, 0, 1);
       }
     }
-    if (b === 2) {
+    if (b === 2 || (b === 4 && j % 48 >= 4 && j % 48 <= 12)) {
       for (let t = 0; t < 9; t++) {
         const angle = (Math.PI * t) / 8;
         part(
@@ -135,17 +140,30 @@ export function world(
         );
       }
       part(expressX / 2, -9, s, 11.8, 8, 2, 0xc48757);
-      for (let k = 0; k < 4; k++)
-        part(17, -4 + k * 1.8, s, 24 - 4 * k, 2, 8.2, 0x62ac35);
+      if (b === 2)
+        for (let k = 0; k < 4; k++)
+          part(17, -4 + k * 1.8, s, 24 - 4 * k, 2, 8.2, 0x62ac35);
     }
     for (let k = -1; k <= 1; k += 2) {
       if (b === 0 && k < 0) continue;
+      if (k > 0) {
+        const block = j % 48;
+        if (b === 4 && block >= 4 && block <= 16) {
+          part(32, 0, s, 19, 9 + Math.cos(j) * 4, 11, 0x326533, 1);
+          part(19, -4.23, s, 18, 3 + Math.sin(j), 11, 0x538f41, 1);
+          continue;
+        }
+        if (b === 1 && Math.abs(block - 12 - Math.abs(seed % 9)) < 2) continue;
+      }
       const offset = k < 0 ? expressX : 0;
       const x = offset + k * ((b === 0 ? 9.6 : 8) + Math.sin(j * 74) * 2);
       part(offset + k * 17, -4, s, 24, 7, 13, 0x498d41, 1);
       part(offset + k * 26, 0, s, 25, 14 + Math.sin(j) * 5, 22, 0x277651, 1);
       if (station && k === 1) {
         platform(j, s, d);
+        if ((seed + b) % 2 === 0 && s < 36)
+          for (let n = 0; n < 3; n++)
+            local(6.9, s + n * 2 - 2, -0.48, j + n, "passenger", d);
         continue;
       }
       if (j % 3 === 0 && b !== 0) {
@@ -225,11 +243,10 @@ export function world(
       }
     }
   }
-  if (level >= 2 && z >= 4)
+  if (level >= 2 && z >= 4 && !wet)
     for (let j = 0; j < 120; j++) {
       const s = j % 40,
-        x = 14 * Math.sin(j * 83),
-        y = (((j * 54.24 - d * 0.7) % 14) + 14) % 14;
+        x = 14 * Math.sin(j * 83);
       if (z === 4 && j % 4 === 0)
         part(
           x,
@@ -241,14 +258,6 @@ export function world(
           0xffd345,
           1,
         );
-      part(
-        x,
-        z === 4 ? y + 5 : 10 + 6 * Math.cos(j),
-        s,
-        0.04,
-        z === 4 ? 0.52 : 0.08,
-        0.05,
-        0xffefaf,
-      );
+      if (z === 5) part(x, 10 + 6 * Math.cos(j), s, 0.04, 0.08, 0.05, 0xffefaf);
     }
 }

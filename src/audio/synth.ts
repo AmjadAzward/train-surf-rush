@@ -1,3 +1,4 @@
+import { rainAt } from "../game/weather";
 import { zone } from "../game/track";
 import { Run } from "../game/run";
 export const sound = { music: 0.38, sfx: 0.6, mute: false };
@@ -84,6 +85,15 @@ export function audio(g: Run) {
   music(ctx.currentTime, z, g.speed);
   wet.gain.value = z === 3 ? 0.45 : 0;
   if (ctx.currentTime >= next) {
+    if (sound.sfx > 0 && !g.dead) {
+      const rain = rainAt(g.seed, g.d);
+      if (rain > 0 || z === 0)
+        ambience(0.033 * rain + (z === 0 ? 0.022 : 0), rain > 0 ? 3200 : 750);
+      if (z === 1 && g.tick % 180 < 12)
+        tone(1380, 0.18, 0.026, false, "sine", 2280);
+      if (z === 2 && g.d % 384 > 195 && g.d % 384 < 252)
+        tone(185, 0.14, 0.18, false, "triangle", 62);
+    }
     next = ctx.currentTime + 3 / g.speed;
     tone(143, 0.06, 0.1, false, "triangle", 39);
     if (g.d % 384 < 50) tone(72, 0.36, 0.035, false, "sawtooth", 45);
@@ -102,4 +112,30 @@ export function audio(g: Run) {
   else if (g.event) tone(440, 0.39, 0.22, false, "sine", 1318);
   if (g.jump === 48) tone(230, 0.19, 0.1, false, "triangle", 710);
   if (g.slide === 42) tone(330, 0.17, 0.09, false, "triangle", 80);
+}
+
+let noise: AudioBuffer | undefined;
+function ambience(volume: number, frequency: number) {
+  if (!ctx) return;
+  if (!noise) {
+    noise = ctx.createBuffer(
+      1,
+      Math.floor(ctx.sampleRate * 0.5),
+      ctx.sampleRate,
+    );
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const node = ctx.createBufferSource(),
+    filter = ctx.createBiquadFilter(),
+    gain = ctx.createGain(),
+    now = ctx.currentTime;
+  node.buffer = noise;
+  filter.type = "lowpass";
+  filter.frequency.value = frequency;
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(volume * sound.sfx, now + 0.12);
+  gain.gain.linearRampToValueAtTime(0, now + 0.38);
+  node.connect(filter).connect(gain).connect(ctx.destination);
+  node.start(now, Math.random() * 0.1);
 }
