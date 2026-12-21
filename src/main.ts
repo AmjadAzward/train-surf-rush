@@ -124,7 +124,7 @@ function home() {
     profile.coins +
     "<i>★ " +
     profile.best.toLocaleString() +
-    '</i></div><div class="title"><small>✦ ISLAND LINE ✦</small>TRAIN SURF<strong>RUSH</strong></div><div class="dock">' +
+    '</i></div><div class="title"><small>ISLAND LINE · SRI LANKA</small>TRAIN SURF<strong>RUSH</strong></div><div class="dock">' +
     (challenge ? b("Challenge", "Beat " + challenge.score) : "") +
     menuButton("Play") +
     '<div class="row">' +
@@ -526,6 +526,7 @@ ui.onchange = (e) => {
     const i = +el.id.slice(4);
     if (i === 4) profile.equip = +el.value;
     else profile.gear[i] = +el.value;
+    refreshPreview();
     save();
   }
   if (el.id in prefs) {

@@ -6,6 +6,43 @@ let ctx: AudioContext | undefined,
   wet: GainNode,
   next = 0,
   beat = 0;
+// Two groups of three pulses, with offbeat plucks and a longer answering phrase.
+const tune = [
+  0, 4, 7, 9, -1, 7, 4, 2, 0, 2, -1, 4, 7, 9, 12, 14, -1, 12, 9, 7, 4, 2, -1,
+  -1,
+];
+const root = [196, 174.61, 220, 164.81, 196, 233.08];
+let nextMusic = 0;
+function music(now: number, region: number, speed: number) {
+  if (now < nextMusic || sound.music === 0) return;
+  const interval = 60 / (3 * (105 + Math.min(26, speed - 15) * 1.65));
+  nextMusic = now + interval;
+  const pulse = beat % 6,
+    base = root[region],
+    degree = tune[beat % tune.length];
+  if (pulse === 0 || pulse === 3) {
+    tone(
+      pulse === 0 ? 188 : 244,
+      0.19,
+      0.32,
+      true,
+      "sine",
+      pulse === 0 ? 61 : 92,
+    );
+    tone(base / 2, 0.31, 0.21, true, "triangle");
+  } else {
+    tone(650, 0.056, 0.082, true, "triangle", 170);
+    if (pulse === 2 || pulse === 5)
+      tone(base * 1.5, 0.089, 0.127, true, "triangle", base * 1.46);
+  }
+  if (degree >= 0) {
+    const freq = base * 2 ** (degree / 12);
+    tone(freq, interval * 1.92, 0.19, true, "triangle", freq * 0.995);
+    if (region === 2 || region === 5 || speed > 20)
+      tone(freq * 2, interval * 1.78, 0.072, true, "sine", freq * 2.008);
+  }
+  beat++;
+}
 const scale = [0, 3, 5, 7, 10, 12, 10, 7, 3, 5, 0, 7];
 export function unlock() {
   if (!window.AudioContext) return;
@@ -44,20 +81,11 @@ export function tone(
 export function audio(g: Run) {
   if (!ctx || sound.mute) return;
   const z = zone(g.d);
+  music(ctx.currentTime, z, g.speed);
   wet.gain.value = z === 3 ? 0.45 : 0;
   if (ctx.currentTime >= next) {
     next = ctx.currentTime + 3 / g.speed;
     tone(143, 0.06, 0.1, false, "triangle", 39);
-    if (++beat % 4 === 0) tone(130, 0.24, 0.27, true, "sine", 40);
-    if (beat % 2 || g.speed > 20)
-      tone(
-        220 * 2 ** ((scale[beat % 12] + z) / 12),
-        0.32,
-        0.18,
-        true,
-        "triangle",
-      );
-    if (z > 0 && beat % 4 === 2) tone(110 * 2 ** (z / 12), 0.48, 0.18, true);
     if (g.d % 384 < 50) tone(72, 0.36, 0.035, false, "sawtooth", 45);
     if (Math.abs((g.d % 384) - 256) < 2) tone(880, 0.8);
   }

@@ -695,3 +695,68 @@ button.primary,
   bottom: 0;
   background: #144764;
 }
+.title small {
+  background: #741d32;
+  border: 2px solid #ffdd7b;
+  letter-spacing: 2px;
+  color: #fff4ca;
+  font-size: clamp(9px, 2.6vw, 13px);
+  box-shadow: 0 3px #331929;
+}
+.title small:before,
+.title small:after {
+  content: "◆";
+  color: #ffbc36;
+  margin-inline: 5px;
+}
+#stop {
+  position: absolute;
+  bottom: max(8%, env(safe-area-inset-bottom));
+  background: #631830;
+  color: #fff2c4;
+  border: 2px solid #fff1c7;
+  outline: 4px solid #641b30;
+  box-shadow: 0 8px 20px #08132777;
+  border-radius: 3px;
+  text-shadow: 0 1px #431822;
+  font-size: 15px;
+  line-height: 1.45;
+  padding: 5px 28px;
+  animation: arrive 0.27s ease-out;
+}
+#stop span {
+  display: block;
+}
+#stop strong {
+  font-size: 13px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+#stop:before,
+#stop:after {
+  position: absolute;
+  top: 35%;
+  content: "◆";
+  color: #ffbd45;
+}
+#stop:before {
+  left: 9px;
+}
+#stop:after {
+  right: 9px;
+}
+main:has(.note) #stop {
+  display: none;
+}
+@media (orientation: landscape) {
+  #stop {
+    left: 16px;
+    bottom: 20px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .title small {
+    letter-spacing: 1px;
+  }
+}

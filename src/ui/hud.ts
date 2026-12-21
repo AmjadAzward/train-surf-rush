@@ -1,3 +1,4 @@
+import { stationSign } from "./stations";
 import { Run } from "../game/run";
 import { powers, words, zone } from "../game/track";
 import { prefs, t } from "./menu";
@@ -24,7 +25,7 @@ export function icon(id: string) {
     : "";
 }
 export const hud =
-  '<div id="stats"><div class="numbers"><b id="mult"></b><strong id="points">0</strong><b id="wallet">' +
+  '<div id="stop" hidden></div><div id="stats"><div class="numbers"><b id="mult"></b><strong id="points">0</strong><b id="wallet">' +
   icon("coin") +
   '<span>0</span></b></div><div id="route"></div><div id="word"></div><div id="timers"></div></div>';
 let last = -1;
@@ -35,6 +36,7 @@ export function updateHud(
   ghost?: number,
   training = false,
 ) {
+  stationSign(g.d);
   const element = (id: string) => document.getElementById(id)!;
   element("points").textContent = g.score.toLocaleString();
   element("mult").textContent = "×" + g.multi * (g.power[2] ? 2 : 1);

@@ -1,3 +1,4 @@
+import { tuk, stall } from "./island";
 import { part } from "../render/view";
 export function coast(j: number, s: number, d: number) {
   for (let k = 0; k < 8; k++) {
@@ -57,4 +58,93 @@ export function coast(j: number, s: number, d: number) {
     }
     part(x, 0.72, s - 3.12, 1.1, 2.26, 0.36, 0x6a3921);
   }
+}
+
+export function village(j: number, s: number, d: number) {
+  const i = j % 48;
+  part(7.17, -0.82, s, 7.26, 1.59, 8.27, 0xc99969);
+  part(5.38, -0.06, s, 3.51, 0.08, 8.24, 0x575963);
+  for (let k = -1; k <= 1; k += 2)
+    part(5.38 + 1.63 * k, 0, s, 0.087, 0.064, 8.12, 0xffdd9b);
+  if (i % 6 === 4 || i % 6 === 1) tuk(5.368, s, 0, i % 2 ? 0x168856 : 0xe72c28);
+  if (i % 6 === 2) stall(8.66, s, 0, d);
+  if (i === 6 || i === 22 || i === 41) {
+    part(-12.78, -3.71, s, 9, 4, 8, 0x816754, 1);
+    for (let n = 0; n < 8; n++)
+      part(
+        -12.78,
+        -1.49 + n * 1.42,
+        s,
+        3.57 - 0.182 * n,
+        1.445,
+        3.57 - 0.182 * n,
+        n === 3 || n === 6 ? 0xc93630 : 0xfff4dc,
+        2,
+      );
+    part(-12.78, 9.72, s, 3.44, 0.3, 3.44, 0x242931, 2);
+    part(-12.78, 10.53, s, 1.76, 1.52, 1.76, 0xffcd4b, 2);
+    part(-12.78, 11.327, s, 2.55, 0.486, 2.55, 0xbe2632, 2);
+    part(-12.78, 11.806, s, 1.816, 0.918, 1.816, 0xa52426, 1);
+    for (let i = -1; i <= 1; i += 2)
+      part(-12.78 + i * 0.683, 10.56, s - 0.64, 0.135, 1.539, 0.144, 0x2e3238);
+  }
+}
+
+// Fronds arch out from a curved trunk. Leave the train silhouette clear.
+export function palm(
+  x: number,
+  s: number,
+  h: number,
+  d: number,
+  detail: boolean,
+) {
+  const tilt = x < 0 ? -0.92 : 0.84;
+  for (let i = 0; i < 5; i++) {
+    const f = (i + 0.5) / 5;
+    part(
+      x + tilt * f * f,
+      -4 + (h + 4) * f,
+      s,
+      0.51 - 0.15 * f,
+      (h + 4) * 0.216,
+      0.51 - 0.15 * f,
+      i % 2 ? 0x7c482d : 0x965834,
+      2,
+      (-2 * tilt * f) / (h + 4),
+    );
+  }
+  x += tilt;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + 0.34;
+    const sway = 0.098 * Math.sin(d * 0.06 + s * 0.02 + i);
+    const count = detail ? 3 : 1;
+    for (let k = 0; k < count; k++) {
+      const u = (k + 0.5) / count;
+      const span = 3.08 * u;
+      part(
+        x + Math.sin(a) * span,
+        h + 0.65 * Math.sin(u * 3.74) + sway,
+        s + Math.cos(a) * span,
+        0.89 - u * 0.35,
+        0.238,
+        4.43 / count,
+        i % 2 ? (k === 0 ? 0x399735 : 0x67ae2a) : 0x007349,
+        1,
+        0,
+        0.64 * Math.cos(u * 3.74) * Math.cos(a),
+        -a,
+      );
+    }
+  }
+  for (let n = -1; n <= 1; n++)
+    part(
+      x + n * 0.29,
+      h - 0.17 + 0.1 * n,
+      s - 0.216,
+      0.492,
+      0.586,
+      0.49,
+      0xa8b52f,
+      1,
+    );
 }

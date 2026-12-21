@@ -1,3 +1,4 @@
+import { headwear, outfit } from "./outfits";
 import { profile, palette } from "../game/progress";
 import { Run } from "../game/run";
 import { part } from "./view";
@@ -37,6 +38,7 @@ export function runner(
   c = palette[profile.gear[0]],
   cop = false,
 ) {
+  const style = profile.gear[0];
   const phase = g.d * 0.86,
     beat = Math.sin(phase),
     air = g.y > 0,
@@ -76,7 +78,7 @@ export function runner(
     0.72,
     0.27,
     0.6,
-    cop ? 0x10203a : 0xba2724,
+    cop ? 0x10203a : style === 0 ? 0x174485 : style === 1 ? 0xca2163 : 0x086a65,
     1,
   );
   for (let i = -1; i <= 1; i += 2) {
@@ -154,23 +156,15 @@ export function runner(
       0x2d1d2c,
       1,
     );
-  part(hx, head + 0.265, hz, 0.735, 0.38, 0.74, hat, 1);
-  part(hx, head + 0.196, hz + 0.21, 0.75, 0.07, 0.68, hat, 1);
-  part(hx, head + 0.45, hz, 0.092, 0.06, 0.092, white, 1);
-  part(hx, head + 0.235, hz - 0.355, 0.31, 0.065, 0.046, ink);
   if (cop) {
+    part(hx, head + 0.27, hz, 0.74, 0.26, 0.76, ink, 2);
+    part(hx, head + 0.162, hz, 0.752, 0.063, 0.778, gold, 2);
+    part(hx, head + 0.14, hz + 0.247, 0.71, 0.06, 0.72, ink, 1);
     part(cx, chest, cz - 0.26, 0.45, 0.13, 0.05, gold);
     return;
   }
-  for (let i = -1; i <= 1; i += 2) {
-    part(hx + i * 0.325, head + 0.02, hz - 0.02, 0.115, 0.256, 0.252, ink, 1);
-    part(hx + i * 0.364, head + 0.02, hz - 0.02, 0.09, 0.167, 0.165, gold, 1);
-    part(cx + i * 0.215, chest - 0.05, cz - 0.2, 0.085, 0.52, 0.146, ink, 1);
-  }
-  part(cx, chest - 0.14, cz - 0.267, 0.54, 0.634, 0.32, 0x0c334b, 1);
-  part(cx, chest - 0.16, cz - 0.342, 0.482, 0.485, 0.249, 0x057b89, 1);
-  part(cx, chest - 0.242, cz - 0.46, 0.373, 0.159, 0.068, 0x10304a);
-  part(cx, chest - 0.06, cz - 0.47, 0.147, 0.147, 0.04, gold, 0, 0.785);
+  headwear(hx, head, hz, g.tick, hat, style);
+  outfit(style, cx, chest, cz, x, hip, s, lean, beat);
   if (profile.gear[3] !== 9) {
     const scarf = palette[profile.gear[3]];
     part(cx, chest + 0.158, cz, 0.7, 0.15, 0.59, scarf, 1);

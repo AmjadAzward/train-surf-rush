@@ -18,6 +18,7 @@ npm run dev
 Open the URL Vite prints. Use swipes, tap to jump, or use arrows, WASD and Space. P or Escape toggles pause. Gamepads support the D-pad, A, B and Start. WebGL 2 is required. Mobile testing of secure-context features needs HTTPS.
 
 * Play starts an endless run after loadout selection. The first run includes a skippable practice session.
+* Choose Ravi’s cricket kit, Maya’s batik-inspired outfit or Kavi’s checked sarong in the shop. Hat colors apply to each runner’s own headwear. The five fictional stops have Sinhala, Tamil and English signs.
 * Daily uses the UTC day as the seed. Finish one to unlock a local Ghost Race for that track. Daily numbering begins on 1 January 2024.
 * Journey has 12 stages. Meet all displayed targets in one attempt to progress.
 * Share includes a challenge URL with the seed, target and input recording. A recipient can select the challenge on the home screen. Long runs can generate links that exceed a messaging app's URL limit.
@@ -41,6 +42,7 @@ The build type-checks the client and API, creates the static site in dist and fi
 node tests/layout.mjs
 node tests/memory.mjs
 node tests/regions.mjs
+node tests/island.mjs
 node scripts/branding.mjs
 ```
 

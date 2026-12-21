@@ -24,12 +24,12 @@ export const profile = {
   name: "Rider",
 };
 export const gear = [
-  "Ravi",
-  "Maya",
-  "Kavi",
-  "Sun cap",
-  "Rose cap",
-  "Mint cap",
+  "Ravi · Cricket",
+  "Maya · Batik",
+  "Kavi · Sarong",
+  "Saffron",
+  "Hibiscus",
+  "Mint",
   "Ocean",
   "Crimson",
   "Orchid",
@@ -38,7 +38,7 @@ export const gear = [
   "Jade scarf",
 ];
 export const palette = [
-  0xff4624, 0x8245ff, 0x00bbb5, 0xffba15, 0xfe3362, 0x38edba, 0x007c85,
+  0x1154c1, 0xac2298, 0x00bbb5, 0xffba15, 0xfe3362, 0x38edba, 0x007c85,
   0xcf2646, 0x7436ad, 0, 0xffc521, 0x00ffad,
 ];
 export const upgrades = ["duration", "radius", "boost"] as const;

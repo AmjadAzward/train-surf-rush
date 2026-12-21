@@ -1,4 +1,5 @@
-import { coast } from "./coast";
+import { local, platform, lantern } from "./island";
+import { coast, village, palm } from "./coast";
 import { Color } from "three";
 import { sky, fog, part } from "../render/view";
 import { zone } from "../game/track";
@@ -16,11 +17,6 @@ const skies = [0x49c3fa, 0x98cec6, 0x89c9eb, 0x26344c, 0x141940, 0x49234f].map(
 const haze = [0xffd499, 0xbadec6, 0xe2f7fc, 0x32244a, 0x352d67, 0xff9565].map(
   (c) => new Color(c),
 );
-function person(x: number, s: number, y: number) {
-  part(x, y + 0.6, s, 0.46, 1, 0.5, 0xff6350);
-  part(x, y + 1.3, s, 0.42, 0.48, 0.45, 0x703524, 1);
-  part(x, y + 1.5, s, 0.8, 0.12, 0.8, 0xffc738, 2);
-}
 export function world(d: number, level: number) {
   const z = zone(d),
     next = (z + 1) % 6,
@@ -86,10 +82,16 @@ export function world(d: number, level: number) {
     }
     if (b === 0) {
       coast(j, s, d);
+      if (!station) village(j, s, d);
       part(-11, -4.44, s, 4, 0.08, 0.22, 0x94f7ed);
-      if (j % 4 === 0) {
+      if (j % 8 === 3) {
+        part(-8.46, -4.54, s, 7.75, 3.28, 7.36, 0xe5b672, 1);
+        palm(-7.21, s, 4.25 + Math.sin(j), d, level > 1 && s < 42);
+      }
+      if (j % 4 === 0 && j % 48 !== 0 && j % 48 !== 40) {
         part(-8, -3, s, 0.16, 4, 0.16, 0x603627);
-        person(-8, s, -1.2);
+        local(-8, s, -1.2, 0, "fisher", d);
+        part(-8, -1.31, s, 0.97, 0.18, 0.73, 0x8b5429);
         part(-9, -1, s, 0.05, 3, 0.05, 0x463134, 0, 1);
       }
     }
@@ -115,7 +117,7 @@ export function world(d: number, level: number) {
     }
     for (let k = -1; k <= 1; k += 2) {
       if (b === 0 && k < 0) continue;
-      const x = k * (8 + Math.sin(j * 74) * 2);
+      const x = k * ((b === 0 ? 9.6 : 8) + Math.sin(j * 74) * 2);
       part(k * 17, -4, s, 24, 7, 13, night ? 0x14263c : 0x498d41, 1);
       part(
         k * 26,
@@ -128,14 +130,10 @@ export function world(d: number, level: number) {
         1,
       );
       if (station && k === 1) {
-        part(6, -2, s, 6, 3, 8, 0xc09b78);
-        part(7, 1, s, 0.24, 6, 0.24, 0x164264);
-        part(6, 4, s, 6, 0.4, 8, 0xc6432d, 0, 0.13);
-        person(4, s, -0.5);
-        part(5, 2.5, s, 3, 0.7, 0.1, 0x20446c);
+        platform(j, s, d);
         continue;
       }
-      if (j % 3 === 0) {
+      if (j % 3 === 0 && !(b === 0 && j % 6 === 3)) {
         part(k * 4, -0.4, s, 0.16, 10, 0.16, 0x323746);
         part(k * 4, 4, s, 0.1, 0.1, 24, 0x232e45);
         part(k * 4, 3, s, 0.48, 1, 0.48, 0x16243b);
@@ -147,42 +145,33 @@ export function world(d: number, level: number) {
             y = -0.5 + row * 1.25 + Math.sin(j * 0.5);
           part(x, y - 1.55, s, 2.65, 3, 8.35, row % 2 ? 0x598f29 : 0x80ab38);
           part(x, y, s, 2.08, 1.5, 10, row % 2 ? 0x79c328 : 0x399932, 1);
-          if (row === 1 && j % 3 === 0) person(x, s, y + 0.54);
+          if (row === 1 && j % 3 === 0) local(x, s, y + 0.54, j, "picker", d);
         }
         continue;
       }
       const h = 5 + Math.sin(j * 13) * 2;
-      part(x, -2 + h * 0.5, s, 0.5, h + 4, 0.5, 0x74402e, 2);
       if (b === 0) {
-        for (let l = 0; l < 7; l++)
-          part(
-            x + 1.4 * Math.cos(l * 0.9),
-            h,
-            s + 1.4 * Math.sin(l * 0.9),
-            4.5,
-            0.51,
-            1.16,
-            l % 2 ? 0x169149 : 0x056449,
-            1,
-            -0.28,
-            0,
-            l * 0.9,
-          );
+        if (j % 3 === 0) continue;
+        palm(
+          j % 3 === 1 ? 7.62 : 9.02,
+          s,
+          4.43 + 1.11 * Math.sin(j),
+          d,
+          level > 1 && s < 40,
+        );
       } else {
+        part(x, -2 + h * 0.5, s, 0.5, h + 4, 0.5, 0x74402e, 2);
         part(x, h, s, 6, 6, 6, night ? 0x162e41 : 0x126343, 1);
         part(x - 1, h + 1, s, 4, 5, 4, night ? 0x26334b : 0x56ad32, 1);
 
         if (b === 5) {
           for (let l = 1; l <= 4; l++)
-            part(
-              k * l,
-              5 + 0.12 * l * l,
+            lantern(
+              k * l * 1.26,
               s,
-              0.71,
-              1,
-              0.71,
-              l % 2 ? 0xff4578 : 0xffbd11,
-              1,
+              5.34 + 0.105 * l * l,
+              d,
+              (l + j) % 2 === 0,
             );
           for (let l = 0; l < 12; l++)
             part(
