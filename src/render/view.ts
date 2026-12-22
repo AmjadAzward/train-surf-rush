@@ -1,3 +1,4 @@
+import { deck, companion } from "./gear";
 import { boarding, smooth } from "../world/boarding";
 import { express } from "../world/express";
 import { rainAt } from "../game/weather";
@@ -447,11 +448,25 @@ function drawRider(g: Run, x: number, s = 0, color?: number) {
     trickPose.multiply(pivot.makeTranslation(-x, -y, s));
     rotating = true;
   }
+  if (g.dead && cameraMode.crash > 0) {
+    const fall = smooth(cameraMode.crash);
+    const y = g.height + g.y;
+    trickPose.makeTranslation(
+      x + 0.26 * fall,
+      y + 1.1 - 0.74 * fall,
+      -s - 0.36 * fall,
+    );
+    trickPose.multiply(pivot.makeRotationX(-fall * 1.45));
+    trickPose.multiply(pivot.makeTranslation(-x, -y - 1.1, s));
+    rotating = true;
+  }
+  if (g.board && !g.flight && !g.wall) deck(g, x, s);
   runner(g, x, s, color);
   rotating = false;
 }
 const followRotation = cam.quaternion.clone();
 export const cameraMode = {
+  crash: 0,
   boarding: -1,
   fly: false,
   photo: false,
@@ -697,6 +712,7 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   const offset = lateralOffset(g, wall);
   shade.value.set(g.x + offset, g.height + 0.015, 0);
   drawRider(g, g.x + offset);
+  companion(g, g.x + offset);
   inspector(g);
   if (ghost && !ghost.dead)
     drawRider(
@@ -709,7 +725,7 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   // Submit near roofs before the ground and scenery for early depth rejection.
   track(dist, quality.tier);
   passingTrain(dist);
-  express(dist, g.adventure);
+  express(dist, g.adventure, g.golden);
   world(dist, quality.tier, motion, night, warmth, g.seed, wet, opening >= 0);
   if (opening >= 0) boarding(opening, dist);
   if (quality.tier >= 2 && wet > 0.2) {
@@ -731,6 +747,9 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   cam.fov = cameraMode.clip
     ? 52
     : 55 + g.speed * 0.48 + (g.power[4] > 3 ? 4 : 0);
+  if (!cameraMode.clip && !quality.reduced) {
+    cam.fov += 3 * smooth((g.speed - 19) / 9) - 6 * smooth(cameraMode.crash);
+  }
   cam.updateProjectionMatrix();
   const lift = g.flight ? 0.74 * g.flight : g.cameraHeight;
   const drift = quality.reduced || cameraMode.clip ? 0 : 1;
@@ -753,6 +772,7 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
     cam.lookAt(offset + g.x, 1, 0);
   } else if (!quality.reduced && !cameraMode.clip) {
     cam.rotation.z += bend * 10 - g.lean * 0.017 + wall * g.wallSide * 0.08;
+    if (g.dead) cam.rotation.z += 0.074 * smooth(cameraMode.crash);
     if (g.chase > 575) cam.position.x += 0.048 * Math.sin(g.tick * 0.9);
   }
   if (opening >= 0) {

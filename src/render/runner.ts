@@ -34,13 +34,17 @@ export function runner(
   g: Run,
   x = g.x,
   s = 0,
-  c = profile.champion
-    ? 0x008882
-    : palette[g.rider >= 0 ? g.rider : profile.gear[0]],
+  c = g.outfit
+    ? ([0x151f57, 0x772059, 0x145349, 0x28243b][g.rider === 12 ? 3 : g.rider] ??
+      0x151f57)
+    : profile.champion
+      ? 0x008882
+      : palette[g.rider >= 0 ? g.rider : profile.gear[0]],
   cop = false,
 ) {
   const style = g.rider >= 0 ? g.rider : profile.gear[0];
   // Longer strides as speed builds, with continuous phase at every boost.
+  const riding = !cop && g.board && !g.flight && !g.wall;
   const phase = g.metres * 0.74 + g.tick * 0.03,
     beat = Math.sin(phase),
     air = !cop && g.y > 0,
@@ -54,7 +58,7 @@ export function runner(
     bob = air || slide ? 0 : 0.046 * beat * beat,
     stumble =
       !cop && g.chase > 567 ? Math.sin(((600 - g.chase) * Math.PI) / 33) : 0,
-    base = cop ? g.roofAt(g.d + s) : g.height + g.y,
+    base = cop ? g.roofAt(g.d + s) : g.height + g.y + (riding ? 0.195 : 0),
     landing = cop
       ? 0
       : Math.sin(Math.min(1, Math.max(0, (g.tick - g.landed) / 10)) * Math.PI),
@@ -91,8 +95,8 @@ export function runner(
     1,
   );
   for (let i = -1; i <= 1; i += 2) {
-    const stride = i * beat,
-      fold = Math.max(0, i * Math.cos(phase)),
+    const stride = riding ? i * 0.58 : i * beat,
+      fold = riding ? 0 : Math.max(0, i * Math.cos(phase)),
       lx = x + i * 0.155;
     const thigh = slide
       ? 1.36
@@ -292,8 +296,34 @@ export function runner(
   }
   part(cx, chest + 0.16, cz - 0.183, 0.39, 0.09, 0.17, white, 1, -lean * 0.24);
   headwear(hx, head, hz, g.tick, hat, style, face);
-  outfit(style, cx, chest, cz, x, hip, s, lean, beat);
-  if (profile.champion && !cop) {
+  if (!g.outfit || cop) outfit(style, cx, chest, cz, x, hip, s, lean, beat);
+  if (g.outfit && !cop) {
+    const trim =
+      g.rider === 1
+        ? 0xff98d4
+        : g.rider === 2
+          ? 0x78f8bb
+          : g.rider === 12
+            ? 0xff7644
+            : gold;
+    part(cx, chest + 0.06, cz - 0.374, 0.145, 0.145, 0.057, trim, 0, 0.785);
+    part(cx, chest - 0.23, cz - 0.245, 0.46, 0.056, 0.085, trim);
+    for (const k of [-1, 1]) {
+      part(
+        cx + k * 0.202,
+        chest + 0.02,
+        cz - 0.257,
+        0.098,
+        0.58,
+        0.035,
+        trim,
+        0,
+        k * 0.31,
+      );
+      part(cx + k * 0.32, chest + 0.16, cz, 0.19, 0.105, 0.38, trim, 1);
+      part(x + k * 0.16, hip - 0.045, s - 0.21, 0.215, 0.065, 0.044, trim);
+    }
+  } else if (profile.champion && !cop) {
     for (const side of [-1, 1]) {
       part(
         cx + side * 0.133,

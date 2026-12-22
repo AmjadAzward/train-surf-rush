@@ -4,7 +4,7 @@ import { railBox, part } from "../render/view";
 import { chassis, expressX as x } from "./railway";
 
 // A local moving alongside the runner between the passing train and station.
-export function express(d: number, adventure = false) {
+export function express(d: number, adventure = false, golden = false) {
   const at = d % 384;
   if (zone(d) === 3 || at < 49 || at > 270) return;
   if (at > 182)
@@ -30,11 +30,19 @@ export function express(d: number, adventure = false) {
     const s = center + i * 16;
     if (s < -17 || s > 84) continue;
     chassis(x, s, 15.8);
-    railBox(x, -1.74, s, 5.14, 3.32, 15.87, 0x125694);
-    railBox(x, -0.12, s, 5.24, 0.24, 15.98, 0x457b87);
+    railBox(x, -1.74, s, 5.14, 3.32, 15.87, golden ? 0xaf550c : 0x125694);
+    railBox(x, -0.12, s, 5.24, 0.24, 15.98, golden ? 0xf0ad26 : 0x457b87);
     railBox(x, -0.76, s, 5.19, 0.16, 15.91, 0xffc044);
     for (const offset of [-1.75, 0, 1.75]) {
-      railBox(x + offset, 0.012, s, 0.065, 0.026, 15.96, 0x9fd4d0);
+      railBox(
+        x + offset,
+        0.012,
+        s,
+        0.065,
+        0.026,
+        15.96,
+        golden ? 0xfff8b5 : 0x9fd4d0,
+      );
     }
     if (s < 48)
       for (let n = -3; n <= 3; n++) {

@@ -195,5 +195,22 @@
   "Time up": "Time up",
   "Dropped coins": "Dropped 5 coins",
   "Checkpoint": "Checkpoint",
-  "Victory!": "Victory!"
+  "Victory!": "Victory!",
+  "Gear": "Gear",
+  "boardChoice": "Hoverboard",
+  "petChoice": "Companion",
+  "Coast board": "Coast board",
+  "Stunt board": "Stunt board",
+  "Parrot": "Parrot",
+  "Puppy": "Puppy",
+  "Master kit": "Master kit",
+  "Golden train": "Golden train",
+  "Board trick +6": "Board trick +6",
+  "boardHelp": "Coast changes lanes faster. Run 500 m with one runner to unlock Stunt and earn 6 coins per trick.",
+  "kitHelp": "Each runner earns a custom outfit after 1,500 m in total. Turn it on here.",
+  "Mirissa": "Mirissa",
+  "Colombo": "Colombo",
+  "Sigiriya": "Sigiriya",
+  "Nuwara Eliya": "Nuwara Eliya",
+  "Jaffna": "Jaffna"
 }

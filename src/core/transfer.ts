@@ -15,6 +15,7 @@ export function parseSave(data: ReturnType<typeof snapshot>) {
   const p = {
     ...adventureDefaults,
     ...data?.profile,
+    mastery: data?.profile?.mastery ?? [0, 0, 0, 0],
     arcadeBest: data?.profile?.arcadeBest ?? profile.arcadeBest.map(() => 0),
   };
   if (
@@ -43,6 +44,9 @@ export function parseSave(data: ReturnType<typeof snapshot>) {
       throw Error();
   }
   if (
+    p.mastery.length !== 4 ||
+    p.board > 2 ||
+    p.pet > 2 ||
     p.arcadeBest.length !== profile.arcadeBest.length ||
     p.souvenirs > 63 ||
     p.name.length > 16 ||

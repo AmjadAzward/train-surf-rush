@@ -1,3 +1,4 @@
+import { landmark } from "./landmarks";
 import { sceneEvents } from "./festivities";
 import { expressX } from "./railway";
 import { local, platform } from "./island";
@@ -73,6 +74,7 @@ export function world(
 
     // Keep the departure platform fixed in world space as the train pulls away.
     const atDeparture = opening && j < 4;
+    landmark(j, s, b, time, seed, dark);
     sceneEvents(j, s, b, time, seed, dark);
     if (
       !atDeparture &&
@@ -175,6 +177,15 @@ export function world(
       if (b === 0 && k < 0) continue;
       if (k > 0) {
         const block = j % 48;
+        // Leave a clear approach to the landmark and a continuous bank underneath.
+        if (
+          ((b === 1 || b === 5) &&
+            (block <= 5 || (block >= 22 && block <= 30))) ||
+          (b === 4 && (block === 17 || block === 18))
+        ) {
+          part(14, -2.63, s, 21, 5.16, 8.1, 0x5b8645);
+          continue;
+        }
         if (b === 4 && block >= 4 && block <= 16) {
           part(32, 0, s, 19, 9 + Math.cos(j) * 4, 11, 0x326533, 1);
           part(19, -4.23, s, 18, 3 + Math.sin(j), 11, 0x538f41, 1);

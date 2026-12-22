@@ -24,6 +24,7 @@ export function goal(g: Run, n: number) {
 }
 export const cupSeed = (date = day()) => 70000000 + Math.floor((date + 3) / 7);
 export type Race = {
+  board?: number;
   rules?: number;
   variant?: Mode;
   tricks?: boolean;
@@ -43,6 +44,7 @@ export type Race = {
 };
 export function record(g: Run) {
   return {
+    board: g.board,
     rules: g.rules,
     variant: g.variant,
     tricks: g.tricks,
@@ -99,7 +101,13 @@ export function decode(code: string | null): Race | null {
 }
 export function validRoute(r: Race) {
   return (
-    (r.rules === undefined || r.rules === 1 || r.rules === 2) &&
+    (r.rules === undefined ||
+      r.rules === 1 ||
+      r.rules === 2 ||
+      r.rules === 3) &&
+    (r.board === undefined ||
+      r.board === 0 ||
+      (r.rules === 3 && (r.board === 1 || r.board === 2))) &&
     (r.variant === undefined || modes.includes(r.variant)) &&
     (r.tricks === undefined || typeof r.tricks === "boolean") &&
     (r.adventure === undefined || typeof r.adventure === "boolean") &&
@@ -119,6 +127,7 @@ export class Ghost extends Run {
   cursor = 0;
   constructor(public race: Race) {
     super(race.seed);
+    this.board = race.board ?? 0;
     this.rules = race.rules ?? 1;
     this.variant = race.variant ?? "Endless";
     this.tricks = !!race.tricks;

@@ -61,6 +61,7 @@ export function validate(body: Record<string, unknown>) {
     if (
       r.seed !== cupSeed() ||
       r.rider !== 0 ||
+      !!r.board ||
       !r.adventure ||
       !r.expanded ||
       r.equip !== -1 ||

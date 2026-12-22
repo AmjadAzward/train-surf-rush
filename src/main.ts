@@ -1,6 +1,8 @@
 import { readLocal, writeLocal } from "./core/local";
 import { modeMenu, portrait } from "./ui/arcade";
 import { modes, type Mode } from "./game/modes";
+import { garage } from "./ui/garage";
+import { boardUnlocked, mastered } from "./game/progress";
 import { transfer } from "./ui/player";
 import { routeMap, unlocked } from "./ui/map";
 import { spin, bankExtras, openBox, dailyGoal } from "./ui/passport";
@@ -222,6 +224,12 @@ function prepare() {
     '<section class="panel setup"><header><h2>' +
     t(mode) +
     "</h2>" +
+    (mode === "Play"
+      ? '<button class="garage-link" data-id="Garage">' +
+        icon("Runner") +
+        t("Gear") +
+        "</button>"
+      : "") +
     (mode === "Play" ? modeMenu(selected) : "<p>" + desc + "</p>") +
     '</header><div class="equipment">' +
     (mode === "Cup"
@@ -423,6 +431,15 @@ function start(fromTutorial = false) {
     g.rider = 0;
   } else loadout(g);
 
+  if (!training) {
+    g.board =
+      race?.board ??
+      (race || mode === "Cup" || !boardUnlocked(profile.board)
+        ? 0
+        : profile.board);
+    g.pet = profile.pet;
+    g.outfit = profile.masterKit && mastered(g.rider);
+  }
   if (!training && mode === "Daily" && profile.day !== date) {
     profile.streak = profile.day === date - 1 ? profile.streak + 1 : 1;
     profile.day = date;
@@ -491,7 +508,11 @@ function bank() {
     profile.cup = g.seed;
   }
   extras = bankExtras(g, mode === "Daily" ? date : null, previous);
+  const unlocked = mastered(g.rider),
+    pro = boardUnlocked(2);
   reward(g, previous);
+  if (!unlocked && mastered(g.rider)) extras += " · " + t("Master kit");
+  if (!pro && boardUnlocked(2)) extras += " · " + t("Stunt board");
   save();
 }
 function title() {
@@ -649,6 +670,13 @@ function choose(id: string) {
         note(t(powers[g.skill]));
       }
       break;
+    case "Garage":
+      panel("Gear", garage() + b("ReturnPlay", "Play", true));
+      break;
+    case "ReturnPlay":
+      mode = "Play";
+      prepare();
+      break;
     case "Champion":
       if (level() >= 5) {
         profile.champion = !profile.champion;
@@ -797,6 +825,18 @@ ui.onchange = async (e) => {
     el.value = "";
     return;
   }
+  if (
+    el.id === "boardChoice" ||
+    el.id === "petChoice" ||
+    el.id === "masterKit"
+  ) {
+    if (el.id === "boardChoice" && boardUnlocked(+el.value))
+      profile.board = +el.value;
+    if (el.id === "petChoice") profile.pet = +el.value;
+    if (el.id === "masterKit") profile.masterKit = el.checked;
+    save();
+    return;
+  }
   if (el.id === "decal") {
     profile.decal = Number(el.value);
     save();
@@ -888,7 +928,10 @@ function tick() {
   if (state === "replay" || state === "highlight") {
     position += state === "replay" ? 0.3 : 0.5;
     if (
-      position >= (state === "replay" ? Math.min(film.count, 120) : film.length)
+      position >=
+      (state === "replay"
+        ? Math.min(film.count, 120) + (quality.reduced ? 0 : 12)
+        : film.length)
     )
       card();
     return;
@@ -1107,9 +1150,14 @@ function frame(now: number) {
         : replay
           ? film.at(i + 1)
           : film.highlight[i + 1];
+    cameraMode.crash =
+      replay && !quality.reduced
+        ? Math.max(0, (position - length + 1) / 12)
+        : 0;
     draw(pose.sample(current, time - i, next));
     if (replay) capture(gl.domElement);
   } else {
+    cameraMode.crash = g.dead && state === "Finish" && !quality.reduced ? 1 : 0;
     const alpha = animated ? acc * 60 : 0;
     cameraMode.boarding =
       state === "Home" && introTicks > 0 && introTicks < 300

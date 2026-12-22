@@ -3,6 +3,9 @@ import { modes } from "./modes";
 import { Run } from "./run";
 import { powers } from "./track";
 export const adventureDefaults = {
+  board: 0,
+  pet: 0,
+  masterKit: false,
   spinDate: 0,
   souvenirs: 0,
   cup: 0,
@@ -12,6 +15,7 @@ export const adventureDefaults = {
 };
 export const profile = {
   ...adventureDefaults,
+  mastery: [0, 0, 0, 0],
   arcadeBest: modes.map(() => 0),
   routes: 1,
   avatar: 0,
@@ -88,8 +92,16 @@ export function mission(g: Run, i: number) {
 export function unlockItem(i: number) {
   if (!profile.owned.includes(i)) profile.owned.push(i);
 }
+export const riders = [0, 1, 2, 12];
+export function mastered(rider: number) {
+  return profile.mastery[riders.indexOf(rider)] >= 1500;
+}
+export function boardUnlocked(id: number) {
+  return id !== 2 || profile.mastery.some((distance) => distance >= 500);
+}
 export function receipt(g: Run) {
   return {
+    metres: Math.floor(g.metres),
     treasures: g.treasures,
     coins: g.coins,
     slides: g.slides,
@@ -101,6 +113,9 @@ export function receipt(g: Run) {
 }
 export function reward(g: Run, previous?: ReturnType<typeof receipt>) {
   if (!previous) profile.runs++;
+  const index = riders.indexOf(g.rider);
+  if (index >= 0 && !g.practice)
+    profile.mastery[index] += Math.floor(g.metres) - (previous?.metres ?? 0);
   const coins = g.coins - (previous?.coins ?? 0);
   profile.coins += coins;
   profile.total += coins;

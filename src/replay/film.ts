@@ -26,6 +26,9 @@ export class Film {
   copy(f: Run, g: Run) {
     if (g.seed !== f.seed) for (const c of f.chunks) c.i = -999;
     f.rules = g.rules;
+    f.board = g.board;
+    f.pet = g.pet;
+    f.outfit = g.outfit;
     f.hopAt = g.hopAt;
     f.wall = g.wall;
     f.wallSide = g.wallSide;

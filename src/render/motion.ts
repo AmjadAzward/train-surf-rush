@@ -15,6 +15,9 @@ export class MotionFrame extends Run {
     }
     this.elevation = undefined;
     this.rules = g.rules;
+    this.board = g.board;
+    this.pet = g.pet;
+    this.outfit = g.outfit;
     this.d = g.d;
     this.expanded = g.expanded;
     this.hopAt = g.hopAt;

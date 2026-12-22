@@ -91,8 +91,22 @@ export function updateHud(
       );
     last = g.coins;
   }
+  const area = zone(g.d),
+    at = g.d % 384;
+  const scene =
+    area === 0 && at > 165 && at < 214
+      ? "Mirissa"
+      : area === 0 && at > 300
+        ? "Colombo"
+        : area === 1 && at > 157 && at < 239
+          ? "Sigiriya"
+          : area === 4 && at > 99 && at < 151
+            ? "Nuwara Eliya"
+            : area === 5 && at > 157 && at < 239
+              ? "Jaffna"
+              : "";
   element("route").textContent =
-    locationName(g.d) +
+    (scene ? t(scene) : locationName(g.d)) +
     " · " +
     Math.floor(g.metres) +
     (goal ? " / " + goal : "") +
@@ -105,6 +119,8 @@ export function updateHud(
     "<strong>" + g.letters + "</strong>" + word.slice(g.letters.length),
   );
   let html = "";
+  if (g.golden && g.d % 384 >= 45 && g.d % 384 < 214)
+    html += `<div style="--accent:#ffcb34;--remaining:100%">${t("Golden train")} ×5</div>`;
   if (g.variant !== "Endless") {
     const detail = g.timed
       ? Math.ceil(g.remaining / 60) +
@@ -157,7 +173,7 @@ export function updateHud(
       html += `<div style="--accent:#44edcf;--remaining:100%">${t(at < 136 || g.x >= -0.95 ? "Left lane" : "Jump now")}</div>`;
     if (zone(g.d) !== 3 && at >= 226 && at <= 246 && !g.onBranch && !g.flight)
       html += `<div style="--accent:#44edcf;--remaining:100%">${t(at < 238 || g.x <= 0.95 ? "Right lane" : "Jump now")}</div>`;
-    if (g.onBranch)
+    if (g.onBranch && (!g.golden || g.rooftop))
       html += `<div style="--accent:#44edcf;--remaining:100%">${t(g.rooftop ? "Station roof" : g.shortcut ? "Secret local" : "Hidden express")} ×${g.rooftop ? 3 : 2}</div>`;
     const percent = g.fever ? g.fever / 3.6 : (g.charge * 100) / 32;
     html += `<div style="--accent:#ffcb34;--remaining:${percent}%">${t(g.fever ? "Gold rush" : "Fever")} ${g.fever ? "×2 · " + Math.ceil(g.fever / 60) + "s" : Math.floor(percent) + "%"}${g.combo ? " · " + t("Combo") + " ×" + g.combo : ""}</div>`;

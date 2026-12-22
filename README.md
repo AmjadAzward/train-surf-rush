@@ -2,7 +2,7 @@
 
 <a href="https://train-surf-rush.vercel.app/"><img src="docs/assets/banner.svg" alt="Train Surf Rush on the Island Line in Sri Lanka" width="100%" /></a>
 
-[**Play now**](https://train-surf-rush.vercel.app/) · [How to play](#how-to-play) · [Tilt steering](#tilt-steering) · [Interface](#interface) · [Shortcuts](#shortcuts-and-gold-rush) · [Passport](#passport-and-rewards) · [Modes](#modes) · [Power-ups](#power-ups) · [Local setup](#local-setup) · [Deployment](#leaderboard-and-deployment)
+[**Play now**](https://train-surf-rush.vercel.app/) · [How to play](#how-to-play) · [Tilt steering](#tilt-steering) · [Interface](#interface) · [Shortcuts](#shortcuts-and-gold-rush) · [Gear](#gear-and-settings) · [Passport](#passport-and-rewards) · [Modes](#modes) · [Power-ups](#power-ups) · [Local setup](#local-setup) · [Deployment](#leaderboard-and-deployment)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-WebGL_2-6741BD?style=for-the-badge&logo=threedotjs&logoColor=white)
@@ -60,6 +60,8 @@ Watch for gold and mint arrows on the roof. After the tutorial, a prompt tells y
 | Hidden express | Left lane, 136–148 m | Double |
 | Station roof | Right lane, 238–246 m | Triple |
 
+Watch for the **Golden Express** in outdoor areas. When the train turns gold, either left shortcut pays five coins per regular pickup. Gold rush doubles that to ten. The course seed determines where the train appears, so friends racing the same challenge get the same opportunities.
+
 Each regular coin pickup adds one Fever point. A close call adds eight. At 32 points, **Gold rush** pulls in pickups from every lane and doubles regular coin payouts for six seconds. Chain close calls within seven seconds for extra coins. A collision breaks the chain.
 
 ## Island Line locations
@@ -69,6 +71,8 @@ Each regular coin pickup adds one Fever point. A close call adds eight. At 32 po
 The game links these Sri Lankan places on a fictional route. Each area opens with a sign in Sinhala, Tamil and English. The name stays beside your distance in your selected language. The smaller stops along the way are fictional.
 
 Look out for the fort ramparts and the Colombo skyline on the coast, an elephant crossing near Rambukkana, a Perahera-inspired procession in Kandy and the nine arches at Ella. Monsoon showers vary by route. The loading screen features a different area each day.
+
+Along the existing six stops, look for surfers off Mirissa, Colombo at night, Sigiriya Rock, a Nuwara Eliya hill bungalow and a temple tower inspired by Jaffna. At Rambukkana and Badulla, the course can take you past a cricket match or festival garlands.
 
 **Settings → Audio → Station announcements** uses an available local speech voice. Devices without a suitable voice play a chime. Reduced motion hides the rain streaks.
 
@@ -112,7 +116,7 @@ After four seconds, tap the ability button or press **E** once per run. Ravi act
 
 ### Weekly Cup
 
-Open **Scores → Weekly Cup**. Everyone starts as Ravi on the same course with no upgrades or mission bonuses. The first finish counts before any revive. The course and local best reset on Monday at 00:00 UTC. Use **Share** after your run to challenge a friend by link. Hosted rankings require the optional database setup.
+Open **Scores → Weekly Cup**. Everyone starts as Ravi on the same course with no hoverboards, upgrades or mission bonuses. The first finish counts before any revive. The course and local best reset on Monday at 00:00 UTC. Use **Share** after your run to challenge a friend by link. Hosted rankings require the optional database setup.
 
 ## Passport and rewards
 
@@ -149,6 +153,23 @@ Rewards are saved at the finish. Reviving keeps your progress and pays only newl
 | **Tea Boost** | Speeds up the run and protects you from obstacles. |
 
 ## Gear and settings
+
+Open **Play → Gear** to choose a hoverboard and bring along a parrot or puppy. Companions are cosmetic. Boards use the same swipe, keyboard and tilt controls as running.
+
+<p align="center">
+  <img src="docs/assets/gear.png" width="36%" alt="Gear screen with board and companion choices and four runner progress bars" />
+  <img src="docs/assets/coast-board.png" width="36%" alt="Ravi riding the Coast board beside Galle Fort with a parrot" />
+</p>
+
+| Gear | How to earn it | Effect |
+| --- | --- | --- |
+| Coast board | Available immediately | Faster lane changes |
+| Stunt board | Accumulate 500 m with any one runner | Land a trick for six coins instead of three |
+| Master kit | Accumulate 1,500 m with each runner you want to dress | Turn on Master kit to wear that runner’s special outfit |
+
+The four bars track distance across runs. Reviving only adds the extra distance you cover. New ghost recordings preserve the board used for the run. Older recordings still play without a board.
+
+The camera widens as you gain speed and follows the tumble after a crash. Enable **Reduced motion** to skip those effects.
 
 Spend coins in the **Shop** to unlock runners, hats, train colors and scarves. Choose Ravi’s cricket kit, Maya’s batik-inspired outfit or Kavi’s checked sarong before a run. The **Island collection** adds Nila’s surf outfit and the Ceylon Blue and Royal Gold train liveries.
 

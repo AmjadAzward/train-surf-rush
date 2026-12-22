@@ -11,7 +11,20 @@ import {
 import { deadlines, type Mode } from "./modes.js";
 export class Run {
   // Old ghost files keep their original pickup durations and landing rules.
-  rules = 2;
+  rules = 3;
+  board = 0;
+  pet = 0;
+  outfit = false;
+  get golden() {
+    const section = Math.floor(this.d / 384);
+    return (
+      this.rules >= 3 &&
+      this.adventure &&
+      section % 6 !== 3 &&
+      (Math.imul((this.seed + section * 31) ^ 0x54ba, 2654435761) >>> 0) % 5 ===
+        0
+    );
+  }
   variant: Mode = "Endless";
   checkpoint = 0;
   tricks = false;
@@ -299,9 +312,13 @@ export class Run {
         this.pending = "";
       }
     }
+    const limit = this.board === 1 ? 0.32 : 0.25;
     if (this.steering !== null) {
       const delta = this.steering * 1.75 - this.x;
-      const speed = Math.max(-0.25, Math.min(0.25, delta * 0.28));
+      const speed = Math.max(
+        -limit,
+        Math.min(limit, delta * (this.board === 1 ? 0.36 : 0.28)),
+      );
       this.x += Math.abs(delta) < 0.001 ? delta : speed;
       this.lean += (speed * 4 - this.lean) * 0.3;
       const lane = Math.round(this.x / 1.75);
@@ -310,7 +327,7 @@ export class Run {
       return;
     }
     this.lean += 0.32 * (Math.sign(this.lane * 1.75 - this.x) - this.lean);
-    this.x += Math.min(0.25, Math.max(-0.25, this.lane * 1.75 - this.x));
+    this.x += Math.min(limit, Math.max(-limit, this.lane * 1.75 - this.x));
   }
   private rewardLanding() {
     this.landings++;
@@ -450,11 +467,13 @@ export class Run {
             }
           } else {
             this.coins +=
-              (this.onBranch && this.rooftop
-                ? 3
-                : station || this.onBranch
-                  ? 2
-                  : 1) * (this.fever ? 2 : 1);
+              (this.onBranch && !this.rooftop && this.golden
+                ? 5
+                : this.onBranch && this.rooftop
+                  ? 3
+                  : station || this.onBranch
+                    ? 2
+                    : 1) * (this.fever ? 2 : 1);
             this.event = "coin";
             this.energize(this.rider === 0 && this.streak % 8 === 7 ? 2 : 1);
             if (++this.streak % 8 === 0) this.bonus();
@@ -538,8 +557,13 @@ export class Run {
     if (this.trick && !this.jump) {
       if (this.impact < this.trickStart) {
         this.landedTricks++;
-        this.coins += 3;
-        this.event = this.trick === 2 ? "Backflip +3" : "Spin +3";
+        this.coins += this.board === 2 ? 6 : 3;
+        this.event =
+          this.board === 2
+            ? "Board trick +6"
+            : this.trick === 2
+              ? "Backflip +3"
+              : "Spin +3";
       }
       this.trick = 0;
     }
