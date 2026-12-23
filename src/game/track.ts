@@ -72,7 +72,31 @@ export const powers = [
   "Shield",
   "Tea Boost",
 ];
-export const words = ["GALLE", "VINES", "KANDY", "LIGHT", "STARS", "LOTUS"];
+export const words = [
+  "GALLE",
+  "VINES",
+  "KANDY",
+  "LIGHT",
+  "STARS",
+  "LOTUS",
+  "SAILS",
+  "PEARL",
+  "CAVES",
+  "RIDGE",
+  "CLOUD",
+  "WINDS",
+  "REEFS",
+  "RUINS",
+  "SPICE",
+  "CLIFF",
+  "PINES",
+  "PORTS",
+];
+export const routeLength = words.length * 384;
+// Station trips with a nonzero departure wrap back to Galle on the original line.
+export function routeIndex(distance: number, origin = 0) {
+  return Math.floor(Math.max(0, distance) / 384) % (origin ? 6 : words.length);
+}
 
 // A trail bends toward the next opening over the last eight metres.
 export function trailX(c: Chunk, next: Chunk, j: number) {

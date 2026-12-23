@@ -125,6 +125,7 @@ export function sceneEvents(
   time: number,
   seed: number,
   night: number,
+  extended = false,
 ) {
   const i = j % 48;
   if (s < -10 || s > 90) return;
@@ -154,6 +155,7 @@ export function sceneEvents(
         );
     }
   }
+  if (extended && (b === 0 || b === 4)) return;
   if (b === 0 && i === 11) {
     // Ramparts, arched gateway and the fort clock tower.
     part(-21, -2.7, s, 19, 5, 16, 0xb29770);

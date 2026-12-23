@@ -1,7 +1,7 @@
 import { ticketCount, ticketCoins, tickets } from "../game/tickets";
 import { stationSign, locationName } from "./stations";
 import { Run } from "../game/run";
-import { powers, words, zone } from "../game/track";
+import { powers, words, zone, routeIndex, routeLength } from "../game/track";
 import { prefs, t } from "./menu";
 const icons: Record<string, string> = {
   Ticket:
@@ -81,7 +81,7 @@ export function updateHud(
   ghost?: number,
   training = false,
 ) {
-  stationSign(g.d);
+  stationSign(g.d, g.origin);
   const element = (id: string) => document.getElementById(id)!;
   element("points").textContent = g.score.toLocaleString();
   label(element("mult"), "×" + g.multi * (g.power[2] ? 2 : 1));
@@ -94,7 +94,7 @@ export function updateHud(
       );
     last = g.coins;
   }
-  const area = zone(g.d),
+  const area = routeIndex(g.d, g.origin),
     at = g.d % 384;
   const scene =
     area === 0 && at > 165 && at < 214
@@ -109,14 +109,16 @@ export function updateHud(
               ? "Jaffna"
               : "";
   element("route").textContent =
-    (scene ? t(scene) : locationName(g.d)) +
+    (scene ? t(scene) : locationName(g.d, undefined, g.origin)) +
     " · " +
     Math.floor(g.metres) +
     (goal ? " / " + goal : "") +
     " m" +
-    (g.metres >= 2304 ? " · Lap " + (1 + Math.floor(g.metres / 2304)) : "") +
+    (g.metres >= routeLength
+      ? " · Lap " + (1 + Math.floor(g.metres / routeLength))
+      : "") +
     (ghost ? " · 🎯 " + ghost : "");
-  const word = words[zone(g.d)];
+  const word = words[area];
   markup(
     element("word"),
     "<strong>" + g.letters + "</strong>" + word.slice(g.letters.length),

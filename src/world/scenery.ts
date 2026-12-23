@@ -7,7 +7,8 @@ import { coast, village, palm } from "./coast";
 import { Color } from "three";
 import { glow } from "../render/light";
 import { sky, fog, part, railBox, curve } from "../render/view";
-import { zone } from "../game/track";
+import { extension } from "./extension";
+import { zone, routeIndex } from "../game/track";
 const skies = [0x49c3fa, 0x98cec6, 0x89c9eb, 0x7084a1, 0x6297ce, 0x8ab5de].map(
   (c) => new Color(c),
 );
@@ -29,6 +30,7 @@ export function world(
   seed: number,
   wet: number,
   opening = false,
+  origin = 0,
 ) {
   const z = zone(d),
     next = (z + 1) % 6,
@@ -75,8 +77,15 @@ export function world(
 
     // Keep the departure platform fixed in world space as the train pulls away.
     const atDeparture = opening && j < 4;
-    landmark(j, s, b, time, seed, dark);
-    sceneEvents(j, s, b, time, seed, dark);
+    const area = routeIndex(j * 8, origin),
+      block = j % 48;
+    const extended = area >= 6;
+    const clearing = b === 1 && Math.abs(block - herdBlock(seed)) < 2;
+    const festival = b === 2 && block >= 26 && block <= 30;
+    if (!extended) landmark(j, s, b, time, seed, dark);
+    else if (!clearing && !festival)
+      extension(area, block, s, time, dark, level);
+    sceneEvents(j, s, b, time, seed, dark, extended);
     if (
       !atDeparture &&
       b !== 3 &&
@@ -107,13 +116,32 @@ export function world(
     if (b === 3) {
       for (const side of [-1, 1]) {
         railBox(side * 3.73, 0.56, s, 0.21, 2.72, 8.08, 0x314761);
-        railBox(side * 3.58, 1.64, s, 0.12, 0.114, 7.92, 0x49e8ca);
+        railBox(
+          side * 3.58,
+          1.64,
+          s,
+          0.12,
+          0.114,
+          7.92,
+          area === 9 ? 0xffaa37 : area === 15 ? 0x90bcff : 0x49e8ca,
+        );
       }
       railBox(expressX / 2, 5.92, s, 15, 0.17, 0.42, 0x46546a);
       railBox(expressX / 2, 7, s, 18, 2, 8.1, 0x192032);
       for (let k = -1; k <= 1; k += 2) {
         const wall = expressX / 2 + k * 8.14;
-        railBox(wall, 1, s, 1.65, 12, 8.1, 0x4c5062, s, 8.1, 3);
+        railBox(
+          wall,
+          1,
+          s,
+          1.65,
+          12,
+          8.1,
+          area === 9 ? 0x95654d : area === 15 ? 0x375574 : 0x4c5062,
+          s,
+          8.1,
+          3,
+        );
         const face = wall - k * 0.825;
         railBox(face - k * 0.09, 1, s + 3.66, 0.21, 10, 0.46, 0x384153, s, 8.1);
         railBox(face - k * 0.13, 3, s, 0.26, 1.5, 0.72, 0x131c29);
@@ -139,10 +167,10 @@ export function world(
       continue;
     }
     if (b === 0) {
-      coast(j, s, time, dark);
-      if (!station && !atDeparture) village(j, s, d, time, dark);
+      coast(j, s, time, dark, area);
+      if (!station && !atDeparture) village(j, s, d, time, dark, area);
       part(-11, -4.44, s, 4, 0.08, 0.22, 0x94f7ed);
-      if (j % 8 === 3) {
+      if (!extended && j % 8 === 3) {
         part(-14.46, -4.54, s, 7.75, 3.28, 7.36, 0xe5b672, 1);
         palm(-13.21, s, 4.25 + Math.sin(j), time, level > 1 && s < 42);
       }
@@ -153,7 +181,7 @@ export function world(
         part(-12.3, -1, s, 0.05, 3, 0.05, 0x463134, 0, 1);
       }
     }
-    if (b === 2 || (b === 4 && j % 48 >= 4 && j % 48 <= 12)) {
+    if (b === 2 || (!extended && b === 4 && j % 48 >= 4 && j % 48 <= 12)) {
       for (let t = 0; t < 9; t++) {
         const angle = (Math.PI * t) / 8;
         part(
@@ -177,7 +205,7 @@ export function world(
     for (let k = -1; k <= 1; k += 2) {
       if (b === 0 && k < 0) continue;
       if (k > 0) {
-        const block = j % 48;
+        if (extended && b !== 0 && !station) continue;
         // Leave a clear approach to the landmark and a continuous bank underneath.
         if (
           ((b === 1 || b === 5) &&

@@ -1,7 +1,11 @@
-import { trailX, boostAt, Chunk, words, zone } from "../game/track";
+import { trailX, boostAt, Chunk, words, routeIndex } from "../game/track";
 import { Run } from "../game/run";
 import { part } from "../render/view";
 const glyphs: Record<string, string> = {
+  C: "111100100100111",
+  F: "111100110100100",
+  P: "110101110100100",
+  W: "101101101111101",
   A: "010101111101101",
   D: "110101101101110",
   E: "111100110100111",
@@ -132,7 +136,7 @@ export function pickups(c: Chunk, g: Run, d: number) {
     } else if (j === 6) {
       part(x, y, s, 0.78, 0.88, 0.16, 0x7a1944);
       part(x, y, s - 0.08, 0.69, 0.79, 0.092, 0xfe296d);
-      const word = words[zone(n * 2)],
+      const word = words[routeIndex(n * 2, g.origin)],
         glyph =
           glyphs[
             word[

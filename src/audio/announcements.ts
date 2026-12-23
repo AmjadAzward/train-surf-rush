@@ -1,3 +1,4 @@
+import { routeIndex } from "../game/track";
 import { prefs, t } from "../ui/menu";
 import { locationName, stops } from "../ui/stations";
 import { stopRoadside } from "./roadside";
@@ -36,7 +37,7 @@ export function chatter(words: string) {
   speaking = true;
   speechSynthesis.speak(line);
 }
-export function announce(distance: number) {
+export function announce(distance: number, origin = 0) {
   if (prefs.mute || !prefs.sfx) return;
   tone(659, 0.53, 0.09);
   tone(988, 0.75, 0.055);
@@ -52,14 +53,14 @@ export function announce(distance: number) {
     voices.find((v) => v.lang.startsWith("en"));
   if (!voice) return;
   const language = voice.lang.split("-")[0];
-  const stop = stops[Math.floor(distance / 384) % 6];
+  const stop = stops[routeIndex(distance, origin)];
   if (!stop) return;
   const text =
     (language === prefs.language ? t("Arriving at") : "Arriving at") +
     " " +
     stop[language === "ta" ? 1 : language === "si" ? 0 : 2] +
     ", " +
-    locationName(distance, language);
+    locationName(distance, language, origin);
   const line = new SpeechSynthesisUtterance(text);
   line.voice = voice;
   line.lang = voice.lang;

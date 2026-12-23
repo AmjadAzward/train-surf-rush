@@ -752,7 +752,17 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
   track(dist, quality.tier);
   passingTrain(dist);
   express(dist, g.adventure, g.golden);
-  world(dist, quality.tier, motion, night, warmth, g.seed, wet, opening >= 0);
+  world(
+    dist,
+    quality.tier,
+    motion,
+    night,
+    warmth,
+    g.seed,
+    wet,
+    opening >= 0,
+    g.origin,
+  );
   if (opening >= 0) boarding(opening, dist);
   if (quality.tier >= 2 && wet > 0.2) {
     for (let j = 0; j < 5; j++) {

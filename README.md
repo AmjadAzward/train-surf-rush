@@ -78,13 +78,23 @@ Each regular coin pickup adds one Fever point. A close call adds eight. At 32 po
 
 ## Island Line locations
 
-**Galle → Rambukkana → Kandy → Hatton → Ella → Badulla**
+An Endless lap spans **6,912 m**. The train enters a new area every 384 m and returns to Galle after Hambantota.
+
+| Starting distance | Locations in travel order | Collectible words |
+| --- | --- | --- |
+| 0 m | Galle → Rambukkana → Kandy → Hatton → Ella → Badulla | GALLE · VINES · KANDY · LIGHT · STARS · LOTUS |
+| 2,304 m | Negombo → Anuradhapura → Dambulla → Kadugannawa → Haputale → Mannar | SAILS · PEARL · CAVES · RIDGE · CLOUD · WINDS |
+| 4,608 m | Trincomalee → Polonnaruwa → Matale → Idalgashinna → Diyatalawa → Hambantota | REEFS · RUINS · SPICE · CLIFF · PINES · PORTS |
+
+![Wind turbines beside the railway in Mannar](docs/assets/mannar.png)
+
+Look for Negombo’s fish markets, the white stupas of Anuradhapura, wind turbines on the Mannar coast, Matale’s spice stalls and cranes at Hambantota’s port. The Journey map and Passport still use the original six stations.
 
 The game links these Sri Lankan places on a fictional route. Each area opens with a sign in Sinhala, Tamil and English. The name stays beside your distance in your selected language. The smaller stops along the way are fictional.
 
 Look out for the fort ramparts and the Colombo skyline on the coast, an elephant crossing near Rambukkana, a Perahera-inspired procession in Kandy and the nine arches at Ella. Monsoon showers vary by route. The loading screen features a different area each day.
 
-Along the existing six stops, look for surfers off Mirissa, Colombo at night, Sigiriya Rock, a Nuwara Eliya hill bungalow and a temple tower inspired by Jaffna. At Rambukkana and Badulla, the course can take you past a cricket match or festival garlands.
+Along the first six stops, look for surfers off Mirissa, Colombo at night, Sigiriya Rock, a Nuwara Eliya hill bungalow and a temple tower inspired by Jaffna. At Rambukkana and Badulla, the course can take you past a cricket match or festival garlands.
 
 **Settings → Audio → Station announcements** uses an available local speech voice. Vendors and passengers also call out in Sinhala when your device has a local Sinhala voice. Turn off Station announcements to silence both kinds of speech. Devices without a suitable station voice play a chime. Reduced motion hides the rain streaks.
 
@@ -113,7 +123,7 @@ The new challenges track separate local bests. Only Endless from this selector i
 
 | Mode | Goal |
 | --- | --- |
-| **Endless** | Set a personal best along the Island Line from Galle to Badulla. |
+| **Endless** | Set a personal best across all 18 Island Line locations. |
 | **Daily** | Race the same route as other players until midnight UTC. |
 | **Journey** | Meet each stage’s distance, coin and slide targets in a single run across 12 stages. |
 | **Ghost** | Race your best saved Endless run or today’s best Daily run. Each ghost follows its original route. |

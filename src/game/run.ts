@@ -6,6 +6,7 @@ import {
   blocked,
   zone,
   words,
+  routeIndex,
   powers,
 } from "./track.js";
 import { deadlines, type Mode } from "./modes.js";
@@ -428,7 +429,7 @@ export class Run {
       const i = Math.floor(n / 16),
         j = n % 16,
         z = zone(this.d),
-        word = words[z],
+        word = words[routeIndex(this.d, this.origin)],
         station = i % 12 === 8 || i % 12 === 9,
         x = this.onBranch ? 0 : trailX(this.chunk(i), this.chunk(i + 1), j);
       if (n % 192 === 0) this.letters = "";

@@ -55,7 +55,14 @@ export function poster(g: Run, portrait = false) {
   );
   ctx.font = "bold 43px system-ui";
   ctx.fillStyle = "#fff";
-  ctx.fillText(locationName(g.d) + " • " + Math.floor(g.metres) + " m", 0, 130);
+  ctx.fillText(
+    locationName(g.d, undefined, g.origin) +
+      " • " +
+      Math.floor(g.metres) +
+      " m",
+    0,
+    130,
+  );
   ctx.font = "32px system-ui";
   ctx.fillText(url, 0, h * 0.6 - 56, w - 120);
   return canvasFile(c);
@@ -67,7 +74,7 @@ export async function share(g: Run, mode: string) {
     " — " +
     g.score.toLocaleString() +
     (g.variant === "Coin Rush" ? " coins, reached " : " pts, reached ") +
-    locationName(g.d) +
+    locationName(g.d, undefined, g.origin) +
     " 🚂 Beat me: " +
     url +
     "/#challenge=" +

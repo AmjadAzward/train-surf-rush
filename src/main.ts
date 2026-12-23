@@ -186,7 +186,7 @@ function prepare() {
       : mode === "Tour"
         ? locationName(departure * 384) +
           " → " +
-          locationName(departure * 384 + tripLength) +
+          locationName((departure * 384 + tripLength) % 2304) +
           " · " +
           tripLength +
           " m"
@@ -537,7 +537,7 @@ function card() {
   ui.innerHTML = `<section class="panel finish">
     <header>
       <h2>${won ? t("Victory!") : g.outcome === "lost" && !g.dead ? t("Time up") : t("Finish")}</h2>
-      <p>${title()} · ${locationName(g.d)}</p>
+      <p>${title()} · ${locationName(g.d, undefined, g.origin)}</p>
       <h1>${g.score.toLocaleString()} <small>${g.variant === "Coin Rush" ? t("Coins") : "pts"}</small></h1>
       <div id="rank">${icon("Scores")}${t("Best")} ${(mode === "Cup" ? profile.cupBest : g.variant !== "Endless" ? profile.arcadeBest[modes.indexOf(g.variant)] : profile.best).toLocaleString()}</div>
       ${extras ? `<div class="prizes">${extras}</div>` : ""}
@@ -993,7 +993,7 @@ function tick() {
     g.d % 384 >= 226 &&
     zone(g.d) !== 3
   )
-    announce(g.d);
+    announce(g.d, g.origin);
   if (!training && !cameraMode.clip) {
     const line = passBy(g, before);
     if (line) chatter(line);

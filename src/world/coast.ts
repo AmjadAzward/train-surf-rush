@@ -1,7 +1,13 @@
 import { street } from "./street";
 import { beacon, glow } from "../render/light";
 import { part, railBox, curve } from "../render/view";
-export function coast(j: number, s: number, time: number, dark: number) {
+export function coast(
+  j: number,
+  s: number,
+  time: number,
+  dark: number,
+  area = 0,
+) {
   for (let k = 0; k < 8; k++) {
     const x = -6 - ((j * 17 + k * 13) ** 2 % 43);
     part(
@@ -30,7 +36,7 @@ export function coast(j: number, s: number, time: number, dark: number) {
       );
     }
   }
-  if (j % 8 === 5 && s > 0 && s < 65) {
+  if (!area && j % 8 === 5 && s > 0 && s < 65) {
     const x = -18 + Math.sin(time * 0.23 + j) * 3;
     part(x, -3.98, s, 1.82, 0.93, 5.1, 0x90462d, 1);
     part(x, -3.55, s, 1.93, 0.24, 4.85, 0xffdb67, 1);
@@ -67,7 +73,7 @@ export function coast(j: number, s: number, time: number, dark: number) {
         );
       }
   }
-  if (j % 5 === 1 && j % 8 !== 3 && ![6, 22, 41].includes(j % 48)) {
+  if (!area && j % 5 === 1 && j % 8 !== 3 && ![6, 22, 41].includes(j % 48)) {
     const phase = time * 0.19 + j * 1.7;
     const x = -20 + Math.sin(phase) * 6;
     const y = -4.04 + 0.14 * Math.sin(time * 2.1 + j);
@@ -106,6 +112,72 @@ export function coast(j: number, s: number, time: number, dark: number) {
         side * 0.19 * velocity,
       );
     if (dark > 0.1) glow(x + curve(s) - 5 * roll, y + 5, s, 2 * dark, 0xffb654);
+  }
+  if (area && j % 3 === 0) {
+    const x = 12;
+    if (area === 6) {
+      // Open-sided fish market, ice boxes and striped corrugated roof.
+      for (const k of [-1, 1]) {
+        for (const l of [-1, 1])
+          part(x + 1.94 * k, 1.62, s + 2.86 * l, 0.14, 3.24, 0.14, 0x78533a);
+        part(x + 1.33 * k, 3.44, s, 2.94, 0.21, 7.35, 0x2b8c96, 0, -k * 0.26);
+        part(
+          x - 0.46,
+          0.56,
+          s + k * 1.39,
+          2.77,
+          0.98,
+          2.55,
+          k === 1 ? 0x325993 : 0xd65b28,
+        );
+        part(x - 0.46, 1.09, s + k * 1.39, 2.86, 0.11, 2.66, 0xe6f5f1);
+        for (let n = -2; n <= 2; n++)
+          part(
+            x - 0.63,
+            1.24,
+            s + k * 1.39 + n * 0.43,
+            1.54,
+            0.19,
+            0.33,
+            n % 2 ? 0x83aabc : 0x55798f,
+            1,
+          );
+      }
+    } else {
+      // Harbourfront blocks with deep balconies.
+      const floors = 2 + (j % 4);
+      part(
+        x,
+        floors * 1.3,
+        s,
+        5,
+        2.6 * floors,
+        6.6,
+        j % 2 ? 0xf4d390 : 0xfff4de,
+        0,
+        0,
+        0,
+        0,
+        4,
+      );
+      for (let n = 0; n < floors; n++) {
+        const y = n * 2.6;
+        part(
+          x - 2.51,
+          y + 1.25,
+          s,
+          0.07,
+          1.77,
+          5.7,
+          dark > 0.2 ? 0xffc375 : 0x214860,
+        );
+        for (const k of [-1, 0, 1])
+          part(x - 2.6, y + 1.25, s + k * 1.86, 0.24, 2.5, 0.2, 0xe7e4c6);
+        part(x - 0.56, y + 2.5, s, 6.29, 0.25, 7.17, 0x4ba4aa);
+        if (n) part(x - 3.58, y + 0.42, s, 0.11, 0.81, 6.7, 0x74b6c6);
+      }
+    }
+    return;
   }
   if (j % 3 === 0) {
     const x = 12.3 + Math.sin(j) * 0.4;
@@ -261,6 +333,7 @@ export function village(
   d: number,
   time: number,
   dark: number,
+  area = 0,
 ) {
   const i = j % 48;
   railBox(7.17, -2.52, s, 7.26, 4.99, 8.27, 0xc99969);
@@ -283,7 +356,7 @@ export function village(
     if (s < 36) railBox(8.97, 0.09, s + p, 3.21, 0.025, 0.976, 0xc39778, s, 8);
   }
   street(i, s, d);
-  if (i === 6 || i === 22 || i === 41) {
+  if (!area && (i === 6 || i === 22 || i === 41)) {
     part(-15.1, -3.71, s, 9, 4, 8, 0x816754, 1);
     for (let n = 0; n < 8; n++)
       part(
