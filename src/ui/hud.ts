@@ -1,3 +1,4 @@
+import { profile } from "../game/progress";
 import { ticketCount, ticketCoins, tickets } from "../game/tickets";
 import { stationSign, locationName } from "./stations";
 import { Run } from "../game/run";
@@ -81,7 +82,14 @@ export function updateHud(
   ghost?: number,
   training = false,
 ) {
-  stationSign(g.d, g.origin);
+  stationSign(
+    g.d,
+    g.origin,
+    !training &&
+      !g.practice &&
+      g.metres < routeLength &&
+      !(profile.stamps & (1 << routeIndex(g.d, g.origin))),
+  );
   const element = (id: string) => document.getElementById(id)!;
   element("points").textContent = g.score.toLocaleString();
   label(element("mult"), "×" + g.multi * (g.power[2] ? 2 : 1));

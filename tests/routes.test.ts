@@ -55,3 +55,28 @@ test("a jump in the outer lane enters a tunnel wall run", () => {
   run.step();
   expect(run.wall).toBeGreaterThan(0);
 });
+
+import { claimPage } from "../src/ui/passport";
+test("stamp pages unlock at 55 m into each final region and pay only once", () => {
+  const run = new Run();
+  for (let i = 0; i < 3; i++) {
+    run.d = (i * 6 + 5) * 384 + 54.99;
+    bankExtras(run, null);
+    expect(claimPage(i)).toBe(0);
+    run.d = (i * 6 + 5) * 384 + 55;
+    bankExtras(run, null, receipt(run));
+    const balance = profile.coins;
+    expect(claimPage(i)).toBe((i + 1) * 100);
+    expect(claimPage(i)).toBe(0);
+    expect(profile.coins).toBe(balance + (i + 1) * 100);
+  }
+  expect(profile.stamps).toBe(0x3ffff);
+  expect(profile.stampClaims).toBe(7);
+});
+test("Badulla trip wraps to Galle without awarding a Negombo stamp", () => {
+  const g = new Run();
+  g.depart(5);
+  g.d += 450;
+  bankExtras(g, null);
+  expect(profile.stamps).toBe(33);
+});

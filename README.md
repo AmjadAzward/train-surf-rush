@@ -88,7 +88,7 @@ An Endless lap spans **6,912 m**. The train enters a new area every 384 m and re
 
 ![Wind turbines beside the railway in Mannar](docs/assets/mannar.png)
 
-Look for Negombo’s fish markets, the white stupas of Anuradhapura, wind turbines on the Mannar coast, Matale’s spice stalls and cranes at Hambantota’s port. The Journey map and Passport still use the original six stations.
+Look for Negombo’s fish markets, the white stupas of Anuradhapura, wind turbines on the Mannar coast, Matale’s spice stalls and cranes at Hambantota’s port. The Journey map keeps the original six stations. The Passport covers all 18 locations.
 
 The game links these Sri Lankan places on a fictional route. Each area opens with a sign in Sinhala, Tamil and English. The name stays beside your distance in your selected language. The smaller stops along the way are fictional.
 
@@ -157,10 +157,20 @@ The weekly challenge rotates between 3, 4 and 5 km of accumulated distance. Comp
 
 
 <p align="center">
-  <a href="docs/assets/passport.png"><img src="docs/assets/passport.png" width="240" alt="Passport example with three earned stamps and one unopened box" /></a>
+  <a href="docs/assets/passport.png"><img src="docs/assets/passport.png" width="240" alt="Passport showing three earned stamps and the three collection pages" /></a>
 </p>
 
-Open **Missions → Passport** to see your travel stamps, Daily objective and unopened boxes.
+Open **Missions → Passport** to see your 18 travel stamps, Daily objective and unopened boxes. Each missing stamp shows the distance from Galle in Endless mode. A green sign marks a new stamp during your run. Finish the run to save it.
+
+Complete a page and tap **Claim** to collect its one-time bonus. Existing stamps count, so players who already collected the first six can claim the first reward immediately.
+
+| Page | Locations | Page bonus |
+| --- | --- | ---: |
+| 1–6 | Galle through Badulla | 100 coins |
+| 7–12 | Negombo through Mannar | 200 coins |
+| 13–18 | Trincomalee through Hambantota | 300 coins |
+
+The full collection pays 1,050 coins including the 25 coins per stamp. Progress carries across runs and revives. Starting a new lap keeps your stamps and claimed rewards.
 
 - Travel 55 m into a new area to collect its stamp and 25 coins once.
 - Earn a mystery box every 300 m in a run. Open it for 15, 25, 40 or 60 coins.

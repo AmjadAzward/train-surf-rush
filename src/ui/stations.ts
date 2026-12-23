@@ -54,10 +54,19 @@ export const stops = [
   ["පයින් කැලේ", "பைன் காடு", "Pine Woods"],
   ["ලුණු ලේවාය", "உப்பளம்", "Salt Pan"],
 ];
-export function stationSign(distance: number, origin = 0) {
+export function stationSign(distance: number, origin = 0, fresh = false) {
   const area = routeIndex(distance, origin);
   const sign = document.getElementById("stop")!;
   const at = distance % 384;
+  if (fresh && at >= 55 && at < 78) {
+    if (sign.dataset.stop !== "stamp") {
+      sign.dataset.stop = "stamp";
+      sign.hidden = false;
+      sign.textContent =
+        "✓ " + locationName(distance, undefined, origin) + " +25";
+    }
+    return;
+  }
   const stop =
     at < 55 ? areas[area] : at >= 226 && at < 297 ? stops[area] : null;
   if (!stop) {

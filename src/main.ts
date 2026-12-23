@@ -5,7 +5,14 @@ import { garage } from "./ui/garage";
 import { boardUnlocked, mastered } from "./game/progress";
 import { transfer } from "./ui/player";
 import { routeMap, unlocked } from "./ui/map";
-import { spin, bankExtras, openBox, dailyGoal } from "./ui/passport";
+import {
+  album,
+  claimPage,
+  spin,
+  bankExtras,
+  openBox,
+  dailyGoal,
+} from "./ui/passport";
 import { settings, scores, rangeLabel } from "./ui/preferences";
 import { missionBoard, showBoardTab } from "./ui/missions";
 import { MotionFrame } from "./render/motion";
@@ -560,6 +567,22 @@ function card() {
 }
 function choose(id: string) {
   unlock();
+  if (/^(Album|Prize)[0-2]$/.test(id)) {
+    const page = Number(id.slice(-1));
+    if (id.startsWith("Prize")) {
+      const bonus = claimPage(page);
+      if (!bonus) return;
+      save();
+      note("+" + bonus + " " + t("Coins"));
+      tone(880, 0.28, 0.12, false, "sine", 1320);
+    }
+    const section = ui.querySelector("#album")!;
+    section.innerHTML = album(page);
+    section
+      .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+      ?.focus({ preventScroll: true });
+    return;
+  }
   if (/^avatar[0-3]$/.test(id)) {
     profile.avatar = Number(id.slice(-1));
     save();

@@ -7,6 +7,7 @@ export const adventureDefaults = {
   board: 0,
   pet: 0,
   masterKit: false,
+  stampClaims: 0,
   spinDate: 0,
   souvenirs: 0,
   cup: 0,

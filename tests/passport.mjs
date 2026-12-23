@@ -34,7 +34,11 @@ try {
       const { profile } = await mod("game/progress"),
         { encode } = await mod("replay/race"),
         { Run } = await mod("game/run");
-      Object.assign(profile, { coins: 400, boxes: 1, stamps: 7 });
+      Object.assign(profile, {
+        coins: 400,
+        boxes: 1,
+        stamps: document.documentElement.lang === "si" ? 63 : 7,
+      });
       localStorage.personalBest = encode(new Run(2));
     });
     const click = (id) => p.locator('[data-id="' + id + '"]').click();
@@ -42,7 +46,23 @@ try {
     await click("Passport");
     await p.waitForTimeout(440);
     await p.screenshot({ path: "/tmp/passport-" + language + ".png" });
-    assert.equal(await p.locator(".stamped").count(), 3);
+    assert.equal(
+      await p.locator(".stamped").count(),
+      language === "si" ? 6 : 3,
+    );
+    if (language === "si") {
+      await click("Prize0");
+      assert.ok(await p.locator('[data-id="Prize0"]').isDisabled());
+    }
+    assert.ok(
+      await p
+        .locator("#passport")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    await click("Album1");
+    assert.equal(await p.locator(".stamps > div").count(), 6);
+    assert.ok(await p.locator('[data-id="Prize1"]').isDisabled());
+    await click("Album2");
     assert.ok(
       await p
         .locator("#passport")

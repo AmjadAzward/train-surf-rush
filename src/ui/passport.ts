@@ -61,15 +61,25 @@ export function bankExtras(
       profile.coins += km * 100;
       prizes.push(km + " km +" + km * 100);
     }
-  for (let i = 0; i < 6; i++)
+  const newStamps: string[] = [];
+  for (let i = 0; i < (g.origin ? 6 : 18); i++)
     if (
-      g.metres >= ((i * 384 - g.origin + 2304) % 2304) + 55 &&
+      g.metres >=
+        (g.origin ? (i * 384 - g.origin + 2304) % 2304 : i * 384) + 55 &&
       !(profile.stamps & (1 << i))
     ) {
       profile.stamps |= 1 << i;
       profile.coins += 25;
-      prizes.push(locationName(i * 384) + " +25");
+      newStamps.push(locationName(i * 384));
     }
+  if (newStamps.length)
+    prizes.push(
+      (newStamps.length === 1
+        ? newStamps[0]
+        : t("Passport") + " ×" + newStamps.length) +
+        " +" +
+        newStamps.length * 25,
+    );
   const boxes =
     Math.floor(g.metres / 300) - Math.floor((previous?.distance ?? 0) / 30);
   if (boxes) {
@@ -96,9 +106,46 @@ export function weekNumber() {
 export function weeklyGoal() {
   return 3000 + (weekNumber() % 3) * 1000;
 }
+const pageRewards = [100, 200, 300];
+function countStamps(page: number) {
+  let n = 0;
+  for (let i = 0; i < 6; i++) if (profile.stamps & (1 << (page * 6 + i))) n++;
+  return n;
+}
+export function claimPage(page: number) {
+  if (
+    !Number.isInteger(page) ||
+    page < 0 ||
+    page >= pageRewards.length ||
+    countStamps(page) !== 6 ||
+    profile.stampClaims & (1 << page)
+  )
+    return 0;
+  profile.stampClaims |= 1 << page;
+  profile.coins += pageRewards[page];
+  return pageRewards[page];
+}
+export function album(
+  page = pageRewards.findIndex((_, i) => !(profile.stampClaims & (1 << i))),
+) {
+  if (page < 0) page = 2;
+  const counts = pageRewards.map((_, i) => countStamps(i));
+  const total = counts.reduce((a, b) => a + b, 0);
+  const claimed = !!(profile.stampClaims & (1 << page));
+  const ready = counts[page] === 6 && !claimed;
+  const cards = Array.from({ length: 6 }, (_, slot) => {
+    const i = page * 6 + slot,
+      earned = !!(profile.stamps & (1 << i));
+    return `<div style="--scene:url('/line-${i}.webp')" class="${earned ? "stamped" : ""}">${icon(earned ? "Check" : "Train")}<span>${locationName(i * 384)}</span><small>${earned ? "+25" : i * 384 + 55 + " m"}</small></div>`;
+  });
+  return `<div class="earned-count">${icon(total === 18 ? "Scores" : "Journey")}${t("Travel stamps")}<b>${total} / 18</b></div>
+ <nav class="album-tabs">${counts.map((count, i) => `<button data-id="Album${i}" aria-pressed="${i === page}">${i * 6 + 1}–${i * 6 + 6}<small>${profile.stampClaims & (1 << i) ? "✓" : count === 6 ? t("Claim") : count + "/6"}</small></button>`).join("")}</nav>
+ <div class="stamps">${cards.join("")}</div>
+ <button class="album-prize" data-id="Prize${page}" ${ready ? "" : "disabled"}>${icon(claimed ? "Check" : ready ? "Scores" : "Lock")}${t(claimed ? "Claimed" : ready ? "Claim" : "Page bonus")} +${pageRewards[page]}${icon("coin")}</button>`;
+}
 export function passport() {
   return `<div class="earned-count">${icon("Daily")}${dailyGoal(day()).label}<b>${profile.dailyClaim === day() ? "✓" : "+75"}</b></div>
- <div class="stamps">${["Journey", "Slide", "Scores", "Train", "Highlight", "Daily"].map((glyph, i) => `<div style="--scene:url('/line-${i}.webp')" class="${profile.stamps & (1 << i) ? "stamped" : ""}">${icon(glyph)}${locationName(384 * i)}<small>${profile.stamps & (1 << i) ? "✓ +25" : 384 * i + 55 + " m"}</small></div>`).join("")}</div>
+ <section id="album">${album()}</section>
  <button class="box-action" data-id="Box" ${profile.boxes ? "" : "disabled"}>${icon("coin")}${t("Mystery box")} ×${profile.boxes}</button>
  <small>${t("boxHelp")}</small>
  <div class="earned-count">${icon("Scores")}${t("Weekly trophy")} <b>${profile.week === weekNumber() ? profile.weekDistance : 0} / ${weeklyGoal()} m</b></div>

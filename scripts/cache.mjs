@@ -15,7 +15,7 @@ await writeFile("dist/index.html", html);
 const files = [
   "/",
   ...(await readdir("dist/assets")).map((name) => "/assets/" + name),
-  ...Array.from({ length: 6 }, (_, i) => "/line-" + i + ".webp"),
+  ...Array.from({ length: 18 }, (_, i) => "/line-" + i + ".webp"),
   "/manifest.webmanifest",
   "/icon-192.png",
   "/icon-512.png",

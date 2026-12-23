@@ -45,6 +45,8 @@ export function parseSave(data: ReturnType<typeof snapshot>) {
   }
   if (
     p.mastery.length !== 4 ||
+    p.stampClaims > 7 ||
+    p.stamps > 0x3ffff ||
     p.board > 2 ||
     p.pet > 2 ||
     p.arcadeBest.length !== profile.arcadeBest.length ||
