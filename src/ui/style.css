@@ -2396,3 +2396,110 @@ main:has(.mission-board) {
     display: none;
   }
 }
+
+#ticket:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 3px 7px;
+  border-radius: 8px;
+  border: 1px solid #66e5de;
+  background: linear-gradient(#154760, #0b2845);
+  font-size: 11px;
+}
+#ticket b {
+  color: #ffe282;
+  border-right: 1px dashed #9fd1ce;
+  padding-right: 5px;
+}
+#ticket svg,
+.finish .ticket-strip svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.ticket-strip {
+  margin: 8px auto 0;
+  max-width: 375px;
+}
+.ticket-strip > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.ticket-strip span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: #102543;
+  color: #bdd0ea;
+  border: 1px dashed #547ca4;
+  border-radius: 8px;
+  padding: 4px 2px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.ticket-strip b {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.ticket-strip .next {
+  color: #ffeaad;
+  border-color: #ffd163;
+  background: linear-gradient(#73482b, #422b29);
+}
+.ticket-strip .earned {
+  color: white;
+  background: linear-gradient(#088777, #095159);
+  border: 1px solid #80ffda;
+}
+.finish .ticket-strip small {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: #a1f4ec;
+}
+@media (max-height: 550px) {
+  #ticket:not(:empty) {
+    padding-block: 1px;
+    margin-top: 1px;
+  }
+}
+@media (orientation: portrait) and (max-height: 680px) {
+  .finish:has(.ticket-strip) h2 {
+    display: none;
+  }
+  .finish:has(.ticket-strip) #rank,
+  .finish:has(.ticket-strip) .prizes {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-inline: 3px;
+  }
+}
+@media (max-height: 680px) {
+  .ticket-strip {
+    margin-top: 3px;
+  }
+  .ticket-strip span {
+    flex-direction: row;
+    font-size: 0;
+    padding: 1px;
+    gap: 3px;
+  }
+  .ticket-strip span > svg {
+    display: block;
+  }
+  .ticket-strip b {
+    font-size: 11px;
+  }
+  .finish .ticket-strip small {
+    font-size: 11px;
+    margin-top: 2px;
+  }
+}

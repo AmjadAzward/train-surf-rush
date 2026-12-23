@@ -42,6 +42,18 @@ Select **Play**, choose a mode and your gear, then press **Start**. The first ru
 
 Collect eight coins in a row to raise your score multiplier. A close dodge can also raise it, up to **×10**. Collect the letters of the region’s word for 30 bonus coins.
 
+### Endless railway tickets
+
+Choose **Play → Endless** to earn up to 125 bonus coins per run. The ticket below the Fever meter shows the next target. Jump again early in a jump and land cleanly to complete a flip.
+
+| Ticket | Regular coin pickups | Clean tricks | Distance | Bonus |
+| --- | ---: | ---: | ---: | ---: |
+| Coast | 8 | 1 | 100 m | 15 coins |
+| Hill | 25 | 3 | 320 m | 35 coins |
+| Island | 55 | 5 | 700 m | 75 coins |
+
+Meet all three targets in any order. Progress carries across tickets in the same run. A multiplied coin still counts as one pickup. Bonuses go to your wallet at the finish and leave the leaderboard score unchanged. Reviving keeps your progress and pays each ticket once.
+
 ### Tilt steering
 
 1. Open the [live game](https://train-surf-rush.vercel.app/) on your phone. In **Settings**, turn on **Tilt steering** above the Display, Controls and Audio tabs. Allow motion access if prompted.

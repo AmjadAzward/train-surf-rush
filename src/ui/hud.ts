@@ -1,8 +1,11 @@
+import { ticketCount, ticketCoins, tickets } from "../game/tickets";
 import { stationSign, locationName } from "./stations";
 import { Run } from "../game/run";
 import { powers, words, zone } from "../game/track";
 import { prefs, t } from "./menu";
 const icons: Record<string, string> = {
+  Ticket:
+    '<path fill="#ffcd4a" d="M2 6h28v7a3 3 0 0 0 0 6v7H2v-7a3 3 0 0 0 0-6Z"/><path stroke="#a05b14" stroke-width="2" stroke-dasharray="3 2" d="M21 7v18"/><path fill="#8d4c16" d="m11 10 2 4 5 1-4 3 1 4-4-2-4 2 1-4-4-3 5-1Z"/>',
   Audio:
     '<path d="M10 24V7l17-4v18M10 12l17-4" fill="none" stroke="#6df7d3" stroke-width="4"/><g fill="#ffdf60"><ellipse cx="7" cy="25" rx="6" ry="5"/><ellipse cx="24" cy="21" rx="6" ry="5"/></g>',
   Slide:
@@ -60,7 +63,7 @@ export function icon(id: string) {
 export const hud =
   '<div id="stop" hidden></div><div id="stats"><div class="numbers"><b id="mult"></b><strong id="points">0</strong><b id="wallet">' +
   icon("coin") +
-  '<span>0</span></b></div><div id="route"></div><div id="word"></div><div id="timers"></div></div>';
+  '<span>0</span></b></div><div id="route"></div><div id="word"></div><div id="timers"></div><span id="ticket"></span></div>';
 let last = -1;
 const previousMarkup = new WeakMap<HTMLElement, string>();
 function markup(node: HTMLElement, html: string) {
@@ -179,4 +182,24 @@ export function updateHud(
     html += `<div style="--accent:#ffcb34;--remaining:${percent}%">${t(g.fever ? "Gold rush" : "Fever")} ${g.fever ? "×2 · " + Math.ceil(g.fever / 60) + "s" : Math.floor(percent) + "%"}${g.combo ? " · " + t("Combo") + " ×" + g.combo : ""}</div>`;
   }
   markup(element("timers"), html);
+  if (g.tickets) markup(element("ticket"), ticketHint(g));
+}
+function objective(g: Run, index: number) {
+  const goal = tickets[index];
+  if (!goal) return t("All tickets earned");
+  if (g.pickups < goal.pickups)
+    return t("Collect coins") + " " + g.pickups + "/" + goal.pickups;
+  if (!g.landedTricks) return t("Jump twice for a flip");
+  if (g.landedTricks < goal.tricks)
+    return t("Land tricks") + " " + g.landedTricks + "/" + goal.tricks;
+  return Math.floor(g.metres) + " / " + goal.distance + " m";
+}
+function ticketHint(g: Run) {
+  const count = ticketCount(g);
+  return icon("Ticket") + "<b>" + count + "/3</b> " + objective(g, count);
+}
+export function ticketSummary(g: Run) {
+  if (!g.tickets) return "";
+  const count = ticketCount(g);
+  return `<div class="ticket-strip"><div>${tickets.map((goal, i) => `<span class="${i < count ? "earned" : i === count ? "next" : ""}">${icon(i < count ? "Check" : "Ticket")}${t(goal.name)}<b>+${goal.payout}${icon("coin")}</b></span>`).join("")}</div><small>${objective(g, count)}${count ? " · +" + ticketCoins(g) + " " + t("Coins") : ""}</small></div>`;
 }

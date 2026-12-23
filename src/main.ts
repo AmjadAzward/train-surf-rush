@@ -9,7 +9,8 @@ import { spin, bankExtras, openBox, dailyGoal } from "./ui/passport";
 import { settings, scores, rangeLabel } from "./ui/preferences";
 import { missionBoard, showBoardTab } from "./ui/missions";
 import { MotionFrame } from "./render/motion";
-import { icon, hud, updateHud } from "./ui/hud";
+import { ticketCount } from "./game/tickets";
+import { icon, hud, updateHud, ticketSummary } from "./ui/hud";
 import { board, enqueue, post, enabled } from "./net/client";
 import { Film } from "./replay/film";
 import { cameraMode } from "./render/view";
@@ -420,6 +421,7 @@ function start(fromTutorial = false) {
     g.variant = race?.variant ?? (mode === "Play" ? selected : "Endless");
     g.tricks = race ? !!race.tricks : true;
   }
+  g.tickets = !training && mode === "Play" && g.variant === "Endless";
   g.adventure = !training && (!race || !!race.adventure);
   if (
     !training &&
@@ -539,6 +541,7 @@ function card() {
       <h1>${g.score.toLocaleString()} <small>${g.variant === "Coin Rush" ? t("Coins") : "pts"}</small></h1>
       <div id="rank">${icon("Scores")}${t("Best")} ${(mode === "Cup" ? profile.cupBest : g.variant !== "Endless" ? profile.arcadeBest[modes.indexOf(g.variant)] : profile.best).toLocaleString()}</div>
       ${extras ? `<div class="prizes">${extras}</div>` : ""}
+      ${ticketSummary(g)}
       <div class="run-stats">
         <span>${Math.floor(g.metres)} m</span>
         <span>${icon("coin")}${g.coins}</span>
@@ -967,7 +970,22 @@ function tick() {
   }
   ghost?.advance();
   const before = g.d;
+  const stamps = ticketCount(g);
   g.step();
+  if (g.tickets && !cameraMode.clip && ticketCount(g) > stamps) {
+    tone(698, 0.26, 0.1, false, "sine", 1396);
+    if (!prefs.reduced)
+      document
+        .getElementById("ticket")
+        ?.animate(
+          [
+            { transform: "scale(.94)" },
+            { transform: "scale(1.08)", filter: "brightness(1.45)" },
+            { transform: "scale(1)" },
+          ],
+          { duration: 420 },
+        );
+  }
   if (
     !training &&
     !cameraMode.clip &&

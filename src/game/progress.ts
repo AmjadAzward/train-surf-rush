@@ -1,3 +1,4 @@
+import { ticketCoins } from "./tickets";
 import { t } from "../ui/menu";
 import { modes } from "./modes";
 import { Run } from "./run";
@@ -102,6 +103,7 @@ export function boardUnlocked(id: number) {
 export function receipt(g: Run) {
   return {
     metres: Math.floor(g.metres),
+    ticketBonus: ticketCoins(g),
     treasures: g.treasures,
     coins: g.coins,
     slides: g.slides,
@@ -117,7 +119,7 @@ export function reward(g: Run, previous?: ReturnType<typeof receipt>) {
   if (index >= 0 && !g.practice)
     profile.mastery[index] += Math.floor(g.metres) - (previous?.metres ?? 0);
   const coins = g.coins - (previous?.coins ?? 0);
-  profile.coins += coins;
+  profile.coins += coins + ticketCoins(g) - (previous?.ticketBonus ?? 0);
   profile.total += coins;
   profile.slides += g.slides - (previous?.slides ?? 0);
   profile.words += g.completed - (previous?.words ?? 0);

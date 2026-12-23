@@ -30,6 +30,8 @@ export class Run {
   tricks = false;
   trick = 0;
   trickStart = 0;
+  tickets = false;
+  pickups = 0;
   landedTricks = 0;
   get practice() {
     return this.variant === "Relax Mode";
@@ -474,6 +476,7 @@ export class Run {
                   : station || this.onBranch
                     ? 2
                     : 1) * (this.fever ? 2 : 1);
+            this.pickups++;
             this.event = "coin";
             this.energize(this.rider === 0 && this.streak % 8 === 7 ? 2 : 1);
             if (++this.streak % 8 === 0) this.bonus();
