@@ -25,7 +25,7 @@ function limb(
     Math.hypot(Y - y, Z - z) + w * 0.63,
     w,
     c,
-    1,
+    6,
     0,
     -Math.atan2(Z - z, Y - y),
   );
@@ -168,7 +168,10 @@ export function runner(
       elbowZ = cz + 0.325 * Math.sin(swing) - 0.12,
       handY = elbowY + (glide ? 0.29 : slide ? 0.08 : 0.03 + 0.18 * swing),
       handZ = elbowZ + (glide ? 0.1 : 0.26);
-    limb(ax, chest, cz, elbowY, elbowZ, 0.22, c);
+    const shoulderZ = cz - 0.086 * stride * (1 - slide);
+    part(ax, chest, shoulderZ, 0.215, 0.224, 0.237, c, 1);
+    limb(ax, chest, shoulderZ, elbowY, elbowZ, 0.22, c);
+    part(ax, elbowY, elbowZ, 0.154, 0.16, 0.16, skin, 1);
     limb(ax, elbowY, elbowZ, handY, handZ, 0.164, skin);
     part(ax, handY, handZ, 0.177, 0.21, 0.21, ink, 1);
   }
@@ -237,6 +240,9 @@ export function runner(
       side * 0.1,
     );
   }
+  face(hx, head - 0.132, hz + 0.047, 0.493, 0.398, 0.495, skin, 1);
+  face(hx, head - 0.049, hz + 0.305, 0.091, 0.16, 0.095, skin, 1);
+  face(hx, head - 0.162, hz + 0.292, 0.171, 0.023, 0.027, 0x763833, 1);
   face(hx, head, hz, 0.624, 0.655, 0.627, skin, 1);
   face(hx, head + 0.105, hz - 0.096, 0.684, 0.59, 0.642, 0x241a30, 1);
   for (let i = -2; i <= 2; i++)

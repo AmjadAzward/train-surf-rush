@@ -27,10 +27,19 @@ function build() {
     body: BufferGeometry[] = [],
     glass: BufferGeometry[] = [];
   const tint = new Color();
+  let axle = 0;
   function add(g: BufferGeometry, c: number, x = 0, y = 0, z = 0) {
     const geo = g.index ? g.toNonIndexed() : g;
     geo.translate(x, y, z);
     geo.deleteAttribute("uv");
+    if (c >= 0)
+      geo.setAttribute(
+        "axle",
+        new Float32BufferAttribute(
+          new Float32Array(geo.attributes.position.count).fill(axle),
+          1,
+        ),
+      );
     const colors = new Float32Array(geo.attributes.position.count * 3);
     tint.setHex(c < 0 ? 0xffffff : c);
     for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i);
@@ -172,6 +181,16 @@ function build() {
     rod(chrome, 0.024, [k * 0.11, 0.32, 1.35], [k * 0.11, 0.87, 1.19]);
     box(0xe13a21, k * 0.65, 0.8, -1.376, 0.16, 0.19, 0.045, 0.02);
   }
+  // Rear registration plate, bumper, luggage rails and reflector strips.
+  box(0xffba21, 0, 0.71, -1.386, 0.49, 0.18, 0.022);
+  box(trim, 0, 0.36, -1.392, 1.56, 0.094, 0.082);
+  for (const k of [-1, 1]) {
+    box(chrome, k * 0.97, 1.64, 0.998, 0.135, 0.18, 0.015);
+    box(0xffbc36, k * 0.65, 0.941, -1.38, 0.16, 0.064, 0.036);
+    box(chrome, k * 0.78, 0.31, -0.13, 0.069, 0.052, 0.95);
+    box(trim, k * 0.59, 2.151, -0.16, 0.045, 0.056, 2.12);
+    box(chrome, 0, 2.191, k * 0.81 - 0.16, 1.31, 0.041, 0.053);
+  }
   rod(rubber, 0.011, [-0.54, 1.31, 1.259], [0.12, 1.49, 1.296]);
   oval(trim, 0, 0.58, 1.39, 0.365, 0.27, 0.76);
   for (const [x, z] of [
@@ -179,6 +198,7 @@ function build() {
     [-0.758, -0.937],
     [0.758, -0.937],
   ]) {
+    axle = z;
     add(
       new TorusGeometry(0.235, 0.085, 7, 20).rotateY(Math.PI / 2),
       rubber,
@@ -223,7 +243,13 @@ export function resetFleet() {
   used = 0;
   for (const v of fleet.children) v.visible = false;
 }
-export function tuk(x: number, s: number, yaw: number, color: number) {
+export function tuk(
+  x: number,
+  s: number,
+  yaw: number,
+  color: number,
+  travel: number,
+) {
   if (s > 48 || s < -6) return;
   let vehicle = fleet.children[used++];
   if (!vehicle) {
@@ -241,6 +267,29 @@ export function tuk(x: number, s: number, yaw: number, color: number) {
           depthWrite: i !== 2,
         }),
       );
+      if (i === 0) {
+        // Rotate the baked wheels about their axles in the same body draw call.
+        const spin = { value: 0 };
+        mesh.userData.spin = spin;
+        mesh.material.onBeforeCompile = (shader) => {
+          shader.uniforms.spin = spin;
+          shader.vertexShader =
+            "attribute float axle; uniform float spin;\n" +
+            shader.vertexShader
+              .replace(
+                "#include <beginnormal_vertex>",
+                `#include <beginnormal_vertex>
+              mat2 turn=mat2(cos(spin),sin(spin),-sin(spin),cos(spin));
+              if(axle!=0.) objectNormal.yz=turn*objectNormal.yz;`,
+              )
+              .replace(
+                "#include <begin_vertex>",
+                `#include <begin_vertex>
+              vec2 pivot=vec2(.32,axle);
+              if(axle!=0.) transformed.yz=pivot+turn*(transformed.yz-pivot);`,
+              );
+        };
+      }
       if (i === 2) {
         mesh.material.onBeforeCompile = (shader) => {
           shader.fragmentShader = shader.fragmentShader.replace(
@@ -277,6 +326,7 @@ export function tuk(x: number, s: number, yaw: number, color: number) {
     vehicle.add(shade);
     fleet.add(vehicle);
   }
+  vehicle.children[0].userData.spin.value = travel / 0.32;
   vehicle.visible = true;
   vehicle.position.set(x, -0.02, -s);
   vehicle.rotation.y = yaw;

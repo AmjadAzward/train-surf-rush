@@ -53,13 +53,14 @@ function pedestrian(
     shirt = shirts[id % shirts.length],
     trousers = id % 3 ? 0x21334c : 0x582747;
   const stride = Math.sin(phase) * walk;
+  x += 0.032 * stride;
   const ground = 0.105 + 0.31 * step;
   // Duck under the canopy while stepping up, then settle on the rear bench.
   const duck = step * (1 - sit);
   const hip =
     ground +
     0.82 +
-    0.038 * walk * Math.abs(Math.sin(phase)) -
+    0.037 * walk * Math.cos(phase) ** 2 -
     0.38 * sit -
     0.45 * duck;
   const shoulder = hip + 0.49;
@@ -82,7 +83,7 @@ function pedestrian(
       Math.hypot(by - ay, bz - az) + w * 0.62,
       w,
       color,
-      1,
+      6,
       0,
       -Math.atan2(bz - az, by - ay),
     );
@@ -90,17 +91,36 @@ function pedestrian(
   part(x, hip + 0.23, z, 0.47, 0.65, 0.33, shirt, 1);
   part(x, hip + 0.095, z, 0.435, 0.31, 0.33, shirt, 2);
   part(x, shoulder + 0.056, z, 0.16, 0.21, 0.16, skin, 2);
+  if (s < 16) {
+    part(x, shoulder + 0.19, z - dir * 0.029, 0.252, 0.253, 0.249, skin, 1);
+    part(x, shoulder + 0.24, z - dir * 0.161, 0.054, 0.083, 0.066, skin, 1);
+    part(x, shoulder + 0.181, z - dir * 0.147, 0.088, 0.014, 0.022, 0x662e22);
+    part(x, hip + 0.058, z, 0.445, 0.042, 0.339, 0x302632, 2);
+  }
   part(x, shoulder + 0.267, z, 0.318, 0.391, 0.332, skin, 1);
   part(x, shoulder + 0.378, z + dir * 0.034, 0.35, 0.223, 0.343, 0x211a22, 1);
   if (id % 2)
     part(x, shoulder + 0.315, z + dir * 0.177, 0.19, 0.216, 0.19, 0x211a22, 1);
   for (const k of [-1, 1]) {
-    const leg = x + k * 0.113,
-      ankleS = s - dir * (stride * k * 0.32 + sit * 0.43);
-    const ankle =
-      ground + 0.071 + Math.max(0, k * Math.cos(phase)) * walk * 0.13;
-    const kneeS = (s + ankleS) / 2 - dir * (0.055 + 0.16 * sit + 0.19 * duck);
-    const kneeY = (hip + ankle) / 2 + 0.197 * sit + 0.16 * duck;
+    // Linear stance cancels forward travel. Swing eases over the planted foot.
+    const swing = Math.max(0, k * Math.cos(phase)) * walk;
+    const reach =
+      k *
+      walk *
+      (Math.cos(phase) * k > 0
+        ? Math.sin(phase)
+        : (2 * Math.asin(Math.sin(phase))) / Math.PI);
+    const leg = x + k * 0.113 - 0.032 * stride,
+      ankleS = s - dir * (reach * 0.32 + sit * 0.43);
+    const ankle = ground + 0.071 + 0.135 * swing * swing;
+    const dy = hip - ankle,
+      dz = ankleS - s;
+    const length = Math.hypot(dy, dz);
+    const flex =
+      Math.sqrt(Math.max(0, 0.415 ** 2 - length ** 2 * 0.25)) /
+      Math.max(0.01, length);
+    const kneeS = (s + ankleS) / 2 - dir * dy * flex;
+    const kneeY = (hip + ankle) / 2 - dir * dz * flex;
     limb(leg, hip, s, kneeY, kneeS, 0.202, trousers);
     limb(leg, kneeY, kneeS, ankle, ankleS, 0.149, trousers);
     part(leg, ankle, ankleS - dir * 0.049, 0.169, 0.121, 0.285, 0x322427, 1);
@@ -218,7 +238,13 @@ export function street(i: number, s: number, d: number) {
         if (slot === 4 && s > 10 && s < 25)
           glow(x + curve(z) + k * 0.65, 0.81, z + 1.38, 0.91, 0xff3524);
       }
-    tuk(x + curve(z), z, -Math.atan((curve(z + 1) - curve(z - 1)) / 2), c);
+    tuk(
+      x + curve(z),
+      z,
+      -Math.atan((curve(z + 1) - curve(z - 1)) / 2),
+      c,
+      s - z,
+    );
   };
   // The station platform replaces the road immediately beyond segment 31.
   if (slot === 1 && i !== 31) {
@@ -281,6 +307,13 @@ export function street(i: number, s: number, d: number) {
   if (slot === 0 || slot === 3 || slot === 5) {
     const dir = slot === 3 ? -1 : 1;
     const offset = dir * (s - 16) * 0.082;
-    pedestrian(7.65, s + offset, block * 3 + slot, d * 0.49 + block, 1, dir);
+    pedestrian(
+      7.65,
+      s + offset,
+      block * 3 + slot,
+      d * ((0.082 * Math.PI) / 0.64) + block,
+      1,
+      dir,
+    );
   }
 }

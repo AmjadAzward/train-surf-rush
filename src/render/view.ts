@@ -27,6 +27,8 @@ import {
   InstancedBufferAttribute,
   BoxGeometry,
   SphereGeometry,
+  LatheGeometry,
+  Vector2,
   CylinderGeometry,
   MeshLambertMaterial,
   ShaderMaterial,
@@ -265,6 +267,23 @@ const batches: InstancedMesh[] = [
   new InstancedMesh(canopy(14, 10), mat, 600),
   new InstancedMesh(new SphereGeometry(0.5, 7, 5), mat, 2000),
   new InstancedMesh(canopy(8, 6), mat, 600),
+  // Rounded muscle profile, narrowing toward the ankle or wrist at +Y.
+  new InstancedMesh(
+    new LatheGeometry(
+      [
+        new Vector2(0, -0.5),
+        new Vector2(0.38, -0.43),
+        new Vector2(0.5, -0.24),
+        new Vector2(0.46, 0.03),
+        new Vector2(0.34, 0.34),
+        new Vector2(0.29, 0.45),
+        new Vector2(0, 0.5),
+      ],
+      12,
+    ),
+    mat,
+    256,
+  ),
 ];
 const finishes = batches.map((b) => {
   const attr = new InstancedBufferAttribute(
@@ -358,6 +377,7 @@ export function part(
   r = 0,
   a = 0,
   t = 0,
+  finish = 0,
 ) {
   if (cullSides && !anchored && y > -3 && Math.abs(x) > 3) {
     const radius = (w + h + d) * 0.55;
@@ -376,7 +396,7 @@ export function part(
   )
     glow(x + curve(s), y, s - 0.35, 1.9, c);
   // Keep the runner and near props smooth. Distant details share simpler meshes.
-  let batch = k;
+  let batch = k === 6 && (s > 15 || quality.tier < 2) ? 4 : k;
   if (k === 1) {
     const foliage =
       w >= 1.8 && h >= 1.4 && d >= 1.8 && ((c >> 8) & 255) > (c >> 16) * 1.25;
@@ -391,7 +411,7 @@ export function part(
   }
   const b = batches[batch],
     i = b.count++;
-  if (k === 0) finishes[0].setX(i, 0);
+  if (k === 0) finishes[0].setX(i, finish);
   if (!anchored && a === 0 && r === 0) {
     // Direct yaw-only matrix for upright props, without a quaternion round trip.
     const angle = t - 2 * bend * s,

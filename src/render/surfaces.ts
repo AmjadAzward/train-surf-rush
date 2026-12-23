@@ -93,6 +93,23 @@ if(surfaceId==3.){
  float lamp=exp(-length(vec2(localPoint.z,localPoint.y-2.)*vec2(1.4,.72)));
  outgoingLight+=vec3(.66,.24,.04)*lamp;
 }
+if(surfaceId==4.){
+ // Salt-stained limewash with patches of exposed brick toward street level.
+ vec2 wallUV=vec2(localPoint.x+localPoint.z,pos.y);
+ vec3 brick=texture(brickPhoto,wallUV*.31).rgb;
+ float runoff=texture(grain,wallUV*vec2(.55,.07)).r;
+ float erosion=(1.-smoothstep(.05,1.45,pos.y))*smoothstep(.32,.69,runoff);
+ outgoingLight*=.64+.36*runoff+.34*fleck;
+ if(brick.r>0.) outgoingLight=mix(outgoingLight,brick*.94,erosion*.74);
+ outgoingLight*=1.-.33*smoothstep(2.85,3.45,pos.y);
+}
+if(surfaceId==5.){
+ vec2 tile=localPoint.xz*vec2(2.8,5.);
+ float fade=1.-smoothstep(.2,.6,length(fwidth(tile)));
+ float ridge=cos(6.28318*tile.y);
+ float lip=smoothstep(.72,1.,fract(abs(tile.x)));
+ outgoingLight*=.78+.4*wear+fade*(.18*ridge-.36*lip);
+}
 if(leaf>0.){
  vec3 grass=texture(grassPhoto,plane*.29).rgb;
  if(grass.g>0.)outgoingLight*=clamp(grass.g*2.3,.27,1.75);

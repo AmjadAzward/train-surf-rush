@@ -109,10 +109,35 @@ export function coast(j: number, s: number, time: number, dark: number) {
   }
   if (j % 3 === 0) {
     const x = 12.3 + Math.sin(j) * 0.4;
-    part(x, 1.12, s, 6, 4.8, 6, j % 2 ? 0xffd580 : 0xfff2c1);
+    part(x, 1.12, s, 6, 4.8, 6, j % 2 ? 0xffd580 : 0xfff2c1, 0, 0, 0, 0, 4);
+    // Close the gable under both pitches, with a shaded ridge and fascia.
+    part(x, 3.8, s, 3.02, 0.63, 6, 0xe5bf83, 0, 0, 0, 0, 4);
+    part(x, 4.22, s, 1.39, 0.38, 6, 0xe5bf83, 0, 0, 0, 0, 4);
+    part(x, 4.69, s, 0.28, 0.27, 6.83, 0x99391c);
     for (let i = -1; i <= 1; i += 2) {
-      part(x + i * 1.66, 4, s, 3.91, 0.256, 6.7, 0xb83a24, 0, -i * 0.366);
+      part(x + i * 3.38, 3.27, s, 0.15, 0.23, 6.68, 0x653526);
+      part(
+        x + i * 1.66,
+        4,
+        s,
+        3.91,
+        0.256,
+        6.7,
+        0xb83a24,
+        0,
+        -i * 0.366,
+        0,
+        0,
+        5,
+      );
       for (let n = 0; n < 2; n++) {
+        if (s < 36) {
+          const px = x + i * 1.47,
+            py = 0.61 + 1.81 * n;
+          part(px, py, s - 3.05, 1.11, 1.39, 0.094, 0xf5dfaf);
+          part(px, py + 0.236, s - 3.15, 0.97, 0.055, 0.045, 0xf5dfaf);
+          part(px, py - 0.63, s - 3.14, 1.18, 0.094, 0.35, 0xb6855e);
+        }
         part(
           x + i * 1.47,
           0.61 + 1.81 * n,
@@ -159,6 +184,31 @@ export function coast(j: number, s: number, time: number, dark: number) {
         );
         part(wall - 0.18, 2.57, along, 0.07, 1.15, 0.055, 0xf9ddaa);
         part(wall - 0.2, 1.94, along, 0.34, 0.13, 1.34, 0xf9ddaa);
+        if (s < 32) {
+          part(wall - 0.18, 2.78, along, 0.07, 0.055, 1.07, 0xf9ddaa);
+          part(wall - 0.18, 1.51, along, 0.06, 0.314, 0.91, 0x142e36);
+          part(wall - 0.2, 1.3, along, 0.09, 0.055, 0.99, 0xc9945c);
+          for (const side of [-1, 1]) {
+            part(
+              wall - 0.17,
+              0.725,
+              along + side * 0.236,
+              0.056,
+              0.95,
+              0.402,
+              0x694332,
+            );
+            part(
+              wall - 0.208,
+              0.84,
+              along + side * 0.078,
+              0.053,
+              0.124,
+              0.032,
+              0xe3b061,
+            );
+          }
+        }
         part(wall - 0.08, 0.92, along, 0.16, 1.74, 1.21, 0x4d3023);
         for (const side of [-1, 1]) {
           part(
