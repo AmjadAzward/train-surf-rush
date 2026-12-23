@@ -74,7 +74,11 @@ Look out for the fort ramparts and the Colombo skyline on the coast, an elephant
 
 Along the existing six stops, look for surfers off Mirissa, Colombo at night, Sigiriya Rock, a Nuwara Eliya hill bungalow and a temple tower inspired by Jaffna. At Rambukkana and Badulla, the course can take you past a cricket match or festival garlands.
 
-**Settings → Audio → Station announcements** uses an available local speech voice. Devices without a suitable voice play a chime. Reduced motion hides the rain streaks.
+**Settings → Audio → Station announcements** uses an available local speech voice. Vendors and passengers also call out in Sinhala when your device has a local Sinhala voice. Turn off Station announcements to silence both kinds of speech. Devices without a suitable station voice play a chime. Reduced motion hides the rain streaks.
+
+![Elephants by the railway near Rambukkana](docs/assets/elephants.png)
+
+Listen for coconut stalls, passing tuk-tuks, birds taking flight and elephants trumpeting along the route. These sounds use the effects volume and fade as the train passes.
 
 ## Modes
 

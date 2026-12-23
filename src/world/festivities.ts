@@ -1,3 +1,4 @@
+import { herdBlock } from "../game/encounters";
 import { part, curve } from "../render/view";
 import { glow } from "../render/light";
 import { local } from "./island";
@@ -27,25 +28,66 @@ function elephant(
   festival: boolean,
 ) {
   const grey = 0x64606a;
+  const call = Math.max(0, 1 - Math.abs(s - 6) / 14);
+  const flap = 0.5 + 0.5 * Math.sin(t * 4);
+  const nod = 0.07 * Math.sin(3 * t) + call * 0.14;
+  part(x, 0.012 + y, s, 3.25, 0.035, 1.8, 0x594735, 1);
+  part(
+    x + 1.76,
+    y + 1.17,
+    s + 0.31 * Math.sin(t * 2),
+    0.085,
+    1.21,
+    0.09,
+    grey,
+    2,
+    0,
+    0.35 * Math.sin(t * 2),
+  );
   part(x, y + 1.65, s, 3.52, 2.06, 1.94, grey, 1);
   for (const i of [-1, 1])
     for (const k of [-1, 1]) {
-      const swing = Math.sin(t * 3 + i + k) * 0.22;
+      const phase = t * 3 + (i === 1 ? Math.PI : 0) + k * 0.88;
+      const swing = festival ? 0 : Math.sin(phase) * 0.21;
+      const lift = festival ? 0 : 0.13 * Math.max(0, Math.cos(phase));
+      part(
+        x + i * 0.95 + 2 * swing,
+        y + 0.12 + lift,
+        s + k * 0.53,
+        0.63,
+        0.25,
+        0.64,
+        0x504f56,
+        2,
+      );
       part(
         x + i * 0.95 + swing,
-        y + 0.76,
+        y + 0.86 + lift * 0.5,
         s + k * 0.53,
         0.57,
-        1.64,
+        1.54 - lift,
         0.58,
         grey,
         2,
         swing,
       );
     }
+  y += nod;
   part(x - 1.54, y + 1.86, s, 1.6, 1.62, 1.6, grey, 1);
   for (const k of [-1, 1]) {
-    part(x - 1.2, y + 1.83, s + k * 0.78, 1.17, 1.57, 0.25, 0x706978, 1);
+    part(
+      x - 1.2,
+      y + 1.83,
+      s + k * (0.76 + flap * 0.12),
+      1.17,
+      1.57,
+      0.25,
+      0x706978,
+      1,
+      0,
+      0,
+      k * (0.16 + flap * 0.44),
+    );
     part(x - 1.94, y + 1.98, s + k * 0.65, 0.12, 0.12, 0.12, 0x14121c, 1);
     part(
       x - 2.33,
@@ -59,17 +101,17 @@ function elephant(
       -0.22,
     );
   }
-  for (let n = 0; n < 7; n++)
-    part(
-      x - 2.16 - n * 0.046 + Math.sin(t * 2) * n * 0.042,
-      y + 1.76 - n * 0.211,
-      s,
-      0.48 - n * 0.035,
-      0.48,
-      0.47 - n * 0.032,
-      grey,
-      1,
-    );
+  // Integrate the bend so the trunk stays connected as the tip lifts.
+  let tx = x - 2.16,
+    ty = y + 1.76;
+  for (let n = 0; n < 7; n++) {
+    const angle = 0.16 + 0.16 * Math.sin(t * 2) + call * (0.47 + n * 0.34);
+    if (n) {
+      tx -= 0.232 * Math.sin(angle);
+      ty -= 0.232 * Math.cos(angle);
+    }
+    part(tx, ty, s, 0.48 - n * 0.035, 0.48, 0.47 - n * 0.032, grey, 1);
+  }
   if (festival) {
     part(x, y + 2.38, s, 2.54, 0.76, 2.09, 0xa52139, 1);
     for (let n = -3; n <= 3; n++)
@@ -86,6 +128,32 @@ export function sceneEvents(
 ) {
   const i = j % 48;
   if (s < -10 || s > 90) return;
+  if (b !== 0 && b !== 3 && i === 8 && night < 0.55) {
+    // A pair of mynas lift from the trees as the train approaches.
+    const fly = Math.max(0, Math.min(1, (36 - s) / 38));
+    for (const k of [-1, 1]) {
+      const x = -10 + fly * 9 + k * 0.61,
+        h = 3.6 + fly * 3.5 + k * 0.27,
+        z = s + k * 1.6 + fly * 4;
+      const beat = Math.sin(time * 14 + k);
+      part(x, h, z, 0.48, 0.19, 0.21, 0x392d28, 1);
+      part(x + 0.21, h + 0.06, z, 0.19, 0.19, 0.18, 0x201d18, 1);
+      part(x + 0.34, h + 0.05, z, 0.115, 0.05, 0.055, 0xffba34);
+      for (const side of [-1, 1])
+        part(
+          x,
+          h + 0.19 * beat,
+          z + side * 0.26,
+          0.25,
+          0.055,
+          0.54,
+          0x302b2a,
+          0,
+          0,
+          side * beat * 0.78,
+        );
+    }
+  }
   if (b === 0 && i === 11) {
     // Ramparts, arched gateway and the fort clock tower.
     part(-21, -2.7, s, 19, 5, 16, 0xb29770);
@@ -204,11 +272,33 @@ export function sceneEvents(
       }
     }
   }
-  if (b === 1 && i === 12 + Math.abs(seed % 9)) {
-    part(10, -2.55, s, 14, 5, 7, 0x956744);
-    for (const side of [-1, 1])
-      part(13, -3, s + side * 6.5, 17, 5.75, 7, 0x519543, 1);
-    const herd = 10 + Math.sin(time * 0.68) * 2.2;
+  if (b === 1 && i === herdBlock(seed)) {
+    // Extend the verge to meet both neighbouring banks behind the herd.
+    part(16, -3.05, s, 25, 6, 24.1, 0x577737);
+    part(12, -0.082, s, 17, 0.16, 9.8, 0x92724b, 1);
+    part(25, 1, s, 16, 11, 26, 0x306b36, 1);
+    for (const side of [-1, 1]) {
+      part(14, -2.5, s + side * 8, 21, 5.7, 9, 0x519543, 1);
+      for (let n = 0; n < 8; n++) {
+        const px = 4.2 + n * 1.82,
+          pz = s + side * (3.7 + Math.sin(n * 7) * 0.72);
+        part(px, -0.21, pz, 2.65, 0.85, 2.4, 0x708c39, 1);
+        part(px + 0.26, 0.13, pz, 0.74, 0.51, 0.6, 0x777366, 1);
+        for (let blade = -1; blade <= 1; blade++)
+          part(
+            px + blade * 0.13,
+            0.26,
+            pz - 0.28,
+            0.071,
+            0.64 + 0.16 * Math.cos(n),
+            0.093,
+            0x86ae41,
+            1,
+            -blade * 0.49,
+          );
+      }
+    }
+    const herd = 8.6 + Math.max(-8, Math.min(40, s)) * 0.066;
     elephant(herd, s, 0, time, false);
     elephant(herd + 4.6, s + 2.6, 0, time + 0.64, false);
   }

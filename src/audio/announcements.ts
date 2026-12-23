@@ -1,11 +1,40 @@
 import { prefs, t } from "../ui/menu";
 import { locationName, stops } from "../ui/stations";
+import { stopRoadside } from "./roadside";
 import { tone } from "./synth";
 
 let speaking = false;
 export function quiet() {
+  stopRoadside();
   if (speaking) window.speechSynthesis?.cancel();
   speaking = false;
+}
+export function chatter(words: string) {
+  if (
+    !prefs.announcements ||
+    prefs.mute ||
+    !prefs.sfx ||
+    speaking ||
+    !window.speechSynthesis ||
+    !window.SpeechSynthesisUtterance ||
+    speechSynthesis.speaking ||
+    speechSynthesis.pending
+  )
+    return;
+  const voices = speechSynthesis
+    .getVoices()
+    .filter((v) => v.localService && /^si([-_]|$)/i.test(v.lang));
+  if (!voices.length) return;
+  const line = new SpeechSynthesisUtterance(words);
+  line.voice = voices[words.length % voices.length];
+  line.lang = line.voice.lang;
+  line.volume = Number(prefs.sfx) * 0.64;
+  line.rate = 1.05;
+  line.onend = line.onerror = () => {
+    speaking = false;
+  };
+  speaking = true;
+  speechSynthesis.speak(line);
 }
 export function announce(distance: number) {
   if (prefs.mute || !prefs.sfx) return;

@@ -1,3 +1,4 @@
+import { loadRoadside, roadside } from "./roadside";
 import { rainFloor } from "../game/modes";
 import { rainAt } from "../game/weather";
 import { zone } from "../game/track";
@@ -50,6 +51,7 @@ export function unlock() {
   if (!window.AudioContext) return;
   if (!ctx) {
     ctx = new AudioContext();
+    loadRoadside(ctx);
     echo = ctx.createDelay();
     echo.delayTime.value = 0.21;
     wet = ctx.createGain();
@@ -79,6 +81,10 @@ export function tone(
   v.connect(echo);
   o.start();
   o.stop(t + length);
+}
+export function passBy(g: Run, before: number) {
+  if (ctx && !sound.mute && sound.sfx > 0 && !g.dead)
+    return roadside(ctx, before, g.d, g.seed, g.speed, sound.sfx);
 }
 export function audio(g: Run) {
   if (!ctx || sound.mute) return;

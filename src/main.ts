@@ -58,8 +58,8 @@ import { listenTilt, stopTilt, requestTilt } from "./core/tilt";
 import { input, pad } from "./core/input";
 import { Run, bot } from "./game/run";
 
-import { quiet, announce } from "./audio/announcements";
-import { audio, unlock, sound, tone } from "./audio/synth";
+import { quiet, announce, chatter } from "./audio/announcements";
+import { audio, passBy, unlock, sound, tone } from "./audio/synth";
 import { button as b, t, prefs } from "./ui/menu";
 
 let boardMode = "daily",
@@ -976,6 +976,10 @@ function tick() {
     zone(g.d) !== 3
   )
     announce(g.d);
+  if (!training && !cameraMode.clip) {
+    const line = passBy(g, before);
+    if (line) chatter(line);
+  }
   audio(g);
   if (g.tick <= 240 && (g.tick % 60 === 0 || g.tick === 1)) {
     const button = document.querySelector<HTMLButtonElement>("#special");

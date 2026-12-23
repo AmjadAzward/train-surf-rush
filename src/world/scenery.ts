@@ -1,3 +1,4 @@
+import { herdBlock } from "../game/encounters";
 import { landmark } from "./landmarks";
 import { sceneEvents } from "./festivities";
 import { expressX } from "./railway";
@@ -191,7 +192,7 @@ export function world(
           part(19, -4.23, s, 18, 3 + Math.sin(j), 11, 0x538f41, 1);
           continue;
         }
-        if (b === 1 && Math.abs(block - 12 - Math.abs(seed % 9)) < 2) continue;
+        if (b === 1 && Math.abs(block - herdBlock(seed)) < 2) continue;
       }
       const offset = k < 0 ? expressX : 0;
       const x = offset + k * ((b === 0 ? 9.6 : 8) + Math.sin(j * 74) * 2);
@@ -210,6 +211,7 @@ export function world(
         part(offset + k * 4, 3, s, 0.48, 1, 0.48, 0x16243b);
         part(offset + k * 4, 3, s - 0.25, 0.29, 0.32, 0.12, 0x27fbb2, 1);
       }
+      if (b === 2 && k === 1 && j % 48 >= 26 && j % 48 <= 30) continue;
       if (b === 2) {
         for (let row = 0; row < 5; row++) {
           const x = offset + k * (7 + row * 2.15),

@@ -57,6 +57,44 @@ export function local(
   for (let k = -1; k <= 1; k += 2) {
     part(x + k * 0.134, y + 0.062, s - 0.06, 0.193, 0.126, 0.33, 0x4b2c21, 1);
     part(x + k * 0.089, y + 1.477, s - 0.207, 0.042, 0.057, 0.027, ink, 1);
+    if (role === "vendor" && k === -1) {
+      const offer = 0.5 + 0.5 * Math.sin(d * 0.23);
+      part(x - 0.3, y + 1.18, s - 0.195, 0.145, 0.156, 0.53, skin, 1, 0, 0.32);
+      part(
+        x - 0.3,
+        y + 1.09 + offer * 0.1,
+        s - 0.54,
+        0.134,
+        0.153,
+        0.36,
+        skin,
+        1,
+        0,
+        -offer * 0.56,
+      );
+      part(
+        x - 0.3,
+        y + 1.19 + offer * 0.13,
+        s - 0.71,
+        0.245,
+        0.27,
+        0.24,
+        0xff9a16,
+        1,
+      );
+      part(
+        x - 0.3,
+        y + 1.395 + offer * 0.13,
+        s - 0.71,
+        0.019,
+        0.2,
+        0.019,
+        cream,
+        2,
+        0.14,
+      );
+      continue;
+    }
     const up = wave && k === -1;
     part(
       x + k * 0.302,
@@ -149,6 +187,14 @@ export function stall(x: number, s: number, y: number, d: number) {
   part(x, y + 0.46, s - 0.4, 2.54, 0.877, 0.91, 0xa86532);
   part(x, y + 0.9, s - 0.4, 2.71, 0.153, 1.105, 0xf4b755);
   local(x + 0.16, s + 0.379, y, 2, "vendor", d);
+  if (s < 30) {
+    for (let row = 0; row < 4; row++)
+      part(x, y + 0.19 + row * 0.2, s - 0.865, 2.51, 0.016, 0.018, 0x603621);
+    for (const side of [-1, 1])
+      part(x + side * 1.11, y + 0.45, s - 0.89, 0.091, 0.84, 0.065, 0x734023);
+    part(x + 0.78, y + 1.12, s - 0.22, 0.22, 0.3, 0.22, 0xa8bdbe, 2);
+    part(x + 0.78, y + 1.27, s - 0.22, 0.24, 0.039, 0.24, 0xe0eeee, 2);
+  }
   for (let n = -3; n <= 3; n++) {
     part(x + n * 0.345, y + 1.115, s - 0.67, 0.33, 0.344, 0.33, 0xff920a, 1);
     part(x + n * 0.345, y + 1.275, s - 0.67, 0.073, 0.12, 0.096, 0x566c29, 1);
