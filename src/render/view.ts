@@ -142,6 +142,7 @@ mat.onBeforeCompile = (shader) => {
   shader.uniforms.foot = shade;
   shader.uniforms.tide = tide;
   shader.uniforms.darkness = darkness;
+  shader.uniforms.solarHeight = gradient.material.uniforms.solarHeight;
   shader.uniforms.reflectedSky = { value: sky };
   shader.uniforms.wetness = wetness;
   shader.uniforms.lamps = lamps;
@@ -161,7 +162,7 @@ leaf=float(dimensions.x>1.8 && instanceColor.g>instanceColor.r*1.25 && instanceC
 `,
     );
   shader.fragmentShader =
-    "flat varying float surfaceId; uniform sampler2D metalPhoto,gravelPhoto,grassPhoto,brickPhoto; uniform sampler2D grain; varying vec3 localPoint; varying vec2 panel; varying float leaf; uniform float wetness,tide,darkness; uniform vec3 lamps,reflectedSky; uniform vec3 foot; varying vec3 pos;\n" +
+    "flat varying float surfaceId; uniform sampler2D metalPhoto,gravelPhoto,grassPhoto,brickPhoto; uniform sampler2D grain; varying vec3 localPoint; varying vec2 panel; varying float leaf; uniform float solarHeight,wetness,tide,darkness; uniform vec3 lamps,reflectedSky; uniform vec3 foot; varying vec3 pos;\n" +
     shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `
@@ -173,9 +174,9 @@ if(darkness>0. && pos.y<3.9 && pos.y>-.5 && pos.z>-65. && lamps.z>0.){
  outgoingLight+=(outgoingLight+.06)*vec3(1.8,.88,.21)*falloff*darkness;
 }
 if(wetness>0. && abs(pos.y)<.18 && abs(normal.y)>.4){
- float ripple=texture(grain,pos.xz*vec2(1.1,.17)).r;
- float sheen=pow(1.-abs(normalize(vViewPosition).y),2.);
- vec3 reflected=mix(reflectedSky,vec3(.45,.5,.55),.38);
+ float ripple=texture(grain,localPoint.xz*vec2(1.1,.17)).r;
+ float sheen=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.);
+ vec3 reflected=mix(reflectedSky,vec3(.45,.5,.55),.38*(1.-darkness));
  vec2 lightUV=vec2(pos.x-lamps.y*pos.z*pos.z-2.75+(ripple-.5)*.48,mod(lamps.x-pos.z+8.,16.)-8.);
  float streak=1.-smoothstep(.0,1.,dot(lightUV*lightUV,vec2(1.7,.045)));
  reflected+=vec3(2.4,1.2,.29)*streak*darkness*lamps.z;
@@ -192,9 +193,14 @@ vec2 waterUV=vec2(pos.x, pos.z-tide);
 float wave=texture(grain,waterUV*vec2(.05,.28)+tide*.0015).r;
 float swell=texture(grain,waterUV*vec2(.013,.055)-tide*.002).r;
 float sparkle=smoothstep(.64,.79,wave*.68+swell*.32);
-float reflection=pow(1.-abs(normalize(vViewPosition).y),3.);
+vec3 sight=inverseTransformDirection(-vViewPosition,viewMatrix);
+float reflection=pow(1.-abs(sight.y),3.);
 outgoingLight=mix(outgoingLight*(.38+wave*.9),mix(vec3(.64,.79,.84),vec3(.055,.106,.21),darkness),reflection*.69);
-outgoingLight+=vec3(1.,.87,.54)*sparkle;
+// Align the broken reflection with the celestial disc in the sky shader.
+vec2 glint=vec2(sight.x+.152+(wave-.5)*.31,sight.y+.106+.084*solarHeight+.14*darkness);
+float path=exp(-dot(glint*glint,vec2(72.,9.)));
+vec3 disc=mix(vec3(1.,.51+.36*solarHeight,.21+.33*solarHeight),vec3(.25,.43,.76),darkness);
+outgoingLight+=disc*(.06+sparkle*1.6)*(.12+path)*(1.-.85*wetness);
 }
 #include <opaque_fragment>`,
     );

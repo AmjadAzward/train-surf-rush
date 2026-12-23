@@ -62,7 +62,25 @@ if(panel.x>0.){
  float dirt=(1.-smoothstep(.0,.15,edge))*(1.1-wear);
  float scratch=texture(grain,plane*vec2(3.,.14)).r;
  outgoingLight*=.72+.26*scratch+.26*wear-.67*dirt;
- outgoingLight+=vec3(.12,.16,.2)*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.)*(.3+wear);
+ // Occlusion beside the raised ribs and cross seams, in carriage metres.
+ float across=abs(localPoint.x);
+ float rib=abs(across-.58);
+ float seam=abs(mod(localPoint.z+1.5,3.)-1.5);
+ float detail=1.-smoothstep(8.,25.,length(vViewPosition));
+ float shade=.32*(1.-smoothstep(.02,.115,rib))+.36*(1.-smoothstep(.02,.14,seam));
+ outgoingLight*=1.-detail*shade;
+ // Recessed fasteners with a dark washer and sunlit bevel.
+ vec2 bolt=vec2(across-.747,mod(localPoint.z+.375,.75)-.375);
+ float radius=length(bolt);
+ float aa=max(.002,fwidth(radius));
+ float washer=1.-smoothstep(.032-aa,.032+aa,radius);
+ float cap=1.-smoothstep(.022-aa,.022+aa,radius);
+ outgoingLight*=1.+detail*(-.78*washer+cap*(.66-18.*(bolt.x+bolt.y)));
+ // Rough metal reflects the sky at grazing angles. Break up the highlight
+ // along the brushed grain and leave the recessed edges matte.
+ float grazing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+ float gloss=grazing*grazing*(.15+.38*scratch)*(1.-.7*dirt);
+ outgoingLight=mix(outgoingLight,reflectedSky,gloss*lamps.z);
  outgoingLight=mix(outgoingLight,vec3(.19,.079,.029),smoothstep(.54,.85,dirt)*.75);
 }
 if(surfaceId==2.){
