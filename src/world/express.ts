@@ -4,7 +4,13 @@ import { railBox, part } from "../render/view";
 import { chassis, expressX as x } from "./railway";
 
 // A local moving alongside the runner between the passing train and station.
-export function express(d: number, adventure = false, golden = false) {
+export function express(
+  d: number,
+  adventure = false,
+  golden = false,
+  transfer = false,
+  aboard = false,
+) {
   const at = d % 384;
   if (zone(d) === 3 || at < 49 || at > 270) return;
   if (at > 182)
@@ -25,7 +31,11 @@ export function express(d: number, adventure = false, golden = false) {
         );
     }
   // The preceding express ends at 2*at-112. Keep a minimum 8 m gap.
-  const center = Math.min(2 * at - 176, (180 - at) * (0.62 + zone(d) * 0.06));
+  // Blend the closing speed into the slower cruise without a sudden reversal.
+  const approach = 2 * at - 176,
+    cruise = (180 - at) * (0.62 + zone(d) * 0.06);
+  const blend = Math.max(0, 1 - Math.abs(approach - cruise) / 28);
+  const center = Math.min(approach, cruise) - 7 * blend * blend;
   for (let i = -3; i <= 3; i++) {
     const s = center + i * 16;
     if (s < -17 || s > 84) continue;
@@ -66,6 +76,22 @@ export function express(d: number, adventure = false, golden = false) {
         railBox(x + 2.63, -1.22, s + n * 2, 0.06, 0.42, 1.35, 0xffdea2, s, 16);
       }
   }
+  if (transfer && at > 120 && at < 178)
+    for (let n = 162; n <= 174; n += 4)
+      for (const side of [-1, 1])
+        part(
+          (aboard ? x + 1.75 : -1.75) + side * 0.24,
+          0.065,
+          n - at,
+          0.68,
+          0.06,
+          0.14,
+          0x56eaff,
+          0,
+          0,
+          0,
+          side * (aboard ? -0.63 : 0.63),
+        );
   if (adventure && at < 85)
     for (let n = 72; n <= 80; n += 4)
       for (const side of [-1, 1])

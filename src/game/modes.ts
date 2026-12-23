@@ -7,6 +7,7 @@ export const modes = [
   "Treasure Hunt",
   "Time Attack",
   "Relax Mode",
+  "Rival Rush",
 ] as const;
 export type Mode = (typeof modes)[number];
 export const deadlines = [14, 26, 37, 47, 56];

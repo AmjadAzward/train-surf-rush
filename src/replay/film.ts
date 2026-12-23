@@ -30,6 +30,10 @@ export class Film {
     f.pet = g.pet;
     f.outfit = g.outfit;
     f.hopAt = g.hopAt;
+    f.fork = g.fork;
+    f.forkStart = g.forkStart;
+    f.returnAt = g.returnAt;
+
     f.wall = g.wall;
     f.wallSide = g.wallSide;
     f.pursuit = g.pursuit;

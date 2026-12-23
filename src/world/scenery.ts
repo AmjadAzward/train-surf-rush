@@ -1,3 +1,4 @@
+import { scenicBank } from "./forks";
 import { herdBlock } from "../game/encounters";
 import { landmark } from "./landmarks";
 import { sceneEvents } from "./festivities";
@@ -31,6 +32,8 @@ export function world(
   wet: number,
   opening = false,
   origin = 0,
+  fork = 0,
+  forkStart = -384,
 ) {
   const z = zone(d),
     next = (z + 1) % 6,
@@ -79,11 +82,13 @@ export function world(
     const atDeparture = opening && j < 4;
     const area = routeIndex(j * 8, origin),
       block = j % 48;
+    const detour = fork && j * 8 >= forkStart + 96 && j * 8 < forkStart + 224;
+    if (detour) scenicBank(fork, block, s, time, dark);
     const extended = area >= 6;
     const clearing = b === 1 && Math.abs(block - herdBlock(seed)) < 2;
     const festival = b === 2 && block >= 26 && block <= 30;
-    if (!extended) landmark(j, s, b, time, seed, dark);
-    else if (!clearing && !festival)
+    if (!extended && !(detour && b === 0)) landmark(j, s, b, time, seed, dark);
+    else if (extended && !clearing && !festival && !(detour && b === 0))
       extension(area, block, s, time, dark, level);
     sceneEvents(j, s, b, time, seed, dark, extended);
     if (
@@ -167,14 +172,15 @@ export function world(
       continue;
     }
     if (b === 0) {
-      coast(j, s, time, dark, area);
-      if (!station && !atDeparture) village(j, s, d, time, dark, area);
+      if (!detour) coast(j, s, time, dark, area);
+      if (!station && !atDeparture)
+        village(j, s, d, time, dark, area, !!detour);
       part(-11, -4.44, s, 4, 0.08, 0.22, 0x94f7ed);
-      if (!extended && j % 8 === 3) {
+      if (!detour && !extended && j % 8 === 3) {
         part(-14.46, -4.54, s, 7.75, 3.28, 7.36, 0xe5b672, 1);
         palm(-13.21, s, 4.25 + Math.sin(j), time, level > 1 && s < 42);
       }
-      if (j % 4 === 0 && j % 48 !== 0 && j % 48 !== 40) {
+      if (!detour && j % 4 === 0 && j % 48 !== 0 && j % 48 !== 40) {
         part(-11.3, -3, s, 0.16, 4, 0.16, 0x603627);
         local(-11.3, s, -1.2, 0, "fisher", d);
         part(-11.3, -1.31, s, 0.97, 0.18, 0.73, 0x8b5429);
@@ -203,7 +209,7 @@ export function world(
           part(17, -4 + k * 1.8, s, 24 - 4 * k, 2, 8.2, 0x62ac35);
     }
     for (let k = -1; k <= 1; k += 2) {
-      if (b === 0 && k < 0) continue;
+      if ((detour || b === 0) && k < 0) continue;
       if (k > 0) {
         if (extended && b !== 0 && !station) continue;
         // Leave a clear approach to the landmark and a continuous bank underneath.

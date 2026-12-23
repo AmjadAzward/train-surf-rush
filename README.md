@@ -62,6 +62,21 @@ Meet all three targets in any order. Progress carries across tickets in the same
 
 You can steer between lanes in portrait or landscape. Tap to jump and swipe down to slide while steering. If the runner drifts, pause and resume with your phone centered. If motion access is unavailable, swipe left or right to change lanes.
 
+### Choose a scenic route
+
+After the tutorial, watch the countdown at the start of each outdoor area. Your lane at **48 m** chooses the route. Swipe, use the arrow keys or tilt to steer. You can change lanes again as soon as the countdown ends.
+
+| Lane | Route | From 96 m to 224 m |
+| --- | --- | --- |
+| Left | Lagoon | Pass fishing boats and jetties. Every fourth regular pickup on the run gives one extra coin while on this route. |
+| Center | Main line | Keep the original scenery and rewards. |
+| Right | Highlands | Pass tea terraces and waterfalls. Each clean trick pays five extra coins. |
+
+<p align="center">
+  <img src="docs/assets/lagoon.png" width="49%" alt="Lagoon line with fishing boats and jetties" />
+  <img src="docs/assets/highlands.png" width="49%" alt="Highland line with tea terraces and a waterfall" />
+</p>
+
 ### Shortcuts and Gold rush
 
 Watch for gold and mint arrows on the roof. After the tutorial, a prompt tells you which lane to take and when to jump. All three routes return you to the train automatically. Follow the center coin trail once you land.
@@ -71,6 +86,8 @@ Watch for gold and mint arrows on the roof. After the tutorial, a prompt tells y
 | Secret local | Left lane, 72–80 m | Double |
 | Hidden express | Left lane, 136–148 m | Double |
 | Station roof | Right lane, 238–246 m | Triple |
+
+**Switch trains** when the blue arrows appear at 162–174 m. Jump from the main train’s left lane to catch the express, or jump from the express’s right lane to return early. Stay aboard for an automatic return at 214 m. Route choices and transfers are disabled in tunnels.
 
 Watch for the **Golden Express** in outdoor areas. When the train turns gold, either left shortcut pays five coins per regular pickup. Gold rush doubles that to ten. The course seed determines where the train appears, so friends racing the same challenge get the same opportunities.
 
@@ -109,6 +126,7 @@ Open **Play** and use the selector under the heading to switch modes. The animat
 | Play option | Rules |
 | --- | --- |
 | Endless | Keep running for a high score. |
+| Rival Rush | Beat the red rival over 384 m. Each regular pickup scores one point and each clean trick scores three. You must finish ahead on points. No revives. |
 | Monsoon Madness | Race through heavy rain outdoors. Tunnels stay dry. |
 | Midnight Express | Follow the lamps in permanent night. |
 | Coin Rush | Collect coins for 60 seconds. An unshielded hit costs up to five coins. |
@@ -116,6 +134,8 @@ Open **Play** and use the selector under the heading to switch modes. The animat
 | Treasure Hunt | Collect three chests within 1,200 m using the left shortcuts. |
 | Time Attack | Cross five checkpoints spaced 192 m apart by 14, 26, 37, 47 and 56 seconds. |
 | Relax Mode | Explore without crashes. Pause and choose Home to leave. No scores or rewards are saved. |
+
+In **Rival Rush**, the opponent runs about six metres ahead so you can see their moves. Both runners cover the same 384 m. The rival collects independently, so following their trail leaves every coin available. Route bonuses add to your wallet without multiplying race points.
 
 The new challenges track separate local bests. Only Endless from this selector is eligible for the online Endless board.
 

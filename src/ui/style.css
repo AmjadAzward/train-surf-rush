@@ -2574,3 +2574,14 @@ main:has(.mission-board) {
 #album .stamps > div {
   min-height: 76px;
 }
+#timers .versus b:first-child,
+#timers .fork .chosen {
+  color: #75ffe3;
+}
+#timers .versus b:last-child {
+  color: #ff9d94;
+}
+#timers .fork .chosen {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

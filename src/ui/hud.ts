@@ -81,6 +81,7 @@ export function updateHud(
   goal: number,
   ghost?: number,
   training = false,
+  rival?: number,
 ) {
   stationSign(
     g.d,
@@ -134,7 +135,9 @@ export function updateHud(
   let html = "";
   if (g.golden && g.d % 384 >= 45 && g.d % 384 < 214)
     html += `<div style="--accent:#ffcb34;--remaining:100%">${t("Golden train")} ×5</div>`;
-  if (g.variant !== "Endless") {
+  if (rival !== undefined) {
+    html += `<div class="versus" style="--accent:#6dffe4;--remaining:${(g.metres / 384) * 100}%"><b>${t("You")} ${g.score}</b> · ${Math.ceil(384 - g.metres)} m · <b>${t("Rival")} ${rival}</b></div>`;
+  } else if (g.variant !== "Endless") {
     const detail = g.timed
       ? Math.ceil(g.remaining / 60) +
         "s" +
@@ -173,6 +176,18 @@ export function updateHud(
     if (zone(g.d) === 3 && g.d % 384 < 370)
       html += `<div style="--accent:#80efff;--remaining:100%">${t(g.wall ? "Wall run" : "Edge + jump")}</div>`;
     const at = g.d % 384;
+    if (g.path && at < 115)
+      html += `<div style="--accent:#ffe575;--remaining:100%">${t(g.path < 0 ? "4 coins · +1" : "Tricks · +5")}</div>`;
+    if (g.canFork && at >= 8 && at < 48)
+      html += `<div class="fork" style="--accent:#73edca;--remaining:${100 - (at / 48) * 100}%"><span class="${g.x < -0.95 ? "chosen" : ""}">← ${t("Lagoon")}</span> · ${Math.ceil(48 - at)} m · <span class="${g.x > 0.95 ? "chosen" : ""}">${t("Hills")} →</span></div>`;
+    if (
+      g.canFork &&
+      at >= 149 &&
+      at <= 174 &&
+      (!g.onBranch || !g.returnAt) &&
+      !g.flight
+    )
+      html += `<div style="--accent:#56eaff;--remaining:100%">${t(at >= 162 && (g.onBranch ? g.x > 0.95 : g.x < -0.95) ? "Jump now" : g.onBranch ? "Right lane" : "Left lane")}</div>`;
     if (
       g.adventure &&
       zone(g.d) !== 3 &&

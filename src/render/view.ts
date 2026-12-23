@@ -501,11 +501,21 @@ export const cameraMode = {
 function lateralOffset(g: Run, wall = Math.sin((Math.PI * g.wall) / 48)) {
   return g.routeX + (g.wallSide * 3.48 - g.x) * wall;
 }
-export function draw(g: Run, dist = g.d, ghost?: Run) {
+export function draw(g: Run, dist = g.d, ghost?: Run, rival?: Run) {
   const opening = cameraMode.boarding;
   cullSides = opening < 0 && quality.tier < 3 && !cameraMode.photo;
   viewSlope = cam.aspect * 0.82 + 0.085;
-  bend = Math.sin(dist * 0.009 + 0.6) * 0.003;
+  const forkProgress = Math.max(
+    0,
+    Math.min(1, (dist - g.forkStart - 48) / 192),
+  );
+  const turn =
+    g.fork *
+    Math.sin(Math.PI * 2 * forkProgress) *
+    Math.sin(Math.PI * forkProgress);
+  bend =
+    Math.sin(dist * 0.009 + 0.6) * (0.003 - 0.002 * Math.abs(turn)) +
+    0.002 * turn;
   gl.shadowMap.enabled = quality.tier >= 3;
   gradient.visible = quality.tier > 0;
   lights.count = 0;
@@ -748,10 +758,11 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
       0x00ffff,
     );
 
+  if (rival) drawRider(rival, rival.x, rival.d - g.d, 0xf1424c);
   // Submit near roofs before the ground and scenery for early depth rejection.
   track(dist, quality.tier);
   passingTrain(dist);
-  express(dist, g.adventure, g.golden);
+  express(dist, g.adventure, g.golden, g.canFork, g.onBranch);
   world(
     dist,
     quality.tier,
@@ -762,6 +773,8 @@ export function draw(g: Run, dist = g.d, ghost?: Run) {
     wet,
     opening >= 0,
     g.origin,
+    g.fork,
+    g.forkStart,
   );
   if (opening >= 0) boarding(opening, dist);
   if (quality.tier >= 2 && wet > 0.2) {

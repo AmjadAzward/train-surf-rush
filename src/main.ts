@@ -64,6 +64,7 @@ import { initialize, gameplay, draw, gl, resize } from "./render/view";
 import { adapt, quality } from "./render/quality";
 import { listenTilt, stopTilt, requestTilt } from "./core/tilt";
 import { input, pad } from "./core/input";
+import { Rival } from "./game/rival";
 import { Run, bot } from "./game/run";
 
 import { quiet, announce, chatter } from "./audio/announcements";
@@ -83,6 +84,7 @@ const challenge = decode(
   params.get("challenge") ??
     new URLSearchParams(location.hash.slice(1)).get("challenge"),
 );
+let rival: Rival | undefined;
 let ghost: Ghost | undefined,
   stage = 1,
   date = day(),
@@ -428,6 +430,7 @@ function start(fromTutorial = false) {
     g.variant = race?.variant ?? (mode === "Play" ? selected : "Endless");
     g.tricks = race ? !!race.tricks : true;
   }
+  rival = g.variant === "Rival Rush" && !race ? new Rival(g.seed) : undefined;
   g.tickets = !training && mode === "Play" && g.variant === "Endless";
   g.adventure = !training && (!race || !!race.adventure);
   if (
@@ -548,6 +551,7 @@ function card() {
       <h1>${g.score.toLocaleString()} <small>${g.variant === "Coin Rush" ? t("Coins") : "pts"}</small></h1>
       <div id="rank">${icon("Scores")}${t("Best")} ${(mode === "Cup" ? profile.cupBest : g.variant !== "Endless" ? profile.arcadeBest[modes.indexOf(g.variant)] : profile.best).toLocaleString()}</div>
       ${extras ? `<div class="prizes">${extras}</div>` : ""}
+      ${rival ? `<div class="prizes">${t("Rival")} · ${rival.score} pts</div>` : ""}
       ${ticketSummary(g)}
       <div class="run-stats">
         <span>${Math.floor(g.metres)} m</span>
@@ -992,6 +996,8 @@ function tick() {
     tiltTarget = undefined;
   }
   ghost?.advance();
+  // The pacer runs six metres up the track, taking the same 384 m course.
+  if (rival) while (!rival.outcome && rival.d < g.d + 6) rival.advance();
   const before = g.d;
   const stamps = ticketCount(g);
   g.step();
@@ -1085,6 +1091,7 @@ function tick() {
       (mode === "Tour" && g.metres >= tripLength));
   if (g.outcome === "won") won = true;
   if (g.outcome || won) {
+    if (rival) won = !g.dead && g.score > rival.score;
     if (ghost) won = g.score > ghost.race.score;
     slow = 0;
     finish();
@@ -1100,6 +1107,7 @@ function tick() {
           : 0,
       ghost?.race.score,
       training,
+      rival?.score,
     );
     if (training) {
       const lesson = Math.floor(g.tick / 300);
@@ -1216,12 +1224,17 @@ function frame(now: number) {
       state === "run" && ghost && !ghost.outcome
         ? ghostPose.sample(ghost, alpha)
         : undefined,
+      state === "run" && rival && !rival.outcome
+        ? ghostPose.sample(rival, alpha)
+        : undefined,
     );
   }
   frames++;
   requestAnimationFrame(frame);
 }
 void restore().then(() => {
+  if (profile.arcadeBest.length === modes.length - 1)
+    profile.arcadeBest.push(0);
   if (!attract()) return;
   home();
   if (cameraMode.clip) {

@@ -334,6 +334,7 @@ export function village(
   time: number,
   dark: number,
   area = 0,
+  detour = false,
 ) {
   const i = j % 48;
   railBox(7.17, -2.52, s, 7.26, 4.99, 8.27, 0xc99969);
@@ -356,7 +357,7 @@ export function village(
     if (s < 36) railBox(8.97, 0.09, s + p, 3.21, 0.025, 0.976, 0xc39778, s, 8);
   }
   street(i, s, d);
-  if (!area && (i === 6 || i === 22 || i === 41)) {
+  if (!detour && !area && (i === 6 || i === 22 || i === 41)) {
     part(-15.1, -3.71, s, 9, 4, 8, 0x816754, 1);
     for (let n = 0; n < 8; n++)
       part(

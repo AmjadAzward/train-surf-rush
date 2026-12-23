@@ -12,7 +12,20 @@ import {
 import { deadlines, type Mode } from "./modes.js";
 export class Run {
   // Old ghost files keep their original pickup durations and landing rules.
-  rules = 3;
+  rules = 4;
+  // Scenic forks share the original station distances and track clearance.
+  fork = 0;
+  forkStart = -384;
+  returnAt = 0;
+  get canFork() {
+    return this.rules >= 4 && this.adventure && zone(this.d) !== 3;
+  }
+  get path() {
+    return this.d >= this.forkStart + 96 && this.d < this.forkStart + 224
+      ? this.fork
+      : 0;
+  }
+
   board = 0;
   pet = 0;
   outfit = false;
@@ -50,6 +63,7 @@ export class Run {
   }
   get outcome() {
     if (this.dead) return "lost";
+    if (this.variant === "Rival Rush" && this.metres >= 384) return "complete";
     if (this.variant === "Treasure Hunt")
       return this.treasures >= 3 ? "won" : this.metres >= 1200 ? "lost" : "";
     if (this.variant === "Time Attack")
@@ -61,6 +75,7 @@ export class Run {
     return (
       this.dead &&
       this.variant !== "One Life" &&
+      this.variant !== "Rival Rush" &&
       !this.timed &&
       !(this.variant === "Treasure Hunt" && this.metres >= 1200)
     );
@@ -153,6 +168,7 @@ export class Run {
     );
   }
   get branchEnd() {
+    if (this.returnAt) return this.returnAt + 14;
     return this.branchStart + (this.rooftop ? 311 : this.shortcut ? 119 : 214);
   }
   get onBranch() {
@@ -211,6 +227,8 @@ export class Run {
   radius = 0;
   extraDistance = 0;
   get score() {
+    if (this.variant === "Rival Rush")
+      return this.pickups + 3 * this.landedTricks;
     if (this.variant === "Coin Rush") return this.coins;
     return Math.floor((this.metres + this.extraDistance) * this.multi);
   }
@@ -376,7 +394,26 @@ export class Run {
         this.event = "Inspector sprint";
       }
     }
+    if (this.canFork && at < 48 && at + this.speed / 60 >= 48) {
+      this.forkStart = Math.floor(this.d / 384) * 384;
+      this.fork = this.x < -0.95 ? -1 : this.x > 0.95 ? 1 : 0;
+      if (this.fork)
+        this.event = this.fork < 0 ? "Lagoon line" : "Highland line";
+    }
+    const transfer = this.canFork && at >= 162 && at <= 174 && !this.flight;
+    if (
+      transfer &&
+      this.onBranch &&
+      !this.returnAt &&
+      this.x > 0.95 &&
+      this.jump === 48
+    ) {
+      this.returnAt = this.d;
+      this.jump = 0;
+      this.event = "Main train";
+    }
     const gate =
+      (transfer && this.x < -0.95) ||
       (this.adventure && at >= 72 && at <= 80 && this.x < -0.95) ||
       (at >= 136 && at <= 148 && this.x < -0.95) ||
       (at >= 238 && at <= 246 && this.x > 0.95);
@@ -389,6 +426,7 @@ export class Run {
       !this.flight
     ) {
       this.branchStart = Math.floor(this.d / 384) * 384;
+      this.returnAt = 0;
       this.hopAt = this.d;
       this.jump = 0;
       this.hops++;
@@ -477,6 +515,7 @@ export class Run {
                   : station || this.onBranch
                     ? 2
                     : 1) * (this.fever ? 2 : 1);
+            if (this.path === -1 && this.pickups % 4 === 3) this.coins++;
             this.pickups++;
             this.event = "coin";
             this.energize(this.rider === 0 && this.streak % 8 === 7 ? 2 : 1);
@@ -561,13 +600,17 @@ export class Run {
     if (this.trick && !this.jump) {
       if (this.impact < this.trickStart) {
         this.landedTricks++;
-        this.coins += this.board === 2 ? 6 : 3;
+        this.coins += (this.board === 2 ? 6 : 3) + (this.path === 1 ? 5 : 0);
         this.event =
-          this.board === 2
-            ? "Board trick +6"
-            : this.trick === 2
-              ? "Backflip +3"
-              : "Spin +3";
+          this.path === 1
+            ? this.board === 2
+              ? "Hill trick +11"
+              : "Hill trick +8"
+            : this.board === 2
+              ? "Board trick +6"
+              : this.trick === 2
+                ? "Backflip +3"
+                : "Spin +3";
       }
       this.trick = 0;
     }

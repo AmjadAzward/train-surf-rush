@@ -21,6 +21,10 @@ export class MotionFrame extends Run {
     this.d = g.d;
     this.expanded = g.expanded;
     this.hopAt = g.hopAt;
+    this.fork = g.fork;
+    this.forkStart = g.forkStart;
+    this.returnAt = g.returnAt;
+
     this.wall = g.wall;
     this.wallSide = g.wallSide;
     this.pursuit = g.pursuit;

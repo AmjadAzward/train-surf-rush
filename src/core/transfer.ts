@@ -44,6 +44,11 @@ export function parseSave(data: ReturnType<typeof snapshot>) {
       throw Error();
   }
   if (
+    Array.isArray(p.arcadeBest) &&
+    p.arcadeBest.length === profile.arcadeBest.length - 1
+  )
+    p.arcadeBest = [...p.arcadeBest, 0];
+  if (
     p.mastery.length !== 4 ||
     p.stampClaims > 7 ||
     p.stamps > 0x3ffff ||

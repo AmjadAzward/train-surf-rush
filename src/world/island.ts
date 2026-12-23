@@ -18,18 +18,30 @@ export function local(
     skin = n % 2 ? 0x974628 : 0xbd683b,
     wrap = cloth[n],
     dress = role === "picker" || (role === "passenger" && n % 2 === 1);
+  const greeting = Math.max(0, Math.min(1, (33 - s) / 12, (s + 4) / 8));
   const wave = role === "passenger" && n % 2 === 0;
+  const turn = role === "passenger" ? -Math.sign(x) * greeting * 0.065 : 0;
+  const look = role === "passenger" ? greeting * 0.078 : 0;
   part(x, y + 0.47, s, 0.54, 0.91, 0.49, wrap, 2);
   part(x, y + 0.98, s, 0.6, 0.62, 0.38, shirts[n], 1);
-  part(x, y + 1.47, s, 0.436, 0.52, 0.44, skin, 1);
-  part(x, y + 1.59, s + 0.025, 0.47, 0.34, 0.49, ink, 1);
+  part(x + turn * 0.53, y + 1.47, s - look * 0.31, 0.436, 0.52, 0.44, skin, 1);
+  part(
+    x + turn * 0.53,
+    y + 1.59,
+    s - look * 0.31 + 0.025,
+    0.47,
+    0.34,
+    0.49,
+    ink,
+    1,
+  );
   if (s > 43) return;
   if (s < 15) {
-    part(x, y + 1.383, s - 0.193, 0.087, 0.018, 0.023, 0x783329, 1);
-    part(x, y + 1.433, s - 0.212, 0.052, 0.067, 0.042, skin, 1);
+    part(x + turn, y + 1.383, s - 0.193, 0.087, 0.018, 0.023, 0x783329, 1);
+    part(x + turn, y + 1.433, s - 0.212, 0.052, 0.067, 0.042, skin, 1);
     for (const side of [-1, 1]) {
       part(
-        x + side * 0.086,
+        x + turn + side * 0.086,
         y + 1.521,
         s - 0.212,
         0.084,
@@ -56,9 +68,18 @@ export function local(
   }
   for (let k = -1; k <= 1; k += 2) {
     part(x + k * 0.134, y + 0.062, s - 0.06, 0.193, 0.126, 0.33, 0x4b2c21, 1);
-    part(x + k * 0.089, y + 1.477, s - 0.207, 0.042, 0.057, 0.027, ink, 1);
+    part(
+      x + turn + k * 0.089,
+      y + 1.477,
+      s - 0.207,
+      0.042,
+      0.057,
+      0.027,
+      ink,
+      1,
+    );
     if (role === "vendor" && k === -1) {
-      const offer = 0.5 + 0.5 * Math.sin(d * 0.23);
+      const offer = greeting * (0.65 + 0.35 * Math.sin(d * 0.23));
       part(x - 0.3, y + 1.18, s - 0.195, 0.145, 0.156, 0.53, skin, 1, 0, 0.32);
       part(
         x - 0.3,
@@ -95,18 +116,34 @@ export function local(
       );
       continue;
     }
-    const up = wave && k === -1;
-    part(
-      x + k * 0.302,
-      y + (up ? 1.35 : 0.94),
-      s,
-      0.127,
-      0.56,
-      0.14,
-      skin,
-      1,
-      up ? 0.6 + 0.3 * Math.sin(d * 0.32) : k * 0.17,
-    );
+    if (wave && k === -1) {
+      const angle = greeting * (2.47 + 0.32 * Math.sin(d * 0.41));
+      const dx = Math.sin(angle),
+        dy = Math.cos(angle);
+      part(
+        x - 0.29 - 0.26 * dx,
+        y + 1.15 - 0.26 * dy,
+        s,
+        0.135,
+        0.62,
+        0.15,
+        skin,
+        6,
+        -angle,
+      );
+      part(
+        x - 0.29 - 0.55 * dx,
+        y + 1.15 - 0.55 * dy,
+        s,
+        0.153,
+        0.2,
+        0.15,
+        skin,
+        1,
+      );
+      continue;
+    }
+    part(x + k * 0.302, y + 0.94, s, 0.127, 0.56, 0.14, skin, 1, k * 0.17);
     part(x + k * 0.25, y + 1.154, s, 0.195, 0.25, 0.244, shirts[n], 1);
   }
   for (let k = 0; k < 3; k++)

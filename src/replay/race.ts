@@ -104,10 +104,11 @@ export function validRoute(r: Race) {
     (r.rules === undefined ||
       r.rules === 1 ||
       r.rules === 2 ||
-      r.rules === 3) &&
+      r.rules === 3 ||
+      r.rules === 4) &&
     (r.board === undefined ||
       r.board === 0 ||
-      (r.rules === 3 && (r.board === 1 || r.board === 2))) &&
+      ((r.rules === 3 || r.rules === 4) && (r.board === 1 || r.board === 2))) &&
     (r.variant === undefined || modes.includes(r.variant)) &&
     (r.tricks === undefined || typeof r.tricks === "boolean") &&
     (r.adventure === undefined || typeof r.adventure === "boolean") &&

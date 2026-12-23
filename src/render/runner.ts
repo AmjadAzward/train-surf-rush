@@ -55,7 +55,20 @@ export function runner(
       : g.wall
         ? -g.wallSide * 1.35 * Math.sin((g.wall * Math.PI) / 48)
         : g.lean,
-    bob = air || slide ? 0 : 0.046 * beat * beat,
+    // Bank into transfers, compress on contact and extend the arms for balance.
+    crossing =
+      cop || !g.onBranch
+        ? 0
+        : Math.sin(Math.PI * g.crossing) *
+          (g.rooftop ? 1 : -1) *
+          (g.d - g.hopAt < 16 ? 1 : -1),
+    balance = glide || slide ? 0 : crossing * 0.28 + lean * 0.19,
+    bob =
+      air || slide
+        ? 0
+        : riding
+          ? 0.018 * Math.sin(phase * 0.45)
+          : 0.046 * beat * beat,
     stumble =
       !cop && g.chase > 567 ? Math.sin(((600 - g.chase) * Math.PI) / 33) : 0,
     base = cop ? g.roofAt(g.d + s) : g.height + g.y + (riding ? 0.195 : 0),
@@ -64,7 +77,7 @@ export function runner(
       : Math.sin(Math.min(1, Math.max(0, (g.tick - g.landed) / 10)) * Math.PI),
     hip = base + 1.03 - 0.13 * landing + bob - 0.75 * slide - 0.22 * stumble,
     chest = hip + 0.46 - 0.26 * slide,
-    cx = x + lean * 0.19 + 0.023 * beat,
+    cx = x + balance + (riding ? 0 : 0.023 * beat),
     cz = s + 0.11 + 0.08 * landing - 0.55 * slide + 0.27 * stumble,
     head = chest + 0.495 - 0.245 * slide,
     hx = cx + lean * 0.08,
@@ -81,7 +94,7 @@ export function runner(
     0.49,
     c,
     1,
-    -lean * 0.28,
+    -balance * 1.26,
     -0.23 + slide * 1.2,
   );
   part(
@@ -158,13 +171,18 @@ export function runner(
     );
     part(lx, ankleY, ankleZ - 0.123, 0.185, 0.075, 0.055, gold);
     const ax = cx + i * (0.363 + slide * 0.12),
+      reach = Math.min(1, Math.abs(crossing) + (riding ? 0.42 : 0)),
+      wristX = ax + i * 0.37 * reach,
       swing =
         profile.champion && !cop && g.onBranch && air
           ? 0.9
           : air
             ? -i * (0.62 + 0.28 * g.y)
             : -stride * 0.98,
-      elbowY = chest + (glide ? 0.18 : slide ? -0.12 : -0.28 * Math.cos(swing)),
+      elbowY =
+        chest +
+        reach * 0.15 +
+        (glide ? 0.18 : slide ? -0.12 : -0.28 * Math.cos(swing)),
       elbowZ = cz + 0.325 * Math.sin(swing) - 0.12,
       handY = elbowY + (glide ? 0.29 : slide ? 0.08 : 0.03 + 0.18 * swing),
       handZ = elbowZ + (glide ? 0.1 : 0.26);
@@ -172,8 +190,24 @@ export function runner(
     part(ax, chest, shoulderZ, 0.215, 0.224, 0.237, c, 1);
     limb(ax, chest, shoulderZ, elbowY, elbowZ, 0.22, c);
     part(ax, elbowY, elbowZ, 0.154, 0.16, 0.16, skin, 1);
-    limb(ax, elbowY, elbowZ, handY, handZ, 0.164, skin);
-    part(ax, handY, handZ, 0.177, 0.21, 0.21, ink, 1);
+    if (reach) {
+      const dx = wristX - ax,
+        dy = handY - elbowY,
+        dz = handZ - elbowZ;
+      part(
+        (ax + wristX) / 2,
+        (elbowY + handY) / 2,
+        (elbowZ + handZ) / 2,
+        0.164,
+        Math.hypot(dx, dy, dz) + 0.1,
+        0.164,
+        skin,
+        6,
+        -Math.atan2(dx, Math.hypot(dy, dz)),
+        -Math.atan2(dz, dy),
+      );
+    } else limb(ax, elbowY, elbowZ, handY, handZ, 0.164, skin);
+    part(wristX, handY, handZ, 0.177, 0.21, 0.21, ink, 1);
   }
   part(
     (cx + hx) / 2,
