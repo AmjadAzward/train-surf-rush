@@ -81,3 +81,23 @@ it("replays recorded fork decisions", () => {
   expect(ghost.fork).toBe(-1);
   expect(ghost.coins).toBe(g.coins);
 });
+
+import { awardWin } from "../src/game/rival";
+it("compares scores at matching distances across all divisions", () => {
+  for (const tier of [0, 1, 2]) {
+    const r = new Rival(24, tier);
+    for (let i = 0; i < 1700 && !r.outcome; i++) r.advance();
+    expect(r.outcome).toBe("complete");
+    expect(r.scoreAt(0)).toBe(0);
+    expect(r.scoreAt(180)).toBeLessThan(r.score);
+    expect(r.scoreAt(r.metres)).toBe(r.score);
+  }
+});
+it("awards each medal once", () => {
+  const wallet = { rivalWins: 0, coins: 0 };
+  for (const tier of [2, 0, 1]) {
+    expect(awardWin(wallet, tier)).toBe([25, 50, 100][tier]);
+    expect(awardWin(wallet, tier)).toBe(0);
+  }
+  expect(wallet).toEqual({ rivalWins: 7, coins: 175 });
+});

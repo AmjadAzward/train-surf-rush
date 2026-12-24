@@ -22,10 +22,27 @@ try {
   await page.locator(".title").waitFor();
   const button = (id) => page.locator('[data-id="' + id + '"]');
   const click = (id) => button(id).click();
+  await page.evaluate(async () => {
+    document.querySelector("#debug").hidden = true;
+    const { Rival } = await import(
+      performance
+        .getEntriesByType("resource")
+        .find((e) => e.name.includes("/src/game/rival.ts")).name
+    );
+    window.courses = [];
+    const step = Rival.prototype.advance;
+    Rival.prototype.advance = function () {
+      if (!this.tick) window.courses.push([this.seed, this.tier]);
+      step.call(this);
+    };
+  });
   await click("Play");
   await page.locator("#variant").selectOption("Rival Rush");
   await page.waitForTimeout(460);
   assert.match(await page.locator("#objective").innerText(), /384/);
+  await click("Division1");
+  assert.equal(await button("Division1").getAttribute("aria-pressed"), "true");
+  await page.screenshot({ path: "/tmp/league.png" });
   await click("Start");
   if (await button("Skip").count()) await click("Skip");
   await page.locator("#timers .fork").waitFor({ timeout: 20000 });
@@ -37,6 +54,14 @@ try {
   await button("Retry").waitFor({ timeout: 65000 });
   assert.match(await page.locator(".finish").innerText(), /Rival ·/);
   assert.equal(await button("Revive").count(), 0);
+  assert.match(await button("Retry").innerText(), /Rematch/i);
+  await click("Retry");
+  if (await button("Skip").count()) await click("Skip");
+  await page.locator("#timers .versus").waitFor({ timeout: 20000 });
+  const courses = await page.evaluate(() => window.courses);
+  assert.equal(courses.length, 2);
+  assert.equal(courses[0][1], 1);
+  assert.deepEqual(courses[0], courses[1]);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

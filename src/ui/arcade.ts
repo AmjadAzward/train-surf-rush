@@ -1,9 +1,18 @@
+import { divisions, purses } from "../game/rival";
 import { modes, type Mode } from "../game/modes";
 import { profile, palette } from "../game/progress";
 import { t } from "./menu";
 
-export function modeMenu(selected: Mode) {
-  return `<div class="play-modes"><select id="variant" aria-label="${t("Mode")}">${modes.map((m) => `<option ${m === selected ? "selected" : ""} value="${m}">${t(m)}</option>`).join("")}</select><small id="objective">${t(selected + " hint")}</small></div>`;
+function divisionMenu(tier: number) {
+  return divisions
+    .map(
+      (name, i) =>
+        `<button data-id="Division${i}" aria-pressed="${tier === i}"><b>${t(name)}</b><small>${profile.rivalWins & (1 << i) ? "✓ " + t("Won") : "+" + purses[i] + " " + t("Coins")}</small></button>`,
+    )
+    .join("");
+}
+export function modeMenu(selected: Mode, tier = 0) {
+  return `<div class="play-modes"><select id="variant" aria-label="${t("Mode")}">${modes.map((m) => `<option ${m === selected ? "selected" : ""} value="${m}">${t(m)}</option>`).join("")}</select><small id="objective">${t(selected + " hint")}</small><div id="divisions" ${selected === "Rival Rush" ? "" : "hidden"}>${divisionMenu(tier)}</div></div>`;
 }
 
 export function portrait(rider = profile.gear[0]) {

@@ -2585,3 +2585,75 @@ main:has(.mission-board) {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+#divisions:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  gap: 6px;
+  padding: 2px 0 4px;
+}
+#divisions button {
+  --medal: #edaa75;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  background: linear-gradient(#203f63, #0b2241);
+  border: 1px solid #7395b6;
+  border-radius: 12px;
+  padding: 4px 1px;
+  font-size: 12px;
+  color: var(--medal);
+  line-height: 1.2;
+  box-shadow: 0 3px #07192e;
+  overflow-wrap: anywhere;
+}
+#divisions button:nth-child(2) {
+  --medal: #daf4ff;
+}
+#divisions button:nth-child(3) {
+  --medal: #ffda63;
+}
+#divisions button[aria-pressed="true"] {
+  border: 2px solid var(--medal);
+  background: linear-gradient(#0e7378, #10435e);
+  box-shadow:
+    0 3px #07192e,
+    inset 0 1px #ffffff47;
+}
+#divisions small {
+  color: white;
+  font-size: 10px;
+}
+@media (max-height: 680px) {
+  .setup:has(#divisions:not([hidden])) .equipment {
+    gap: 3px;
+    margin: 5px;
+  }
+  .setup:has(#divisions:not([hidden])) .equipment select {
+    min-height: 35px;
+    padding-block: 3px;
+  }
+  .setup:has(#divisions:not([hidden])) .equipment label {
+    padding-block: 1px;
+  }
+  .setup:has(#divisions:not([hidden])) header {
+    padding-block: 5px;
+  }
+  .setup:has(#divisions:not([hidden])) .play-modes {
+    gap: 3px;
+  }
+}
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 500px) {
+  .setup:has(#divisions:not([hidden])) footer {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 7px 5px 15px;
+  }
+  .setup:has(#divisions:not([hidden])) footer button {
+    padding: 3px;
+    font-size: 13px;
+  }
+  .setup:has(#divisions:not([hidden])) footer svg {
+    display: none;
+  }
+}

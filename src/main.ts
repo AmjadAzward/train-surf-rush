@@ -64,7 +64,7 @@ import { initialize, gameplay, draw, gl, resize } from "./render/view";
 import { adapt, quality } from "./render/quality";
 import { listenTilt, stopTilt, requestTilt } from "./core/tilt";
 import { input, pad } from "./core/input";
-import { Rival } from "./game/rival";
+import { Rival, awardWin, divisions } from "./game/rival";
 import { Run, bot } from "./game/run";
 
 import { quiet, announce, chatter } from "./audio/announcements";
@@ -85,6 +85,7 @@ const challenge = decode(
     new URLSearchParams(location.hash.slice(1)).get("challenge"),
 );
 let rival: Rival | undefined;
+let division = 0;
 let ghost: Ghost | undefined,
   stage = 1,
   date = day(),
@@ -240,7 +241,7 @@ function prepare() {
         t("Gear") +
         "</button>"
       : "") +
-    (mode === "Play" ? modeMenu(selected) : "<p>" + desc + "</p>") +
+    (mode === "Play" ? modeMenu(selected, division) : "<p>" + desc + "</p>") +
     '</header><div class="equipment">' +
     (mode === "Cup"
       ? "<strong>Ravi · " + t("Tea Boost") + "</strong>"
@@ -385,6 +386,9 @@ function resume() {
 }
 let previous: ReturnType<typeof receipt> | undefined;
 function start(fromTutorial = false) {
+  const again = state === "Finish" && rival && !won ? rival.seed : undefined;
+  if (state === "Finish" && rival && won)
+    division = (rival.tier + 1) % divisions.length;
   resetClip();
   introTicks = 300;
   extras = "";
@@ -409,6 +413,7 @@ function start(fromTutorial = false) {
   ghost = race ? new Ghost(race) : undefined;
   g = new Run(
     race?.seed ??
+      again ??
       (mode === "Cup"
         ? cupSeed(date)
         : mode === "Journey"
@@ -430,7 +435,10 @@ function start(fromTutorial = false) {
     g.variant = race?.variant ?? (mode === "Play" ? selected : "Endless");
     g.tricks = race ? !!race.tricks : true;
   }
-  rival = g.variant === "Rival Rush" && !race ? new Rival(g.seed) : undefined;
+  rival =
+    g.variant === "Rival Rush" && !race
+      ? new Rival(g.seed, division)
+      : undefined;
   g.tickets = !training && mode === "Play" && g.variant === "Endless";
   g.adventure = !training && (!race || !!race.adventure);
   if (
@@ -523,6 +531,11 @@ function bank() {
   const unlocked = mastered(g.rider),
     pro = boardUnlocked(2);
   reward(g, previous);
+  if (rival && won) {
+    const prize = awardWin(profile, rival.tier);
+    if (prize)
+      extras += (extras ? " · " : "") + t(divisions[rival.tier]) + " +" + prize;
+  }
   if (!unlocked && mastered(g.rider)) extras += " · " + t("Master kit");
   if (!pro && boardUnlocked(2)) extras += " · " + t("Stunt board");
   save();
@@ -551,7 +564,7 @@ function card() {
       <h1>${g.score.toLocaleString()} <small>${g.variant === "Coin Rush" ? t("Coins") : "pts"}</small></h1>
       <div id="rank">${icon("Scores")}${t("Best")} ${(mode === "Cup" ? profile.cupBest : g.variant !== "Endless" ? profile.arcadeBest[modes.indexOf(g.variant)] : profile.best).toLocaleString()}</div>
       ${extras ? `<div class="prizes">${extras}</div>` : ""}
-      ${rival ? `<div class="prizes">${t("Rival")} · ${rival.score} pts</div>` : ""}
+      ${rival ? `<div class="prizes">${t(divisions[rival.tier])} · ${t("Rival")} · ${rival.scoreAt(g.metres)} pts</div>` : ""}
       ${ticketSummary(g)}
       <div class="run-stats">
         <span>${Math.floor(g.metres)} m</span>
@@ -561,7 +574,7 @@ function card() {
       </div>
     </header>
     <footer>
-      ${iconButton("Retry", "Retry", true)}
+      ${iconButton("Retry", rival ? (won ? "Next race" : "Rematch") : "Retry", true)}
       ${!revived && !won && g.canRevive ? iconButton("Revive", "Revive · free") : ""}
       <div class="row">${iconButton("Share")}${iconButton("Photo")}${iconButton("Story")}</div>
       <div class="row">${iconButton("Highlight")}${clip ? iconButton("Clip", "Save clip") : ""}</div>
@@ -571,6 +584,15 @@ function card() {
 }
 function choose(id: string) {
   unlock();
+  if (/^Division[0-2]$/.test(id)) {
+    division = Number(id.slice(-1));
+    for (const item of ui.querySelectorAll("#divisions button"))
+      item.setAttribute(
+        "aria-pressed",
+        String(item.getAttribute("data-id") === id),
+      );
+    return;
+  }
   if (/^(Album|Prize)[0-2]$/.test(id)) {
     const page = Number(id.slice(-1));
     if (id.startsWith("Prize")) {
@@ -846,6 +868,8 @@ ui.onchange = async (e) => {
   const el = e.target as HTMLInputElement;
   if (el.id === "variant" && modes.includes(el.value as Mode)) {
     selected = el.value as Mode;
+    ui.querySelector<HTMLElement>("#divisions")!.hidden =
+      selected !== "Rival Rush";
     ui.querySelector("#objective")!.textContent = t(selected + " hint");
     syncBoost();
     return;
@@ -1107,7 +1131,7 @@ function tick() {
           : 0,
       ghost?.race.score,
       training,
-      rival?.score,
+      rival?.scoreAt(g.metres),
     );
     if (training) {
       const lesson = Math.floor(g.tick / 300);
@@ -1233,6 +1257,10 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 void restore().then(() => {
+  division = Math.max(
+    0,
+    divisions.findIndex((_, i) => !(profile.rivalWins & (1 << i))),
+  );
   if (profile.arcadeBest.length === modes.length - 1)
     profile.arcadeBest.push(0);
   if (!attract()) return;

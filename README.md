@@ -135,7 +135,21 @@ Open **Play** and use the selector under the heading to switch modes. The animat
 | Time Attack | Cross five checkpoints spaced 192 m apart by 14, 26, 37, 47 and 56 seconds. |
 | Relax Mode | Explore without crashes. Pause and choose Home to leave. No scores or rewards are saved. |
 
-In **Rival Rush**, the opponent runs about six metres ahead so you can see their moves. Both runners cover the same 384 m. The rival collects independently, so following their trail leaves every coin available. Route bonuses add to your wallet without multiplying race points.
+### Rival Rush divisions
+
+Choose **Play → Rival Rush** and select a division. All three are available immediately.
+
+| Division | Opponent | First win |
+| --- | --- | ---: |
+| Bronze | Kavi follows fewer coin trails and attempts occasional flips. | 25 coins |
+| Silver | Maya follows more trails and attempts flips on jumps. | 50 coins |
+| Gold | Nila targets every trail between obstacles. | 100 coins |
+
+<p align="center"><img src="docs/assets/divisions.png" width="240" alt="Rival Rush setup with Silver selected and first-win rewards for all divisions" /></p>
+
+**Rematch** repeats the same course and opponent after a loss or tie. **Next race** advances to the next division after a win, cycling back to Bronze after Gold. Check marks show which first-win bonuses you’ve collected.
+
+The opponent runs about six metres ahead so you can see their moves. The scoreboard counts their points only when you reach the same distance. Both runners cover the same 384 m. The rival collects independently, so following their trail leaves every coin available. Route bonuses add to your wallet without multiplying race points.
 
 The new challenges track separate local bests. Only Endless from this selector is eligible for the online Endless board.
 

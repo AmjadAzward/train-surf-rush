@@ -50,6 +50,7 @@ export function parseSave(data: ReturnType<typeof snapshot>) {
     p.arcadeBest = [...p.arcadeBest, 0];
   if (
     p.mastery.length !== 4 ||
+    p.rivalWins > 7 ||
     p.stampClaims > 7 ||
     p.stamps > 0x3ffff ||
     p.board > 2 ||
